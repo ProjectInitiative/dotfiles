@@ -56,6 +56,12 @@
     # old nixpkgs just for bambu-studio
     nixpkgs-bambu.url = "github:NixOS/nixpkgs/4697fbbba609";
 
+    # NixOS-WSL (SLU WSL guest; plain NixOS in a WSL2 VM on the Surface
+    # Laptop Ultra — aarch64 native, used to build/test arm64 host-level
+    # builds without touching the real SLU bare-metal config).
+    nixos-wsl.url = "github:nix-community/NixOS-WSL/2605.7.2";
+    nixos-wsl.inputs.nixpkgs.follows = "nixpkgs";
+
     # pull in base image builder
     nixos-on-arm = {
       url = "github:ProjectInitiative/nixos-on-arm";
@@ -394,6 +400,13 @@
             # Microsoft Surface Laptop Ultra (NVIDIA RTX Spark N1X, aarch64).
             # Heavy patch/module stack via modules/nixos/hardware/surface-laptop-ultra.
             surface-ultra = {
+              system = "aarch64-linux";
+            };
+            # Surface Laptop Ultra WSL guest — plain aarch64 NixOS-WSL inside
+            # Windows. Dev-tool standard estate; NO surface-ultra hardware
+            # module (that stack is bare-metal only). Purpose: build/test
+            # arm64 host-level builds on real arm hardware from this guest.
+            slu-wsl = {
               system = "aarch64-linux";
             };
           };
