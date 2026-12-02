@@ -9,7 +9,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-JIT_BIN="${JIT_BIN:-$here/result/bin}"
+JIT_BIN="${JIT_BIN:-$here/result}"
 work="$(mktemp -d /tmp/jit-auth-test.XXXXXX)"
 trap 'rm -rf "$work"' EXIT
 
@@ -25,9 +25,26 @@ cat > "$work/fakebin/bw" <<EOF
 export BITWARDENCLI_APPDATA_DIR="\${BITWARDENCLI_APPDATA_DIR:-$work/bwdata}"
 mkdir -p "\$BITWARDENCLI_APPDATA_DIR"
 case "\$1" in
-  status) echo '{"status": "unauthenticated"}' ;;
-  login)  echo "fake-session-token"; printf '{"global_account_accounts":{"u1":{"email":"x@y"}},"user_u1_ciphers_ciphers":{"c1":{"name":"n"}},"user_u1_token_accessToken":"t"}' > "\$BITWARDENCLI_APPDATA_DIR/data.json" ;;
-  unlock) echo "fake-session-token" ;;
+  status)
+    # Vault status derives from the fake cache state: a marker written by fake
+    # login means an account exists (locked/unlocked-capable cache); a hollow
+    # flag or no cache means unauthenticated. A --session arg whose value is
+    # the known fake token also reads as unlocked (BW_SESSION reuse path).
+    if { [ -f "\$BITWARDENCLI_APPDATA_DIR/.has-account" ] && [ ! -f "\$BITWARDENCLI_APPDATA_DIR/.hollow" ]; } \
+       || [ "\$BW_SESSION" = "fake-session-token" ]; then
+      echo '{"status": "unlocked"}'
+    else
+      echo '{"status": "unauthenticated"}'
+    fi ;;
+  unlock)
+    # Warm-cache unlock: only succeeds if a fake login has run (marker file)
+    # and the cache is not flagged hollow by the test.
+    if [ -f "\$BITWARDENCLI_APPDATA_DIR/.has-account" ] && [ ! -f "\$BITWARDENCLI_APPDATA_DIR/.hollow" ]; then
+      echo "fake-session-token"
+    else
+      echo "You are not logged in." >&2; exit 1
+    fi ;;
+  login)  echo "fake-session-token"; printf '{"global_account_accounts":{"u1":{"email":"x@y"}},"user_u1_ciphers_ciphers":{"c1":{"name":"n"}},"user_u1_token_accessToken":"t"}' > "\$BITWARDENCLI_APPDATA_DIR/data.json"; touch "\$BITWARDENCLI_APPDATA_DIR/.has-account" ;;
   sync)   exit 0 ;;
   get)
     item="\$3"
@@ -143,20 +160,29 @@ before_brokers="$(pgrep -f "jit-auth-broker serve --socket $XDG_RUNTIME_DIR/jit-
 before_brokers=$(echo "$before_brokers" | head -1)
 out="$(SHELL="$work/session.sh" jit-auth-run 2>&1)" || fail_test "jit-auth-run exited nonzero: $out"
 
-# fetch accounting: the FIRST session must fetch each slot's item exactly once
+# fetch accounting: the FIRST session fetches each slot's item once, plus one
+# extra real-read sanity check on the first slot (post-login vault probe)
 # (later test sessions — hollow-cache recovery, sync — legitimately fetch again)
 fetches_first="$(wc -l < "$work/fetch.log" || true)"
-[ "$fetches_first" -eq 2 ] || fail_test "configs fetched $fetches_first times, expected 2 (one per slot)"
+[ "$fetches_first" -eq 3 ] || fail_test "configs fetched $fetches_first times, expected 3 (one per slot + post-login sanity read)"
 [ "$(sort -u "$work/fetch.log" | wc -l)" -eq 2 ] || fail_test "same item fetched more than once"
 pass "each slot's item fetched exactly once per session (combo: 2 items, 1 unlock)"
 
-# 0. hollow-cache guard: an empty data.json must be re-logged-in, not unlock-failed
+# 0. hollow-cache guard: a data.json whose `bw status` says unauthenticated
+# (no account payload) must be re-logged-in, not unlock-failed
 rm -rf "$BITWARDENCLI_APPDATA_DIR"; mkdir -p "$BITWARDENCLI_APPDATA_DIR"
-echo '{"global_account_accounts":{"u1":{"email":""}}}' > "$BITWARDENCLI_APPDATA_DIR/data.json"
+echo '{"serverUrl":null,"status":"unauthenticated"}' > "$BITWARDENCLI_APPDATA_DIR/data.json"
 out_hollow="$(SHELL="$work/session.sh" jit-auth-run 2>&1)" || fail_test "hollow-cache recovery failed: $out_hollow"
 echo "$out_hollow" | grep -q "full login" || fail_test "hollow cache did not trigger login fallback"
 [ "$(grep -c 'fake-k8s-item' "$work/fetch.log")" -ge 1 ] || fail_test "hollow-cache session fetched nothing"
-pass "hollow cache (no vault payload) detected and recovered via full login"
+pass "hollow cache (bw status unauthenticated) detected and recovered via full login"
+
+# 0a. warm-cache unlock path: cache with an account -> no full login, no 2FA
+rm -rf "$BITWARDENCLI_APPDATA_DIR"; mkdir -p "$BITWARDENCLI_APPDATA_DIR"
+echo '{}' > "$BITWARDENCLI_APPDATA_DIR/data.json"; touch "$BITWARDENCLI_APPDATA_DIR/.has-account"
+out_warm="$(SHELL="$work/session.sh" jit-auth-run 2>&1)" || fail_test "warm-cache session failed: $out_warm"
+echo "$out_warm" | grep -q "full login" && fail_test "warm cache incorrectly triggered full login: $out_warm"
+pass "warm cache (bw status locked) takes the unlock path without full login"
 
 # 0b. --sync flag maps to a sync call
 rm -f "$work/sync.log"
@@ -233,6 +259,16 @@ pass "brokers gone after exit (their memfds died with them)"
 # 8. dynamic composer: auth bao k8s — two apps, one session, one unlock.
 # Fragments embed REAL store binaries, so this session runs real kubectl/bao
 # through the wrappers; the fake-tool mechanics are covered by part 1.
+# The built fragments carry REPLACE-ME item identifiers (set by the home
+# module in production); for the test, copy the built auth tree and swap in
+# the fake item names.
+rm -rf "$work/jitauth-bin"; cp -r "$JIT_BIN/bin" "$work/jitauth-bin"
+chmod -R u+w "$work/jitauth-bin"
+sed -i "s/k8s:REPLACE-ME/k8s:fake-k8s-item/g; s/bao:REPLACE-ME/bao:fake-bao-item/g" "$work/jitauth-bin"/auth-fragments/*.sh
+# alias shortcuts ($app-auth) exec the STORE auth path — rewrite them to exec
+# the substituted copy in the same dir so SELF_DIR fragments (fake items) win.
+sed -i "s|exec \"[^\"]*/auth\"|exec \"$work/jitauth-bin/auth\"|" "$work/jitauth-bin"/*-auth
+grep -q 'REPLACE-ME' "$work/jitauth-bin"/auth-fragments/k8s.sh && fail_test "k8s fragment still has REPLACE-ME after substitution"
 cat > "$work/session-combo.sh" <<'EOF'
 kp="$(command -v kubectl || true)"
 bp="$(command -v bao || true)"
@@ -243,7 +279,7 @@ true
 EOF
 chmod +x "$work/session-combo.sh"
 fetches_before="$(wc -l < "$work/fetch.log")"
-out2="$(PATH="$work/fakebin:$JIT_BIN/bin:$PATH" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" SHELL="$work/session-combo.sh" "$JIT_BIN/bin/auth" bao k8s 2>&1)" || fail_test "auth bao k8s failed: $out2"
+out2="$(PATH="$work/fakebin:$work/jitauth-bin:$PATH" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" SHELL="$work/session-combo.sh" "$work/jitauth-bin/auth" bao k8s 2>&1)" || fail_test "auth bao k8s failed: $out2"
 echo "$out2" | grep -q KUBECTL_NOT_WRAPPED && fail_test "auth combo: kubectl not wrapped: $out2"
 echo "$out2" | grep -q BAO_NOT_WRAPPED && fail_test "auth combo: bao not wrapped: $out2"
 echo "$out2" | grep -q BAO_VERSION_FAILED && fail_test "auth combo: real bao failed through wrapper"
@@ -273,7 +309,7 @@ case "$kp" in *jit-auth-k8s*) ;; *) echo "KUBECTL_NOT_WRAPPED:$kp" ;; esac
 true
 EOF
 chmod +x "$work/session-single.sh"
-out3="$(PATH="$work/fakebin:$JIT_BIN/bin:$PATH" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" SHELL="$work/session-single.sh" "$JIT_BIN/bin/k8s-auth" 2>&1)" || fail_test "k8s-auth alias failed: $out3"
+out3="$(PATH="$work/fakebin:$work/jitauth-bin:$PATH" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" SHELL="$work/session-single.sh" "$work/jitauth-bin/k8s-auth" 2>&1)" || fail_test "k8s-auth alias failed: $out3"
 echo "$out3" | grep -q KUBECTL_NOT_WRAPPED && fail_test "k8s-auth alias: kubectl not wrapped: $out3"
 pass "single-app alias k8s-auth works (kubectl wrapped, real binary)"
 
