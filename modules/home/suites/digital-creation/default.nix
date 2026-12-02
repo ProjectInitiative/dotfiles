@@ -23,7 +23,11 @@ in
     home = {
       packages = with pkgs; [
         prusa-slicer
+        # bambu-studio: x86_64-only AppImage wrapper — cannot execute on aarch64
+        # (surface-ultra / DGX Spark hosts). Re-enable when upstream ships arm64.
+      ] ++ lib.optionals (pkgs.stdenv.hostPlatform.isx86_64) [
         bambu-studio
+      ] ++ [
         gimp
         inkscape
         freecad

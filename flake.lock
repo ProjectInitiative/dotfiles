@@ -1654,17 +1654,14 @@
         "nixpkgs": "nixpkgs_8"
       },
       "locked": {
-        "lastModified": 1795623373,
-        "narHash": "sha256-/9dfFI+a7BVMjLPo8f4tAZrMv4Rncm4QYvjjIfSgaTQ=",
-        "owner": "ProjectInitiative",
-        "repo": "nixos-on-arm",
-        "rev": "a82b2f7b328b2c78da8f911b2f2855e70fc90d25",
-        "type": "github"
+        "lastModified": 1796231133,
+        "narHash": "sha256-sgYo87t/1ZLBCAvbDClT3rFdKRzHp3JFQ28QhlBr5L0=",
+        "path": "/home/kylepzak/nixos-on-arm",
+        "type": "path"
       },
       "original": {
-        "owner": "ProjectInitiative",
-        "repo": "nixos-on-arm",
-        "type": "github"
+        "path": "/home/kylepzak/nixos-on-arm",
+        "type": "path"
       }
     },
     "nixos-wsl": {

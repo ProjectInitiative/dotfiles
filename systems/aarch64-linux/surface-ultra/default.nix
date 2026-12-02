@@ -40,7 +40,6 @@ with lib.${namespace};
   # ------------------------------------------------------------------
   hardware.surface-laptop-ultra = {
     enable = true;
-    kernelPackages = pkgs.linuxPackages_latest; # linux 7.x — target of all patches
 
     # Stock SSAM drivers + ikegam's out-of-tree helper modules (update-resilient;
     # nothing in-tree replaced). Flip to false + ssamUartViaAggregator = true to
@@ -55,12 +54,25 @@ with lib.${namespace};
 
     enableThermald = true; # skin ≤ 45 °C; keep enabled until NVPCF 3.0 lands upstream
     enableTools = true;
+
+    # 2026-12 batch (see nixos-on-arm modules/surface-laptop-ultra): pinned
+    # 7.3.7 kernel, NVIDIA 620.73.04 + omarchy patches, power button, ALS
+    # sensor hub, jack codec, SAPD LPS0, thermal SSDT, auto backlight.
+    # kernelPackages: drop the override — the module defaults to
+    # linuxPackages_7_3 (version-bumped to 7.3.7 in-module).
   };
 
   # ------------------------------------------------------------------
   # Desktop & suites (mirrors thinkpad)
   # ------------------------------------------------------------------
   ${namespace} = {
+    hardware.fex = {
+      # FEX x86_64/i686 emulation (binfmt + optional nix x86 builds; lets
+      # x86-only leftovers run via emulation after bare-metal boot).
+      enable = true;
+      enableNixCrossBuilds = false; # revisit after first boot
+    };
+
     settings = {
       stateVersion = "26.05";
     };

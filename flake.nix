@@ -64,8 +64,10 @@
 
     # pull in base image builder
     nixos-on-arm = {
-      url = "github:ProjectInitiative/nixos-on-arm";
-      # url = "path:/home/kylepzak/development/nixos-on-arm";
+      # Local dev copy (SLU work in progress) — swap back to the github URL
+      # when the surface-ultra batch is pushed.
+      url = "path:/home/kylepzak/nixos-on-arm";
+      # url = "github:ProjectInitiative/nixos-on-arm";
     };
 
     wrappers.url = "github:lassulus/wrappers";
