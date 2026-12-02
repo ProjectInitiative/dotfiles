@@ -25,13 +25,20 @@ let
         config.sops.secrets.tailscale_auth_key.path
     else
       null;
-  # Do not let tailscaled change the host resolver. The separate service below
-  # only points split-DNS traffic at Quad100 and listens for Tailscale state
-  # changes through the local API event stream.
-  # Drop host-level accept-dns overrides so this module's policy cannot be
-  # accidentally changed back to Tailscale's native DNS integration.
+  # DNS policy (cfg.acceptDns):
+  #   false (default) — tailscaled must not change the host resolver. The
+  #     tailscale-dns service below points split-DNS traffic at Quad100 via
+  #     systemd-resolved and watches the local API event stream.
+  #   true — tailscaled owns /etc/resolv.conf (100.100.100.100). Required on
+  #     hosts where apps bypass systemd-resolved by reading /etc/resolv.conf
+  #     directly (WSL generates it with the NAT resolver), where per-link
+  #     split DNS is invisible to them (kubectl/Go resolvers). The split-DNS
+  #     service is not configured in that mode.
+  # Drop host-level accept-dns overrides from extraArgs so this policy cannot
+  # be accidentally changed back via extraArgs (dinghy/wharfmaster carry dead
+  # "--accept-dns=true" entries that were silently stripped for years).
   tailscale_flags = [
-    "--accept-dns=false"
+    "--accept-dns=${if cfg.acceptDns then "true" else "false"}"
   ]
   ++ filter (arg: !hasPrefix "--accept-dns=" arg) cfg.extraArgs;
 in
@@ -46,6 +53,9 @@ in
     tailnetDomain =
       mkOpt str "taildeab2.ts.net"
         "Tailnet DNS domain to route to Tailscale's local resolver.";
+    acceptDns =
+      mkBoolOpt false
+        "Let tailscaled manage host DNS (/etc/resolv.conf takeover). Keep false on hosts using the tailscale-dns split-DNS service; set true on WSL or wherever apps read /etc/resolv.conf directly.";
     useSops = mkBoolOpt true "Whether to source the tailscale auth key from sops.";
     authKeyFile =
       mkOpt (nullOr path) null
@@ -86,7 +96,9 @@ in
     };
 
     services.resolved.enable = true;
-    systemd.services.tailscale-dns = {
+    # Split-DNS-without-takeover only makes sense while tailscaled does NOT
+    # own the host resolver; skip it entirely when acceptDns is enabled.
+    systemd.services.tailscale-dns = mkIf (!cfg.acceptDns) {
       description = "Configure Tailscale split DNS without host DNS takeover";
       wantedBy = [
         "multi-user.target"

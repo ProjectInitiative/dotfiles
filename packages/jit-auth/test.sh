@@ -25,9 +25,26 @@ cat > "$work/fakebin/bw" <<EOF
 export BITWARDENCLI_APPDATA_DIR="\${BITWARDENCLI_APPDATA_DIR:-$work/bwdata}"
 mkdir -p "\$BITWARDENCLI_APPDATA_DIR"
 case "\$1" in
-  status) echo '{"status": "unauthenticated"}' ;;
-  login)  echo "fake-session-token"; printf '{"global_account_accounts":{"u1":{"email":"x@y"}},"user_u1_ciphers_ciphers":{"c1":{"name":"n"}},"user_u1_token_accessToken":"t"}' > "\$BITWARDENCLI_APPDATA_DIR/data.json" ;;
-  unlock) echo "fake-session-token" ;;
+  status)
+    # Vault status derives from the fake cache state: a marker written by fake
+    # login means an account exists (locked/unlocked-capable cache); a hollow
+    # flag or no cache means unauthenticated. A --session arg whose value is
+    # the known fake token also reads as unlocked (BW_SESSION reuse path).
+    if { [ -f "\$BITWARDENCLI_APPDATA_DIR/.has-account" ] && [ ! -f "\$BITWARDENCLI_APPDATA_DIR/.hollow" ]; } \
+       || [ "\$BW_SESSION" = "fake-session-token" ]; then
+      echo '{"status": "unlocked"}'
+    else
+      echo '{"status": "unauthenticated"}'
+    fi ;;
+  unlock)
+    # Warm-cache unlock: only succeeds if a fake login has run (marker file)
+    # and the cache is not flagged hollow by the test.
+    if [ -f "\$BITWARDENCLI_APPDATA_DIR/.has-account" ] && [ ! -f "\$BITWARDENCLI_APPDATA_DIR/.hollow" ]; then
+      echo "fake-session-token"
+    else
+      echo "You are not logged in." >&2; exit 1
+    fi ;;
+  login)  echo "fake-session-token"; printf '{"global_account_accounts":{"u1":{"email":"x@y"}},"user_u1_ciphers_ciphers":{"c1":{"name":"n"}},"user_u1_token_accessToken":"t"}' > "\$BITWARDENCLI_APPDATA_DIR/data.json"; touch "\$BITWARDENCLI_APPDATA_DIR/.has-account" ;;
   sync)   exit 0 ;;
   get)
     item="\$3"
@@ -150,13 +167,21 @@ fetches_first="$(wc -l < "$work/fetch.log" || true)"
 [ "$(sort -u "$work/fetch.log" | wc -l)" -eq 2 ] || fail_test "same item fetched more than once"
 pass "each slot's item fetched exactly once per session (combo: 2 items, 1 unlock)"
 
-# 0. hollow-cache guard: an empty data.json must be re-logged-in, not unlock-failed
+# 0. hollow-cache guard: a data.json whose `bw status` says unauthenticated
+# (no account payload) must be re-logged-in, not unlock-failed
 rm -rf "$BITWARDENCLI_APPDATA_DIR"; mkdir -p "$BITWARDENCLI_APPDATA_DIR"
-echo '{"global_account_accounts":{"u1":{"email":""}}}' > "$BITWARDENCLI_APPDATA_DIR/data.json"
+echo '{"serverUrl":null,"status":"unauthenticated"}' > "$BITWARDENCLI_APPDATA_DIR/data.json"
 out_hollow="$(SHELL="$work/session.sh" jit-auth-run 2>&1)" || fail_test "hollow-cache recovery failed: $out_hollow"
 echo "$out_hollow" | grep -q "full login" || fail_test "hollow cache did not trigger login fallback"
 [ "$(grep -c 'fake-k8s-item' "$work/fetch.log")" -ge 1 ] || fail_test "hollow-cache session fetched nothing"
-pass "hollow cache (no vault payload) detected and recovered via full login"
+pass "hollow cache (bw status unauthenticated) detected and recovered via full login"
+
+# 0a. warm-cache unlock path: cache with an account -> no full login, no 2FA
+rm -rf "$BITWARDENCLI_APPDATA_DIR"; mkdir -p "$BITWARDENCLI_APPDATA_DIR"
+echo '{}' > "$BITWARDENCLI_APPDATA_DIR/data.json"; touch "$BITWARDENCLI_APPDATA_DIR/.has-account"
+out_warm="$(SHELL="$work/session.sh" jit-auth-run 2>&1)" || fail_test "warm-cache session failed: $out_warm"
+echo "$out_warm" | grep -q "full login" && fail_test "warm cache incorrectly triggered full login: $out_warm"
+pass "warm cache (bw status locked) takes the unlock path without full login"
 
 # 0b. --sync flag maps to a sync call
 rm -f "$work/sync.log"
