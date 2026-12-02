@@ -34,6 +34,11 @@ keys:
   # SLU WSL guest (aarch64 NixOS-WSL in a VM on the Surface Laptop Ultra).
   # Enrolled 2026-11 via ssh-to-age on /etc/ssh/ssh_host_ed25519_key.pub.
   - &ssh_slu_wsl age15hyy522t578tv4e3hrsftq0rmqhw262423g40dam8apt0xd64cps8znf5p
+  # Surface Laptop Ultra bare-metal host — PLACEHOLDER age key; enroll via
+  # `nix run .#sops-hostkey-tool` after the dual-boot install generates the
+  # real host key. Until then firmware secrets decrypt on slu-wsl (build
+  # host) only, which is fine: the blobs are consumed by the build closure.
+  - &ssh_surface_ultra age15hyy522t578tv4e3hrsftq0rmqhw262423g40dam8apt0xd64cps8znf5p
 
   - &lightships:
     - &ssh_lightship_atx age1csp7a8m4d8gfpeq86wje2ttxw9f66phehlacsuqckrft46s6s4csfjzrsl
@@ -45,6 +50,15 @@ keys:
     - &ssh_lighthouse_yul2 age1mgj529x49h0w28jluaxgkxl3e8dgk9l5d94wt9g7mmgx5e7ylsqsslmsma
 
 creation_rules:
+  - path_regex: secrets/slu/[^/]+\.yaml$
+    key_groups:
+      - age:
+          - *master_key
+          - *kylepzak
+          - *sensitive_not_secret
+          - *ssh_slu_wsl
+          - *ssh_surface_ultra
+
   - path_regex: sensitive/[^/]+\.yaml$
     key_groups:
       - age:
@@ -74,6 +88,7 @@ creation_rules:
           - *ssh_sextant
           - *ssh_octant
           - *ssh_slu_wsl
+          - *ssh_surface_ultra
           - *ssh_lightship_atx
           - *ssh_lightship_dfw
           - *ssh_lightship_dal
