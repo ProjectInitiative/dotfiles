@@ -9,7 +9,7 @@
 set -euo pipefail
 
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-JIT_BIN="${JIT_BIN:-$here/result/bin}"
+JIT_BIN="${JIT_BIN:-$here/result}"
 work="$(mktemp -d /tmp/jit-auth-test.XXXXXX)"
 trap 'rm -rf "$work"' EXIT
 
@@ -160,10 +160,11 @@ before_brokers="$(pgrep -f "jit-auth-broker serve --socket $XDG_RUNTIME_DIR/jit-
 before_brokers=$(echo "$before_brokers" | head -1)
 out="$(SHELL="$work/session.sh" jit-auth-run 2>&1)" || fail_test "jit-auth-run exited nonzero: $out"
 
-# fetch accounting: the FIRST session must fetch each slot's item exactly once
+# fetch accounting: the FIRST session fetches each slot's item once, plus one
+# extra real-read sanity check on the first slot (post-login vault probe)
 # (later test sessions — hollow-cache recovery, sync — legitimately fetch again)
 fetches_first="$(wc -l < "$work/fetch.log" || true)"
-[ "$fetches_first" -eq 2 ] || fail_test "configs fetched $fetches_first times, expected 2 (one per slot)"
+[ "$fetches_first" -eq 3 ] || fail_test "configs fetched $fetches_first times, expected 3 (one per slot + post-login sanity read)"
 [ "$(sort -u "$work/fetch.log" | wc -l)" -eq 2 ] || fail_test "same item fetched more than once"
 pass "each slot's item fetched exactly once per session (combo: 2 items, 1 unlock)"
 
@@ -258,6 +259,16 @@ pass "brokers gone after exit (their memfds died with them)"
 # 8. dynamic composer: auth bao k8s — two apps, one session, one unlock.
 # Fragments embed REAL store binaries, so this session runs real kubectl/bao
 # through the wrappers; the fake-tool mechanics are covered by part 1.
+# The built fragments carry REPLACE-ME item identifiers (set by the home
+# module in production); for the test, copy the built auth tree and swap in
+# the fake item names.
+rm -rf "$work/jitauth-bin"; cp -r "$JIT_BIN/bin" "$work/jitauth-bin"
+chmod -R u+w "$work/jitauth-bin"
+sed -i "s/k8s:REPLACE-ME/k8s:fake-k8s-item/g; s/bao:REPLACE-ME/bao:fake-bao-item/g" "$work/jitauth-bin"/auth-fragments/*.sh
+# alias shortcuts ($app-auth) exec the STORE auth path — rewrite them to exec
+# the substituted copy in the same dir so SELF_DIR fragments (fake items) win.
+sed -i "s|exec \"[^\"]*/auth\"|exec \"$work/jitauth-bin/auth\"|" "$work/jitauth-bin"/*-auth
+grep -q 'REPLACE-ME' "$work/jitauth-bin"/auth-fragments/k8s.sh && fail_test "k8s fragment still has REPLACE-ME after substitution"
 cat > "$work/session-combo.sh" <<'EOF'
 kp="$(command -v kubectl || true)"
 bp="$(command -v bao || true)"
@@ -268,7 +279,7 @@ true
 EOF
 chmod +x "$work/session-combo.sh"
 fetches_before="$(wc -l < "$work/fetch.log")"
-out2="$(PATH="$work/fakebin:$JIT_BIN/bin:$PATH" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" SHELL="$work/session-combo.sh" "$JIT_BIN/bin/auth" bao k8s 2>&1)" || fail_test "auth bao k8s failed: $out2"
+out2="$(PATH="$work/fakebin:$work/jitauth-bin:$PATH" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" SHELL="$work/session-combo.sh" "$work/jitauth-bin/auth" bao k8s 2>&1)" || fail_test "auth bao k8s failed: $out2"
 echo "$out2" | grep -q KUBECTL_NOT_WRAPPED && fail_test "auth combo: kubectl not wrapped: $out2"
 echo "$out2" | grep -q BAO_NOT_WRAPPED && fail_test "auth combo: bao not wrapped: $out2"
 echo "$out2" | grep -q BAO_VERSION_FAILED && fail_test "auth combo: real bao failed through wrapper"
@@ -298,7 +309,7 @@ case "$kp" in *jit-auth-k8s*) ;; *) echo "KUBECTL_NOT_WRAPPED:$kp" ;; esac
 true
 EOF
 chmod +x "$work/session-single.sh"
-out3="$(PATH="$work/fakebin:$JIT_BIN/bin:$PATH" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" SHELL="$work/session-single.sh" "$JIT_BIN/bin/k8s-auth" 2>&1)" || fail_test "k8s-auth alias failed: $out3"
+out3="$(PATH="$work/fakebin:$work/jitauth-bin:$PATH" XDG_RUNTIME_DIR="$XDG_RUNTIME_DIR" SHELL="$work/session-single.sh" "$work/jitauth-bin/k8s-auth" 2>&1)" || fail_test "k8s-auth alias failed: $out3"
 echo "$out3" | grep -q KUBECTL_NOT_WRAPPED && fail_test "k8s-auth alias: kubectl not wrapped: $out3"
 pass "single-app alias k8s-auth works (kubectl wrapped, real binary)"
 

@@ -94,9 +94,13 @@ for entry in $SECRETS; do
   SLOT_ITEM[$slot]="$item"
 done
 [ "${#SLOT_ITEM[@]}" -gt 0 ] || fail "no secret slots configured"
-# First slot (sorted): used for the post-login/post-sync positive vault-read
-# sanity checks (a real `bw get` is the only trustworthy cache check).
-SLOT_FIRST="${!SLOT_ITEM[@]}"
+# First slot (lexicographic): used for the post-login/post-sync positive
+# vault-read sanity checks (a real `bw get` is the only trustworthy cache
+# check).
+SLOT_FIRST=""
+for _slot in "${!SLOT_ITEM[@]}"; do
+  [[ -z "$SLOT_FIRST" || "$_slot" < "$SLOT_FIRST" ]] && SLOT_FIRST="$_slot"
+done
 
 # ── Parse bindings: cmd:VAR=slot (fd path) or cmd:VAR=+slot (literal) ─────
 declare -A CMD_SLOT CMD_ARGS
@@ -181,7 +185,7 @@ if [ ! -f "$BITWARDENCLI_APPDATA_DIR/data.json" ]; then
     bw get notes "${SLOT_ITEM[$SLOT_FIRST]}" --session "$BW_SESSION" >/dev/null 2>&1 \
       || { unset BW_SESSION; fail "vault cache still empty after login+sync (check bw login / server status)"; }
   fi
-elif bw status --session "$BW_SESSION" 2>/dev/null | grep -q '"status" *: *"unlocked"'; then
+elif [ -n "${BW_SESSION:-}" ] && bw status --session "$BW_SESSION" 2>/dev/null | grep -q '"status" *: *"unlocked"'; then
   : # parent already had an unlocked vault session; reuse it
 else
   BW_SESSION="$(bw unlock --raw)" || {
