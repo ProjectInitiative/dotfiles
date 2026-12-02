@@ -38,6 +38,8 @@ with lib.${namespace};
     # Windows interop (PATH sharing, /init binfmt) — defaults are fine.
   };
 
+  services.tailscale.enable = true;
+
   # ── Standard estate user + dev tooling ──────────────────────────────────
   # The common-module user auto-creates kylepzak with the hashed password
   # from sops + authorized keys from the ssh-pub-keys input. WSL guest user
@@ -60,15 +62,15 @@ with lib.${namespace};
       development = enabled;
     };
 
-    networking = {
-      tailscale = {
-        enable = true;
-        # WSL: kubectl and other Go resolvers read /etc/resolv.conf directly,
-        # bypassing systemd-resolved's per-link split DNS — tailscaled must own
-        # the file so MagicDNS names (main-cluster-proxy.taildeab2.ts.net) work.
-        acceptDns = true;
-      };
-    };
+    # networking = {
+    #   tailscale = {
+    #     enable = true;
+    #     # WSL: kubectl and other Go resolvers read /etc/resolv.conf directly,
+    #     # bypassing systemd-resolved's per-link split DNS — tailscaled must own
+    #     # the file so MagicDNS names (main-cluster-proxy.taildeab2.ts.net) work.
+    #     acceptDns = true;
+    #   };
+    # };
   };
 
   home-manager = {
