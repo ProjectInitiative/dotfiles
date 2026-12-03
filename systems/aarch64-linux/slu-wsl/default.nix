@@ -97,6 +97,37 @@ with lib.${namespace};
     git
   ];
 
+  # ── GPU passthrough for Docker (tessera dev on arm64 WSL) ────────────────
+  # The Windows host driver lives in /usr/lib/wsl/lib (dxg + CUDA/NVML libs);
+  # nixos-wsl symlinks it into hardware.graphics.extraPackages. CDI generation
+  # must use the wsl discovery mode (no kernel nvidia module on WSL) and needs
+  # LD_LIBRARY_PATH set to find libdxcore.so, since /usr/lib/wsl/lib is not in
+  # the default loader path for the systemd service. systemd sets it via
+  # nvidia-container-toolkit-cdi-generator.serviceEnvironment.
+  hardware.nvidia-container-toolkit = {
+    enable = true;
+    discovery-mode = "wsl";
+    suppressNvidiaDriverAssertion = true;
+    mount-nvidia-docker-1-directories = false;
+  };
+  # The nvidia-container-toolkit module unconditionally mounts Linux-kernel
+  # driver files (hardware.nvidia.package lib dir, driverLink /run/opengl-driver
+  # and mount-nvidia-executables binaries) into every GPU container. On WSL
+  # those kernel-module libs are dead weight and — worse — the CUDA image's
+  # LD_LIBRARY_PATH (/usr/local/nvidia/lib) picks the kernel-driver NVML up
+  # FIRST, before the working /usr/lib/wsl dxg-based libs, and NVML fails
+  # with "Unknown Error". Point the package at an empty tree and drop the
+  # executables so the CDI spec carries only the WSL driver mounts.
+  hardware.nvidia.package = pkgs.runCommand "nvidia-wsl-empty" { } "mkdir -p $out";
+  hardware.nvidia-container-toolkit.mount-nvidia-executables = false;
+  # The module disables the create-symlinks hook by default; re-enable it so
+  # the CDI spec symlinks the WSL driver's nvidia-smi into /usr/bin (CUDA
+  # base images ship no nvidia-smi binary of their own).
+  hardware.nvidia-container-toolkit.enable-hooks = [ "create-symlinks" ];
+  systemd.services.nvidia-container-toolkit-cdi-generator.serviceConfig.Environment = [
+    "LD_LIBRARY_PATH=/usr/lib/wsl/lib"
+  ];
+
   # ── User id collision with the provisioning user ────────────────────────
   # The guest was provisioned with wsl.defaultUser = "nixos" (uid 1000). The
   # estate user module pins kylepzak to uid 1000 → useradd would collide at
