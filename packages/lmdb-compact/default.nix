@@ -134,6 +134,12 @@ writeShellApplication {
     chmod --reference="$db" "$tmp"
     chown --reference="$db/data.mdb" "$tmp/data.mdb"
     chmod --reference="$db/data.mdb" "$tmp/data.mdb"
+    # mdb_copy creates lock.mdb as the invoking user (typically root). Garage
+    # opens LMDB as its unprivileged UID, so match lock.mdb to the data file,
+    # which carries the environment's intended owner and access mode.
+    [[ -f "$tmp/lock.mdb" ]] || die "compacted environment is missing lock.mdb; original left untouched"
+    chown --reference="$db/data.mdb" "$tmp/lock.mdb"
+    chmod --reference="$db/data.mdb" "$tmp/lock.mdb"
 
     if (( no_backup )); then
       echo "Removing original environment (no-backup mode)."
