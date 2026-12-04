@@ -135,6 +135,19 @@ with lib.${namespace};
   # stays usable for rescue access.
   users.users.kylepzak.uid = lib.mkForce 1001;
 
+  # ── WSL 2.9.8+ mount-guard unit fix ──────────────────────────────────
+  # WSL's init generates /run/systemd/generator/wsl-mnt-guard.service with
+  # ExecStart=/bin/true — but NixOS-WSL's minimal /bin has no `true`, so the
+  # unit fails 203/EXEC and every nixos-rebuild switch exits 4 (switch-to-
+  # configuration restarts sysinit-reactivation.target, which starts it once
+  # /mnt/wsl is mounted). NixOS-WSL#1100; no upstream release fixes it yet
+  # (2605.7.2 is newest). Drop-in: swap in a real no-op. ExecStop=/bin/mount
+  # is fine — /bin/mount exists.
+  systemd.services."wsl-mnt-guard" = {
+    overrideStrategy = "asDropin";
+    serviceConfig.ExecStart = [ "" "${pkgs.coreutils}/bin/true" ];
+  };
+
   # WSL guests have no bootloader/disk layout of their own — NixOS-WSL
   # provides the virtual / boot wiring. No disko, no systemd-boot here.
   system.stateVersion = "26.05";
