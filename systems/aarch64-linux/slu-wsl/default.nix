@@ -40,6 +40,59 @@ with lib.${namespace};
 
   services.tailscale.enable = true;
 
+  # ── tailscale0 MTU clamp (WSL2-only workaround) ─────────────────────────
+  # SSH over Tailscale (and any traffic with packets near the interface MTU)
+  # hangs at the OpenSSH key exchange ("expecting SSH2_MSG_KEX_ECDH_REPLY")
+  # because oversized packets are silently dropped. This guest runs Tailscale
+  # natively INSIDE WSL2 while the Windows host also runs Tailscale, so peer
+  # traffic is double-encapsulated (WireGuard-in-WSL-NAT-in-WireGuard): the
+  # effective path MTU is well below tailscale0's default 1280 (eth0 is 1360).
+  # With DF (fragmentation off), IPv4 probes at 1228+ bytes lose 100% of
+  # packets; ≤1178 bytes are fine. Clamping tailscale0 to 1200 (TCP MSS
+  # ~1148) fixes SSH over Tailscale without touching the SSH KEX algorithms.
+  # Not conclusive: the exact nesting path was never packet-traced from the
+  # Windows side, so if the Windows Tailscale is ever removed this can be
+  # deleted. Note MTU 1200 < 1280 also breaks IPv6-over-tailscale0 (IPv6
+  # minimum MTU is 1280); this workaround is for IPv4 tailnet traffic.
+  # Implementation notes:
+  #   - networking.interfaces.tailscale0.* is NOT used: the scripted
+  #     networking brings interfaces up itself and would race/conflict with
+  #     tailscaled creating the device. The upstream tailscale module
+  #     (services.tailscale) exposes no MTU option, so a oneshot is the
+  #     supported mechanism here.
+  #   - bindsTo/partOf tailscaled.service: tailscaled re-creates tailscale0
+  #     with its default MTU on every restart, so this unit re-runs with it.
+  #   - ExecStart waits up to 30s for the interface (bounded), then applies
+  #     the MTU with Nix-managed iproute2.
+  systemd.services.tailscale-mtu = {
+    description = "Clamp tailscale0 MTU to 1200 (WSL2 nested-Tailscale MTU workaround)";
+    wantedBy = [
+      "multi-user.target"
+      "tailscaled.service"
+    ];
+    bindsTo = [ "tailscaled.service" ];
+    partOf = [ "tailscaled.service" ];
+    after = [ "tailscaled.service" ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+      # Hard bound at the unit level on top of the script's 30s loop.
+      TimeoutStartSec = "40s";
+    };
+    script = ''
+      for _ in $(seq 1 30); do
+        if ${pkgs.iproute2}/bin/ip link show tailscale0 >/dev/null 2>&1; then
+          ${pkgs.iproute2}/bin/ip link set dev tailscale0 mtu 1200
+          echo "tailscale0 MTU set to 1200"
+          exit 0
+        fi
+        sleep 1
+      done
+      echo "tailscale0 did not appear within 30s; MTU not applied" >&2
+      exit 1
+    '';
+  };
+
   # ── Standard estate user + dev tooling ──────────────────────────────────
   # The common-module user auto-creates kylepzak with the hashed password
   # from sops + authorized keys from the ssh-pub-keys input. WSL guest user
