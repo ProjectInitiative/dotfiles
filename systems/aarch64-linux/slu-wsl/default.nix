@@ -156,6 +156,21 @@ with lib.${namespace};
   # through FEX inside the sandbox. FEX 2604 verified standalone: x86_64
   # hello runs without a rootfs.
 
+  # WSL >=3.x kernel-protects the mini_init-registered WSLInterop entry from
+  # distro-side deregistration (EACCES even for root), so the WSL-generated
+  # /run/systemd/generator drop-in that deletes + re-registers WSLInterop
+  # (ExecStartPost) fails on every systemd-binfmt start and fails the unit —
+  # which makes every nixos-rebuild switch exit non-zero. The WSLInterop entry
+  # survives on its own (the kernel protection is the point), so clear the
+  # generated Post hooks. The filename sorts after the generator's
+  # override.conf so these empty resets are applied last. Verified 2026-12-07.
+  environment.etc."systemd/system/systemd-binfmt.service.d/zz-clear-wsl-post.conf".text =
+    ''
+      [Service]
+      ExecStartPost=
+      ExecStopPost=
+    '';
+
   # ── SSH ──────────────────────────────────────────────────────────────────
   # Reachable over tailscale (and localhost:22 via WSL port forwarding).
   services.openssh = {
