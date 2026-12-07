@@ -115,6 +115,15 @@ with lib.${namespace};
       development = enabled;
     };
 
+    # x86_64 emulation via FEX (rationale in the comment block above): the
+    # WSL interop binfmt only routes PE/MZ to Windows Prism, so Nix needs
+    # Linux-side emulation to build cache-miss x86 derivations (sops-nix
+    # hooks) when deploying x86 hosts (capstan1) from this guest.
+    hardware.fex = {
+      enable = true;
+      enableNixCrossBuilds = true;
+    };
+
     # networking = {
     #   tailscale = {
     #     enable = true;
@@ -134,6 +143,18 @@ with lib.${namespace};
       };
     };
   };
+
+  # ── x86_64 emulation (FEX) ────────────────────────────────────────────
+  # Windows Prism does NOT help here: the WSL interop binfmt entry only
+  # routes PE/MZ binaries to Windows (verified: x86_64 Linux ELF exec gives
+  # "Exec format error"), so Nix cannot build x86_64-linux derivations on
+  # this aarch64 guest. Needed to build (small, cache-miss) x86 derivations
+  # like sops-nix decrypt-sops/parse-yaml-or-json when deploying x86 hosts
+  # (capstan1) via deploy-rs from this machine. FEX binfmt module ported
+  # from the dotfiles-slu worktree (DEC-0064); enableNixCrossBuilds adds
+  # nix extra-platforms + sandbox paths so the daemon builds x86 derivations
+  # through FEX inside the sandbox. FEX 2604 verified standalone: x86_64
+  # hello runs without a rootfs.
 
   # ── SSH ──────────────────────────────────────────────────────────────────
   # Reachable over tailscale (and localhost:22 via WSL port forwarding).
