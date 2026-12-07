@@ -153,7 +153,11 @@ in
         # restarts (only a full `wsl --shutdown` clears it), so a stale
         # entry pointing at a different interpreter must be re-registered.
         while IFS= read -r line; do
-          name=''${line%%:*}
+          # NB: register lines START with ':' (binfmt_misc format), so a plain
+          # ''${line%%:*} would strip the whole string (empty name). Strip the
+          # leading colon first, then take the name up to the next colon.
+          name=''${line#:}
+          name=''${name%%:*}
           echo -1 > "$BFM/$name" 2>/dev/null || true
           printf '%s\n' "$line" > "$BFM/register"
         done <<'LINES'
