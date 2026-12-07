@@ -41,7 +41,12 @@ let
       decryptedFile =
         pkgs.runCommand "decrypt-sops"
           {
-            nativeBuildInputs = [ pkgs.sops ];
+            # buildPackages: this derivation EXECUTES on the deploy machine
+            # (e.g. the aarch64 slu-wsl guest building x86_64 hosts), so the
+            # sops binary must match the BUILD platform. Using target pkgs.sops
+            # here would require emulating an x86_64 sops at build time
+            # (FEX cannot run Go 1.24+ binaries - see keel events 2026-12-07).
+            nativeBuildInputs = [ pkgs.buildPackages.sops ];
 
             SOPS_AGE_KEY_FILE = sops.secrets.sensitive_not_secret_age_key.path;
             # not added to nix store because of /run

@@ -130,7 +130,16 @@ with lib.${namespace};
     # ExecStartPost fail on every start.
     hardware.fex = {
       enable = true;
-      interpreter = "qemu-user";
+      # FEX per owner decision (no qemu in this setup). KNOWN LIMITATION:
+      # FEX (2604 and upstream 2612) cannot run Go 1.24+ binaries - sops,
+      # esbuild, go toolchains all SIGSEGV under its JIT (empirically
+      # verified 2026-12-07; community-documented in the podman-fex test
+      # matrix as an upstream issue). The deployment pipeline no longer
+      # needs x86 execution: the sops-nix-style helpers in this repo now
+      # use buildPackages tools (native aarch64) instead of target tools.
+      # If an x86_64 derivation ever needs local building and crashes under
+      # FEX, flip interpreter to "qemu-user" for that host.
+      interpreter = "fex";
       registerViaOwnUnit = true;
       enableNixCrossBuilds = true;
     };

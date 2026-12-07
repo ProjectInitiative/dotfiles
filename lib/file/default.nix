@@ -100,9 +100,12 @@ rec {
         pkgs.runCommand "parse-yaml-or-json"
           {
             inherit content;
+            # buildPackages: executes on the deploy machine (build platform),
+            # not the target platform - see the decrypt-sops comment in
+            # modules/common/encrypted for the full rationale.
             nativeBuildInputs = [
-              pkgs.yq-go
-              pkgs.jq
+              pkgs.buildPackages.yq-go
+              pkgs.buildPackages.jq
             ];
           }
           ''
