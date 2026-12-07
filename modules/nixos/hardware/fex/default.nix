@@ -42,11 +42,26 @@ in
     environment.systemPackages = [ fexPkg ];
 
     # 1. Register FEX with binfmt_misc for x86_64 and i686
+    #
+    # N.B. The magic/mask strings below are the canonical values from
+    # nixpkgs nixos/lib/binfmt-magics.nix (boot.binfmt.emulatedSystems uses
+    # the same table). An earlier revision of this module had an off-by-one
+    # in the magic/mask byte counts: the ELF64 header prefix needs NINE NUL
+    # bytes between EI_VERSION and e_type (e_ident = 16 bytes: 4 magic +
+    # class + data + version + OSABI + ABIVERSION + 7 padding), but the
+    # strings carried eight. The shifted 19-byte pattern registers cleanly
+    # and looks plausible in /proc/sys/fs/binfmt_misc, but can never match
+    # (verified 2026-12-07 on slu-wsl: entry status displayed a plausible
+    # pattern while kprobes showed load_misc_binary returning -ENOEXEC for
+    # every x86_64 ELF). Symptom: "cannot execute binary file: Exec format
+    # error" for all x86_64 binaries despite entries appearing healthy.
+    # Verified fix: the corrected pattern runs x86_64 hello via FEX on
+    # WSL2 kernel 6.18.58.1.
     boot.binfmt.registrations = {
       FEX-x86_64 = {
         interpreter = "${fexPkg}/bin/FEXInterpreter";
-        magicOrExtension = "\\x7fELF\\x02\\x01\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x02\\x00\\x3e\\x00";
-        mask = "\\xff\\xff\\xff\\xff\\xff\\xfe\\xfe\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\xfe\\xff\\xff\\xff";
+        magicOrExtension = "\\x7fELF\\x02\\x01\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x02\\x00\\x3e\\x00";
+        mask = "\\xff\\xff\\xff\\xff\\xff\\xfe\\xfe\\x00\\xff\\xff\\xff\\xff\\xff\\xff\\xff\\xff\\xfe\\xff\\xff\\xff";
         offset = 0;
         matchCredentials = true;
         fixBinary = true;
@@ -56,8 +71,8 @@ in
 
       FEX-i686 = {
         interpreter = "${fexPkg}/bin/FEXInterpreter";
-        magicOrExtension = "\\x7fELF\\x01\\x01\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x02\\x00\\x03\\x00";
-        mask = "\\xff\\xff\\xff\\xff\\xff\\xfe\\xfe\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\xfe\\xff\\xff\\xff";
+        magicOrExtension = "\\x7fELF\\x01\\x01\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x02\\x00\\x06\\x00";
+        mask = "\\xff\\xff\\xff\\xff\\xff\\xfe\\xfe\\x00\\xff\\xff\\xff\\xff\\xff\\xff\\xff\\xff\\xfe\\xff\\xff\\xff";
         offset = 0;
         matchCredentials = true;
         fixBinary = true;
