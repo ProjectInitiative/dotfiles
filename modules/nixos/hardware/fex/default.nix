@@ -149,16 +149,17 @@ in
           sleep 1
         done
         [ -e "$BFM/register" ] || { echo "binfmt_misc not mounted" >&2; exit 1; }
-        ${lib.concatMapStringsSep "\n" (line: ''
+        # Always replace: the kernel registry persists across distro
+        # restarts (only a full `wsl --shutdown` clears it), so a stale
+        # entry pointing at a different interpreter must be re-registered.
+        while IFS= read -r line; do
           name=''${line%%:*}
-          # Always replace: the kernel registry persists across distro
-          # restarts (only a full `wsl --shutdown` clears it), so a stale
-          # entry pointing at a different interpreter must be re-registered.
           echo -1 > "$BFM/$name" 2>/dev/null || true
-          printf "%s\n" "${line}" > "$BFM/register"
-        '') binfmtLines}
-      '';
-    };
+          printf '%s\n' "$line" > "$BFM/register"
+        done <<'LINES'
+${lib.concatStringsSep "\n" binfmtLines}
+LINES
+      '';    };
 
     # 2. Allow the Nix daemon to build x86 derivations using FEX inside the sandbox
     nix.settings = mkIf cfg.enableNixCrossBuilds {
