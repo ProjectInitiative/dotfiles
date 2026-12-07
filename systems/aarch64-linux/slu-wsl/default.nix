@@ -115,12 +115,23 @@ with lib.${namespace};
       development = enabled;
     };
 
-    # x86_64 emulation via FEX (rationale in the comment block above): the
-    # WSL interop binfmt only routes PE/MZ to Windows Prism, so Nix needs
+    # x86_64 emulation via FEX module (rationale in the comment block above):
+    # the WSL interop binfmt only routes PE/MZ to Windows Prism, so Nix needs
     # Linux-side emulation to build cache-miss x86 derivations (sops-nix
     # hooks) when deploying x86 hosts (capstan1) from this guest.
+    #
+    # interpreter = qemu-user: FEX 2604's JIT crashes Go runtime binaries
+    # (sops died with "unexpected fault address" / GC "unexpected return pc",
+    # outside any sandbox; GOMAXPROCS=1 didn't help) — qemu-user 10.2.4 runs
+    # the same binary cleanly and is the standard for binfmt cross-builds.
+    # registerViaOwnUnit: systemd-binfmt is disabled below because WSL >=3.x
+    # kernel-protects the mini_init-registered WSLInterop entry from distro-
+    # side deregistration, making systemd-binfmt's WSL-generated
+    # ExecStartPost fail on every start.
     hardware.fex = {
       enable = true;
+      interpreter = "qemu-user";
+      registerViaOwnUnit = true;
       enableNixCrossBuilds = true;
     };
 
@@ -156,56 +167,13 @@ with lib.${namespace};
   # through FEX inside the sandbox. FEX 2604 verified standalone: x86_64
   # hello runs without a rootfs.
 
-  # ── binfmt registration, WSL-style ─────────────────────────────────────
-  # systemd-binfmt is disabled on this guest: WSL >=3.x kernel-protects the
-  # mini_init-registered WSLInterop entry from distro-side deregistration
-  # (EACCES even for root), so the WSL-generated /run/systemd/generator
-  # drop-in that deletes + re-registers WSLInterop as an ExecStartPost of
-  # systemd-binfmt fails on every start, failing the unit and every
-  # nixos-rebuild switch. Disabling the unit means that drop-in never runs,
-  # WSLInterop survives untouched, and the (off-by-one-corrected, see the
-  # fex module) FEX registrations are applied by our own oneshot instead.
-  # The binfmt_misc filesystem itself is mounted by WSL's mini_init before
-  # systemd starts; the automount After + bounded wait is belt-and-braces.
-  # The nixos-wsl warning about wsl.interop.register is advisory: without
-  # systemd-binfmt running there is no apply-flush that could remove
-  # WSLInterop, so no re-registration is needed.
+  # Disable systemd-binfmt: WSL >=3.x kernel-protects the mini_init-registered
+  # WSLInterop entry from distro-side deregistration, so its WSL-generated
+  # ExecStartPost (delete + re-register WSLInterop) fails on every start and
+  # fails the unit on every switch. The fex module's own
+  # fex-binfmt-register oneshot applies our binfmt registrations instead, and
+  # WSLInterop survives untouched. See the fex module comment for details.
   systemd.services.systemd-binfmt.enable = lib.mkForce false;
-
-  systemd.services.fex-binfmt-register = {
-    description = "Register FEX x86_64/i686 binfmt_misc entries";
-    wantedBy = [ "multi-user.target" ];
-    after = [ "proc-sys-fs-binfmt_misc.automount" ];
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-    };
-    script =
-      let
-        # Canonical nixpkgs binfmt-magics.nix patterns (see the fex module for
-        # the off-by-one story: nine NULs between EI_VERSION and e_type).
-        fexLines = [
-          ":FEX-x86_64:M:0:\\x7fELF\\x02\\x01\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x02\\x00\\x3e\\x00:\\xff\\xff\\xff\\xff\\xff\\xfe\\xfe\\x00\\xff\\xff\\xff\\xff\\xff\\xff\\xff\\xff\\xfe\\xff\\xff\\xff:${pkgs.fex}/bin/FEXInterpreter:PCF"
-          ":FEX-i686:M:0:\\x7fELF\\x01\\x01\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x02\\x00\\x06\\x00:\\xff\\xff\\xff\\xff\\xff\\xfe\\xfe\\x00\\xff\\xff\\xff\\xff\\xff\\xff\\xff\\xff\\xfe\\xff\\xff\\xff:${pkgs.fex}/bin/FEXInterpreter:PCF"
-        ];
-      in
-      ''
-        BFM=/proc/sys/fs/binfmt_misc
-        for _ in $(seq 1 10); do
-          [ -e "$BFM/register" ] && break
-          sleep 1
-        done
-        [ -e "$BFM/register" ] || { echo "binfmt_misc not mounted" >&2; exit 1; }
-        ${lib.concatMapStringsSep "\n" (line: ''
-          name=''${line%%:*}
-          if [ -e "$BFM/$name" ]; then
-            echo "$name already registered"
-          else
-            printf "%s\n" "${line}" > "$BFM/register"
-          fi
-        '') fexLines}
-      '';
-  };
 
   # ── SSH ──────────────────────────────────────────────────────────────────
   # Reachable over tailscale (and localhost:22 via WSL port forwarding).
