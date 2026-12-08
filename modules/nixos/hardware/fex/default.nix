@@ -224,7 +224,7 @@ LINES
       extra-sandbox-paths = [
         "/run/binfmt"
         "${fexPkg}"
-      ] ++ lib.optional useWrapper emulationWrapper;
+      ] ++ lib.optional useWrapper "${emulationWrapper}";
     };
   };
 }
