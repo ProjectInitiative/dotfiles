@@ -161,6 +161,15 @@ with lib.${namespace};
       suites = {
         development.enable = true;
       };
+
+      # Tessera is local to this WSL host. The remote-providers Pi extension
+      # discovers its model IDs and max_model_len from /v1/models at startup.
+      cli-apps.pi-coding.models.providers.tessera-local = {
+        baseUrl = "http://127.0.0.1:8100/v1";
+        api = "openai-completions";
+        reasoning = true;
+        models = [ ];
+      };
     };
   };
 
