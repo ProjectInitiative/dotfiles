@@ -23,19 +23,54 @@ let
 
   fexPkg = pkgs.fex;
 
-  # Emulation engine selection. FEX is a fast JIT but (as of FEX 2604) its
-  # JIT crashes Go runtime binaries with "unexpected fault address" / GC
-  # "unexpected return pc" panics (verified with sops on slu-wsl, 2026-12-07,
-  # outside any sandbox; GOMAXPROCS=1 does not help). qemu-user is slower but
-  # is the battle-tested standard for Nix binfmt cross-builds and runs these
-  # binaries cleanly. Use qemu-user on hosts that must BUILD x86 derivations,
-  # FEX where interactive x86 application performance matters.
+  # Emulation engine selection. FEX is a fast JIT but (as of FEX 2604/2612)
+  # it corrupts Go runtime binaries: random SIGSEGVs with garbage pointers
+  # ("unexpected fault address", nil derefs in unrelated packages). Root
+  # cause (verified 2026-12-08 on slu-wsl): Go's asynchronous preemption -
+  # SIGURG delivered into JIT code plus ucontext register patching - is a
+  # FEX weak spot. GODEBUG=asyncpreemptoff=1 makes sops, go build, and the
+  # go toolchain run flawlessly under FEX; no other knob (cpu.all=off,
+  # GOGC=off, GOMAXPROCS=1, SMC/TSO options) helps. Inject it via
+  # cfg.emulationEnv below. qemu-user remains the fallback for hosts where
+  # that injection must not happen.
+  #
+  # Why a wrapper script instead of FEX's own config: FEX has an
+  # Emulation/Env config option (and a FEX_ENV environment-variable layer,
+  # both verified present in 2612), but the JSON config layers were observed
+  # NOT to apply Emulation options at runtime on this build (config file is
+  # parsed - malformed JSON logs a parse error - yet Env/AdditionalArguments
+  # never reach the guest; upstream bug to be filed). The env layer works,
+  # and FEX copies its own environment into the guest, so exporting vars in
+  # the binfmt interpreter wrapper is the reliable channel. The Nix sandbox
+  # scrubs the builder environment, so plain host env vars do not reach
+  # emulated builds; the wrapper's exports survive because binfmt execs the
+  # wrapper AFTER scrubbing.
+  emulationWrapper = pkgs.writeShellScript "fex-binfmt-interpreter" (
+    concatStringsSep "\n" (
+      map (kv: "export ${kv}") cfg.emulationEnv
+      ++ [ "exec ${fexPkg}/bin/FEX \"$@\"" ]
+    )
+  );
+
+  # With a script interpreter the kernel's AT_EXECFD cannot survive the
+  # shebang chain (second execve rebuilds the auxv), so FEX loads the guest
+  # ELF by path - fine inside the sandbox (store is bind-mounted) - and the
+  # P (preserve-argv[0]) flag must be dropped: without AT_EXECFD/AT_FLAGS,
+  # FEX would mis-parse the extra kernel-inserted argv and shift guest
+  # arguments by one. Non-P is the classic qemu-binfmt registration shape.
+  useWrapper = cfg.interpreter == "fex" && cfg.emulationEnv != [ ];
+
   interpreterX86_64 =
     if cfg.interpreter == "qemu-user" then "${pkgs.qemu-user}/bin/qemu-x86_64"
+    else if useWrapper then "${emulationWrapper}"
     else "${fexPkg}/bin/FEXInterpreter";
   interpreterI686 =
     if cfg.interpreter == "qemu-user" then "${pkgs.qemu-user}/bin/qemu-i386"
+    else if useWrapper then "${emulationWrapper}"
     else "${fexPkg}/bin/FEXInterpreter";
+
+  flagsX86_64 = if useWrapper then "OCF" else "PCF";
+  flagsI686 = if useWrapper then "OCF" else "PCF";
 
   # Canonical nixpkgs binfmt-magics.nix patterns (see the off-by-one note in
   # the registrations below). Escaped \xHH text: the kernel's scanarg +
@@ -50,8 +85,8 @@ let
   # where systemd-binfmt's WSL-generated ExecStartPost cannot succeed —
   # see systems/aarch64-linux/slu-wsl).
   binfmtLines = [
-    ":FEX-x86_64:M:0:${magicX86_64}:${maskElf}:${interpreterX86_64}:PCF"
-    ":FEX-i686:M:0:${magicI686}:${maskElf}:${interpreterI686}:PCF"
+    ":FEX-x86_64:M:0:${magicX86_64}:${maskElf}:${interpreterX86_64}:${flagsX86_64}"
+    ":FEX-i686:M:0:${magicI686}:${maskElf}:${interpreterI686}:${flagsI686}"
   ];
 in
 {
@@ -65,6 +100,21 @@ in
         Which emulation engine the binfmt registrations point at. See the
         comment block above for the FEX-vs-qemu-user tradeoff (Go binaries
         crash under the FEX 2604 JIT).
+      '';
+    };
+
+    emulationEnv = mkOption {
+      type = with types; listOf str;
+      default = [ ];
+      example = [ "GODEBUG=asyncpreemptoff=1" ];
+      description = ''
+        Environment variables ("K=V") exported by the binfmt interpreter
+        wrapper before exec'ing FEX, reaching every emulated process on
+        this host - including Nix-sandboxed builds, whose scrubbed
+        environment cannot carry them any other way. Only used with
+        interpreter = "fex"; each entry turns into a shell export, so
+        values must be shell-safe. Set to [ ] to register FEX directly
+        without a wrapper (keeps the P preserve-argv[0] flag).
       '';
     };
 
@@ -117,7 +167,7 @@ in
         offset = 0;
         matchCredentials = true;
         fixBinary = true;
-        preserveArgvZero = true;
+        preserveArgvZero = !useWrapper;
         wrapInterpreterInShell = false;
       };
 
@@ -128,7 +178,7 @@ in
         offset = 0;
         matchCredentials = true;
         fixBinary = true;
-        preserveArgvZero = true;
+        preserveArgvZero = !useWrapper;
         wrapInterpreterInShell = false;
       };
     };
@@ -174,7 +224,7 @@ LINES
       extra-sandbox-paths = [
         "/run/binfmt"
         "${fexPkg}"
-      ];
+      ] ++ lib.optional useWrapper emulationWrapper;
     };
   };
 }

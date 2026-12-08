@@ -130,16 +130,15 @@ with lib.${namespace};
     # ExecStartPost fail on every start.
     hardware.fex = {
       enable = true;
-      # FEX per owner decision (no qemu in this setup). KNOWN LIMITATION:
-      # FEX (2604 and upstream 2612) cannot run Go 1.24+ binaries - sops,
-      # esbuild, go toolchains all SIGSEGV under its JIT (empirically
-      # verified 2026-12-07; community-documented in the podman-fex test
-      # matrix as an upstream issue). The deployment pipeline no longer
-      # needs x86 execution: the sops-nix-style helpers in this repo now
-      # use buildPackages tools (native aarch64) instead of target tools.
-      # If an x86_64 derivation ever needs local building and crashes under
-      # FEX, flip interpreter to "qemu-user" for that host.
+      # FEX per owner decision (no qemu in this setup). The Go-runtime
+      # crashes that previously ruled FEX out for builds are caused by Go's
+      # asynchronous preemption (SIGURG into JIT code); GODEBUG=
+      # asyncpreemptoff=1 fixes sops, go build, and toolchain runs under
+      # FEX (verified 2026-12-08). emulationEnv injects it into every
+      # emulated process including Nix-sandboxed builds. Upstream: file a
+      # FEX-Emu issue with the async-preempt repro; drop this once fixed.
       interpreter = "fex";
+      emulationEnv = [ "GODEBUG=asyncpreemptoff=1" ];
       registerViaOwnUnit = true;
       enableNixCrossBuilds = true;
     };
