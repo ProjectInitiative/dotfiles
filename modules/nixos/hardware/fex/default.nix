@@ -34,17 +34,19 @@ let
   # cfg.emulationEnv below. qemu-user remains the fallback for hosts where
   # that injection must not happen.
   #
-  # Why a wrapper script instead of FEX's own config: FEX has an
-  # Emulation/Env config option (and a FEX_ENV environment-variable layer,
-  # both verified present in 2612), but the JSON config layers were observed
-  # NOT to apply Emulation options at runtime on this build (config file is
-  # parsed - malformed JSON logs a parse error - yet Env/AdditionalArguments
-  # never reach the guest; upstream bug to be filed). The env layer works,
-  # and FEX copies its own environment into the guest, so exporting vars in
-  # the binfmt interpreter wrapper is the reliable channel. The Nix sandbox
-  # scrubs the builder environment, so plain host env vars do not reach
-  # emulated builds; the wrapper's exports survive because binfmt execs the
-  # wrapper AFTER scrubbing.
+  # Why a wrapper script instead of FEX's own config: FEX's runtime config
+  # format is a FLAT {"Config":{"Name":"value"}} object (strarrays via
+  # repeated keys) - NOT the sectioned "Options" template in Config.json.in,
+  # which is docs/AOT-facing: using it as the runtime file parses cleanly
+  # but silently applies nothing (verified on 2604+2612; the correct schema
+  # does apply Env). Even with the right schema, a config-file channel is
+  # fragile in the sandbox: the user layer resolves via GetHomeDirectory
+  # (HOME=/homeless-shelter -> PWD fallback) and the global layer lives
+  # inside the fex store path (workable via the overlay, but subtler).
+  # Exporting in the binfmt interpreter is deterministic: binfmt execs the
+  # wrapper AFTER the Nix sandbox scrubs the builder environment, and FEX
+  # copies its own environment into the guest, so the vars reach every
+  # emulated process.
   emulationWrapper = pkgs.writeShellScript "fex-binfmt-interpreter" (
     concatStringsSep "\n" (
       map (kv: "export ${kv}") cfg.emulationEnv
