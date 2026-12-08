@@ -1,0 +1,422 @@
+got build log for '/nix/store/yy71pgr5k3vpbkr3603x4kqcxlhivq4g-sops-install-secrets-0.0.1-go-modules.drv' from 'daemon'
+Running phase: unpackPhase
+@nix { "action": "setPhase", "phase": "unpackPhase" }
+unpacking source archive /nix/store/hbqnhbj08369gqdwf3b8f0sy17kndagi-source
+source root is source
+Running phase: patchPhase
+@nix { "action": "setPhase", "phase": "patchPhase" }
+Running phase: updateAutotoolsGnuConfigScriptsPhase
+@nix { "action": "setPhase", "phase": "updateAutotoolsGnuConfigScriptsPhase" }
+Running phase: configurePhase
+@nix { "action": "setPhase", "phase": "configurePhase" }
+Running phase: buildPhase
+@nix { "action": "setPhase", "phase": "buildPhase" }
+unexpected fault address 0x2e35322e316f87
+fatal error: fault
+[signal SIGSEGV: segmentation violation code=0x1 addr=0x2e35322e316f87 pc=0x543897]
+
+goroutine 39 gp=0xc000102e00 m=0 mp=0x1134360 [running]:
+runtime.throw({0xbbdde4?, 0x65646e69206f6720?})
+	runtime/panic.go:1094 +0x48 fp=0xc0001867b8 sp=0xc000186788 pc=0x47d788
+runtime.sigpanic()
+	runtime/signal_unix.go:939 +0x26c fp=0xc000186818 sp=0xc0001867b8 pc=0x47f9cc
+bytes.(*Buffer).Write(0xdee74ecdc2f8c696?, {0xc000130120?, 0x27ea54d3ae3d42d5?, 0x3ab787adffe8e08a?})
+	bytes/buffer.go:182 +0x17 fp=0xc000186848 sp=0xc000186818 pc=0x543897
+cmd/go/internal/cache.(*Hash).Write(0xc000130100, {0xc000130120, 0x40, 0x40})
+	cmd/go/internal/cache/hash.go:97 +0xe5 fp=0xc0001868b0 sp=0xc000186848 pc=0x62b545
+crypto/internal/fips140/sha256.block(0x41c79b?, {0xc000130120?, 0x0?, 0x0?})
+	crypto/internal/fips140/sha256/sha256block_amd64.go:30 +0x6b fp=0xc0001868e0 sp=0xc0001868b0 pc=0xa2f1eb
+crypto/internal/fips140/sha256.(*Digest).Write(0xc000130100, {0xc0002dc1c0, 0x6e, 0x70})
+	crypto/internal/fips140/sha256/sha256.go:179 +0xb7 fp=0xc000186938 sp=0xc0001868e0 pc=0xa2e797
+cmd/go/internal/cache.(*Hash).Write(0xc0002ba660, {0xc0002dc1c0, 0x6e, 0x70})
+	cmd/go/internal/cache/hash.go:99 +0x10c fp=0xc0001869a0 sp=0xc000186938 pc=0x62b56c
+fmt.Fprintf({0xced7e0, 0xc0002ba660}, {0xbc75b8, 0x11}, {0xc000186b00, 0x3, 0x3})
+	fmt/print.go:225 +0x97 fp=0xc000186a00 sp=0xc0001869a0 pc=0x51af57
+cmd/go/internal/modindex.dirHash({0xc00012b300, 0xd}, {0xc000114fa0, 0x4f})
+	cmd/go/internal/modindex/read.go:85 +0x190 fp=0xc000186b50 sp=0xc000186a00 pc=0x84e410
+cmd/go/internal/modindex.openIndexPackage.func1()
+	cmd/go/internal/modindex/read.go:221 +0x85 fp=0xc000186c48 sp=0xc000186b50 pc=0x84ef85
+cmd/internal/par.(*ErrCache[...]).Do.func1()
+	cmd/internal/par/work.go:119 +0x13 fp=0xc000186c58 sp=0xc000186c48 pc=0x859793
+cmd/internal/par.(*Cache[...]).Do(0xcf8ba0, {{0xc00012b300, 0xd}, {0xc000114fa0, 0x4f}}, 0xc000186d08)
+	cmd/internal/par/work.go:160 +0x122 fp=0xc000186cd0 sp=0xc000186c58 pc=0x8599a2
+cmd/internal/par.(*ErrCache[...]).Do(0xe?, {{0xc00012b300, 0xd}, {0xc000114fa0, 0x4f}}, 0xc000114fa0?)
+	cmd/internal/par/work.go:118 +0x46 fp=0xc000186d30 sp=0xc000186cd0 pc=0x859746
+cmd/go/internal/modindex.openIndexPackage({0xc00012b300?, 0x4f?}, {0xc000114fa0?, 0x12?})
+	cmd/go/internal/modindex/read.go:219 +0x98 fp=0xc000186dc0 sp=0xc000186d30 pc=0x84eeb8
+cmd/go/internal/modindex.GetPackage({0xc00012b300, 0xe}, {0xc000114fa0, 0x4f})
+	cmd/go/internal/modindex/read.go:151 +0x1a6 fp=0xc000186e18 sp=0xc000186dc0 pc=0x84e9a6
+cmd/go/internal/modload.scanDir({0xc00012b300?, 0x0?}, {0xc000114fa0, 0x4f}, 0xc000116f90)
+	cmd/go/internal/modload/load.go:2280 +0x3f fp=0xc000186f10 sp=0xc000186e18 pc=0x8973ff
+cmd/go/internal/modload.matchPackages.func4.1.1()
+	cmd/go/internal/modload/search.go:143 +0x45 fp=0xc000186f60 sp=0xc000186f10 pc=0x8aa8a5
+cmd/internal/par.(*Queue).Add.func1()
+	cmd/internal/par/queue.go:58 +0x5c fp=0xc000186fe0 sp=0xc000186f60 pc=0x5ff75c
+runtime.goexit({})
+	runtime/asm_amd64.s:1693 +0x1 fp=0xc000186fe8 sp=0xc000186fe0 pc=0x4857e1
+created by cmd/internal/par.(*Queue).Add in goroutine 1
+	cmd/internal/par/queue.go:56 +0x1d3
+
+goroutine 1 gp=0xc000002380 m=nil [chan receive]:
+runtime.gopark(0xc0002b6638?, 0x0?, 0x80?, 0x42?, 0xc0002dc150?)
+	runtime/proc.go:460 +0xce fp=0xc0002b6240 sp=0xc0002b6220 pc=0x47d8ae
+runtime.chanrecv(0xc0002dc150, 0x0, 0x1)
+	runtime/chan.go:667 +0x473 fp=0xc0002b62b8 sp=0xc0002b6240 pc=0x414f93
+runtime.chanrecv1(0xc000123a20?, 0xc000116f90?)
+	runtime/chan.go:509 +0x12 fp=0xc0002b62e0 sp=0xc0002b62b8 pc=0x414af2
+cmd/go/internal/modload.matchPackages.func5()
+	cmd/go/internal/modload/search.go:162 +0x2c fp=0xc0002b6310 sp=0xc0002b62e0 pc=0x8a9a8c
+cmd/go/internal/modload.matchPackages({0xcf3500?, 0x1154280?}, 0xc00010e060, 0xc000116f90, 0x0, {0xc0001196e0, 0x1, 0x1})
+	cmd/go/internal/modload/search.go:223 +0xe1d fp=0xc0002b6690 sp=0xc0002b6310 pc=0x8a923d
+cmd/go/internal/modload.LoadPackages.func1(0xc0001460f0, 0x0)
+	cmd/go/internal/modload/load.go:342 +0x6ca fp=0xc0002b68c8 sp=0xc0002b6690 pc=0x88c2ea
+cmd/go/internal/modload.LoadPackages.func2(0xc00012a330?)
+	cmd/go/internal/modload/load.go:379 +0x26 fp=0xc0002b6938 sp=0xc0002b68c8 pc=0x88bb06
+cmd/go/internal/modload.loadFromRoots({0xcf3500, 0x1154280}, {{{0x0, 0x0}, 0xc000116f90, 0x0, 0x0, {0x0, 0x0}, 0x1, ...}, ...})
+	cmd/go/internal/modload/load.go:1135 +0x2c6 fp=0xc0002b6d18 sp=0xc0002b6938 pc=0x88f986
+cmd/go/internal/modload.LoadPackages({0xcf3500, 0x1154280}, {{0x0, 0x0}, 0xc000116f90, 0x0, 0x0, {0x0, 0x0}, 0x1, ...}, ...)
+	cmd/go/internal/modload/load.go:372 +0x4c8 fp=0xc0002b7050 sp=0xc0002b6d18 pc=0x88ac28
+cmd/go/internal/modcmd.RunVendor({0xcf3500, 0x1154280}, 0x0, {0x0, 0x0}, {0xc00018e200?, 0x0?, 0x0?})
+	cmd/go/internal/modcmd/vendor.go:91 +0x138 fp=0xc0002b7968 sp=0xc0002b7050 pc=0x9e9cf8
+cmd/go/internal/modcmd.runVendor({0xcf3500, 0x1154280}, 0xc0001281b0?, {0xc00018e200, 0x0, 0x0})
+	cmd/go/internal/modcmd/vendor.go:73 +0x85 fp=0xc0002b79b8 sp=0xc0002b7968 pc=0x9e9b65
+main.invoke(0x1123be0, {0xc00018e200, 0x1, 0x1})
+	cmd/go/main.go:341 +0x88a fp=0xc0002b7cc8 sp=0xc0002b79b8 pc=0xa2ccea
+main.main()
+	cmd/go/main.go:220 +0xe96 fp=0xc0002b7f50 sp=0xc0002b7cc8 pc=0xa2bdb6
+runtime.main()
+	runtime/proc.go:285 +0x29d fp=0xc0002b7fe0 sp=0xc0002b7f50 pc=0x447a5d
+runtime.goexit({})
+	runtime/asm_amd64.s:1693 +0x1 fp=0xc0002b7fe8 sp=0xc0002b7fe0 pc=0x4857e1
+
+goroutine 2 gp=0xc0000028c0 m=nil [force gc (idle)]:
+runtime.gopark(0x0?, 0x0?, 0x0?, 0x0?, 0x0?)
+	runtime/proc.go:460 +0xce fp=0xc000084fa8 sp=0xc000084f88 pc=0x47d8ae
+runtime.goparkunlock(...)
+	runtime/proc.go:466
+runtime.forcegchelper()
+	runtime/proc.go:373 +0xb3 fp=0xc000084fe0 sp=0xc000084fa8 pc=0x447d93
+runtime.goexit({})
+	runtime/asm_amd64.s:1693 +0x1 fp=0xc000084fe8 sp=0xc000084fe0 pc=0x4857e1
+created by runtime.init.7 in goroutine 1
+	runtime/proc.go:361 +0x1a
+
+goroutine 3 gp=0xc000003180 m=nil [GC sweep wait]:
+runtime.gopark(0x0?, 0x0?, 0x0?, 0x0?, 0x0?)
+	runtime/proc.go:460 +0xce fp=0xc000085780 sp=0xc000085760 pc=0x47d8ae
+runtime.goparkunlock(...)
+	runtime/proc.go:466
+runtime.bgsweep(0xc0000b2000)
+	runtime/mgcsweep.go:279 +0x94 fp=0xc0000857c8 sp=0xc000085780 pc=0x431c94
+runtime.gcenable.gowrap1()
+	runtime/mgc.go:212 +0x25 fp=0xc0000857e0 sp=0xc0000857c8 pc=0x425cc5
+runtime.goexit({})
+	runtime/asm_amd64.s:1693 +0x1 fp=0xc0000857e8 sp=0xc0000857e0 pc=0x4857e1
+created by runtime.gcenable in goroutine 1
+	runtime/mgc.go:212 +0x66
+
+goroutine 4 gp=0xc000003340 m=nil [GC scavenge wait]:
+runtime.gopark(0xc0000b2000?, 0xce5c00?, 0x1?, 0x0?, 0xc000003340?)
+	runtime/proc.go:460 +0xce fp=0xc000085f78 sp=0xc000085f58 pc=0x47d8ae
+runtime.goparkunlock(...)
+	runtime/proc.go:466
+runtime.(*scavengerState).park(0x1131a40)
+	runtime/mgcscavenge.go:425 +0x49 fp=0xc000085fa8 sp=0xc000085f78 pc=0x42f769
+runtime.bgscavenge(0xc0000b2000)
+	runtime/mgcscavenge.go:653 +0x3c fp=0xc000085fc8 sp=0xc000085fa8 pc=0x42fcfc
+runtime.gcenable.gowrap2()
+	runtime/mgc.go:213 +0x25 fp=0xc000085fe0 sp=0xc000085fc8 pc=0x425c65
+runtime.goexit({})
+	runtime/asm_amd64.s:1693 +0x1 fp=0xc000085fe8 sp=0xc000085fe0 pc=0x4857e1
+created by runtime.gcenable in goroutine 1
+	runtime/mgc.go:213 +0xa5
+
+goroutine 17 gp=0xc000180000 m=nil [GOMAXPROCS updater (idle)]:
+runtime.gopark(0x0?, 0x0?, 0x0?, 0x0?, 0x0?)
+	runtime/proc.go:460 +0xce fp=0xc000080788 sp=0xc000080768 pc=0x47d8ae
+runtime.goparkunlock(...)
+	runtime/proc.go:466
+runtime.updateMaxProcsGoroutine()
+	runtime/proc.go:6720 +0xe7 fp=0xc0000807e0 sp=0xc000080788 pc=0x455cc7
+runtime.goexit({})
+	runtime/asm_amd64.s:1693 +0x1 fp=0xc0000807e8 sp=0xc0000807e0 pc=0x4857e1
+created by runtime.defaultGOMAXPROCSUpdateEnable in goroutine 1
+	runtime/proc.go:6708 +0x37
+
+goroutine 18 gp=0xc0001801c0 m=nil [finalizer wait]:
+runtime.gopark(0x456c95?, 0x42ec5c?, 0x0?, 0x58?, 0x490013?)
+	runtime/proc.go:460 +0xce fp=0xc000084620 sp=0xc000084600 pc=0x47d8ae
+runtime.runFinalizers()
+	runtime/mfinal.go:210 +0x107 fp=0xc0000847e0 sp=0xc000084620 pc=0x424bc7
+runtime.goexit({})
+	runtime/asm_amd64.s:1693 +0x1 fp=0xc0000847e8 sp=0xc0000847e0 pc=0x4857e1
+created by runtime.createfing in goroutine 1
+	runtime/mfinal.go:172 +0x3d
+
+goroutine 5 gp=0xc000003500 m=nil [cleanup wait]:
+runtime.gopark(0x0?, 0x0?, 0x0?, 0x0?, 0x0?)
+	runtime/proc.go:460 +0xce fp=0xc000086768 sp=0xc000086748 pc=0x47d8ae
+runtime.goparkunlock(...)
+	runtime/proc.go:466
+runtime.(*cleanupQueue).dequeue(0x1131f60)
+	runtime/mcleanup.go:439 +0xc5 fp=0xc0000867a0 sp=0xc000086768 pc=0x421ce5
+runtime.runCleanups()
+	runtime/mcleanup.go:635 +0x45 fp=0xc0000867e0 sp=0xc0000867a0 pc=0x4223a5
+runtime.goexit({})
+	runtime/asm_amd64.s:1693 +0x1 fp=0xc0000867e8 sp=0xc0000867e0 pc=0x4857e1
+created by runtime.(*cleanupQueue).createGs in goroutine 1
+	runtime/mcleanup.go:589 +0xa5
+
+goroutine 33 gp=0xc000102380 m=nil [sync.Mutex.Lock]:
+runtime.gopark(0xc0001cc180?, 0x30?, 0x30?, 0x0?, 0x3?)
+	runtime/proc.go:460 +0xce fp=0xc0001db9a8 sp=0xc0001db988 pc=0x47d8ae
+runtime.goparkunlock(...)
+	runtime/proc.go:466
+runtime.semacquire1(0xc0000f2190, 0x0, 0x3, 0x2, 0x16)
+	runtime/sema.go:192 +0x21d fp=0xc0001dba10 sp=0xc0001db9a8 pc=0x45babd
+internal/sync.runtime_SemacquireMutex(0x2fd468557ad54c69?, 0xe3?, 0xcf5070?)
+	runtime/sema.go:95 +0x25 fp=0xc0001dba48 sp=0xc0001dba10 pc=0x47ef45
+internal/sync.(*Mutex).lockSlow(0xc0000f218c)
+	internal/sync/mutex.go:149 +0x15d fp=0xc0001dba98 sp=0xc0001dba48 pc=0x48f1fd
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+sync.(*Once).doSlow(0xe7791f701?, 0xc0001dbb20)
+	sync/once.go:74 +0x49 fp=0xc0001dbaf0 sp=0xc0001dba98 pc=0x48fcc9
+sync.(*Once).Do(0xbb5780?, 0xc0001a80c0?)
+	sync/once.go:69 +0x19 fp=0xc0001dbb10 sp=0xc0001dbaf0 pc=0x48fc59
+cmd/go/internal/cache.init.OnceValue[...].func1()
+	sync/oncefunc.go:58 +0x45 fp=0xc0001dbb50 sp=0xc0001dbb10 pc=0x625e65
+cmd/go/internal/cache.Default(...)
+	cmd/go/internal/cache/default.go:20
+cmd/go/internal/modindex.openIndexPackage.func1()
+	cmd/go/internal/modindex/read.go:225 +0xd5 fp=0xc0001dbc48 sp=0xc0001dbb50 pc=0x84efd5
+cmd/internal/par.(*ErrCache[...]).Do.func1()
+	cmd/internal/par/work.go:119 +0x13 fp=0xc0001dbc58 sp=0xc0001dbc48 pc=0x859793
+cmd/internal/par.(*Cache[...]).Do(0xcf8ba0, {{0xc00012b300, 0xd}, {0xc00012b300, 0xd}}, 0xc00018bd08)
+	cmd/internal/par/work.go:160 +0x122 fp=0xc0001dbcd0 sp=0xc0001dbc58 pc=0x8599a2
+cmd/internal/par.(*ErrCache[...]).Do(0xe?, {{0xc00012b300, 0xd}, {0xc00012b300, 0xd}}, 0xc00012b300?)
+	cmd/internal/par/work.go:118 +0x46 fp=0xc0001dbd30 sp=0xc0001dbcd0 pc=0x859746
+cmd/go/internal/modindex.openIndexPackage({0xc00012b300?, 0xe?}, {0xc00012b300?, 0xc0000b4320?})
+	cmd/go/internal/modindex/read.go:219 +0x98 fp=0xc0001dbdc0 sp=0xc0001dbd30 pc=0x84eeb8
+cmd/go/internal/modindex.GetPackage({0xc00012b300, 0xe}, {0xc00012b300, 0xe})
+	cmd/go/internal/modindex/read.go:151 +0x1a6 fp=0xc0001dbe18 sp=0xc0001dbdc0 pc=0x84e9a6
+cmd/go/internal/modload.scanDir({0xc00012b300?, 0x0?}, {0xc00012b300, 0xe}, 0xc000116f90)
+	cmd/go/internal/modload/load.go:2280 +0x3f fp=0xc0001dbf10 sp=0xc0001dbe18 pc=0x8973ff
+cmd/go/internal/modload.matchPackages.func4.1.1()
+	cmd/go/internal/modload/search.go:143 +0x45 fp=0xc0001dbf60 sp=0xc0001dbf10 pc=0x8aa8a5
+cmd/internal/par.(*Queue).Add.func1()
+	cmd/internal/par/queue.go:58 +0x5c fp=0xc0001dbfe0 sp=0xc0001dbf60 pc=0x5ff75c
+runtime.goexit({})
+	runtime/asm_amd64.s:1693 +0x1 fp=0xc0001dbfe8 sp=0xc0001dbfe0 pc=0x4857e1
+created by cmd/internal/par.(*Queue).Add in goroutine 1
+	cmd/internal/par/queue.go:56 +0x1d3
+
+goroutine 34 gp=0xc000102540 m=nil [runnable]:
+runtime.gcTrigger.test({0x0?, 0x0?, 0x0?})
+	runtime/mgc.go:616 +0xdc fp=0xc000211698 sp=0xc000211690 pc=0x42607c
+runtime.mallocgcSmallScanNoHeader(0x30, 0xb598c0)
+	runtime/malloc.go:1384 +0x2cf fp=0xc0002116f8 sp=0xc000211698 pc=0x41cbaf
+runtime.mallocgc(0x30, 0xb598c0, 0x1)
+	runtime/malloc.go:1014 +0xa5 fp=0xc000211728 sp=0xc0002116f8 pc=0x47b3c5
+runtime.newobject(0xffffffffffffff9c?)
+	runtime/malloc.go:1695 +0x25 fp=0xc000211750 sp=0xc000211728 pc=0x41d525
+os.statNolog({0xc000784000, 0x12})
+	os/stat_unix.go:35 +0x99 fp=0xc0002117a0 sp=0xc000211750 pc=0x513239
+os.Stat({0xc000784000, 0x12})
+	os/stat.go:13 +0x2c fp=0xc0002117c0 sp=0xc0002117a0 pc=0x512e0c
+os.MkdirAll({0xc000784000, 0x12}, 0x1ff)
+	os/path.go:21 +0x25 fp=0xc000211810 sp=0xc0002117c0 pc=0x510825
+cmd/go/internal/cache.Open({0xc000028188, 0xf})
+	cmd/go/internal/cache/cache.go:105 +0x197 fp=0xc000211890 sp=0xc000211810 pc=0x626177
+cmd/go/internal/cache.initDefaultCache()
+	cmd/go/internal/cache/default.go:52 +0x2c5 fp=0xc000211a58 sp=0xc000211890 pc=0x62ad85
+cmd/go/internal/cache.init.OnceValue[...].func1.1()
+	sync/oncefunc.go:66 +0x58 fp=0xc000211a98 sp=0xc000211a58 pc=0x625ef8
+sync.(*Once).doSlow(0x492d56?, 0xb72e40?)
+	sync/once.go:78 +0xac fp=0xc000211af0 sp=0xc000211a98 pc=0x48fd2c
+sync.(*Once).Do(0xad5260?, 0xcea7a0?)
+	sync/once.go:69 +0x19 fp=0xc000211b10 sp=0xc000211af0 pc=0x48fc59
+cmd/go/internal/cache.init.OnceValue[...].func1()
+	sync/oncefunc.go:58 +0x45 fp=0xc000211b50 sp=0xc000211b10 pc=0x625e65
+cmd/go/internal/cache.Default(...)
+	cmd/go/internal/cache/default.go:20
+cmd/go/internal/modindex.openIndexPackage.func1()
+	cmd/go/internal/modindex/read.go:225 +0xd5 fp=0xc000211c48 sp=0xc000211b50 pc=0x84efd5
+cmd/internal/par.(*ErrCache[...]).Do.func1()
+	cmd/internal/par/work.go:119 +0x13 fp=0xc000211c58 sp=0xc000211c48 pc=0x859793
+cmd/internal/par.(*Cache[...]).Do(0xcf8ba0, {{0xc00012b300, 0xd}, {0xc0001287c8, 0x12}}, 0xc00018ad08)
+	cmd/internal/par/work.go:160 +0x122 fp=0xc000211cd0 sp=0xc000211c58 pc=0x8599a2
+cmd/internal/par.(*ErrCache[...]).Do(0xe?, {{0xc00012b300, 0xd}, {0xc0001287c8, 0x12}}, 0xc0001287c8?)
+	cmd/internal/par/work.go:118 +0x46 fp=0xc000211d30 sp=0xc000211cd0 pc=0x859746
+cmd/go/internal/modindex.openIndexPackage({0xc00012b300?, 0x12?}, {0xc0001287c8?, 0xc0000b4320?})
+	cmd/go/internal/modindex/read.go:219 +0x98 fp=0xc000211dc0 sp=0xc000211d30 pc=0x84eeb8
+cmd/go/internal/modindex.GetPackage({0xc00012b300, 0xe}, {0xc0001287c8, 0x12})
+	cmd/go/internal/modindex/read.go:151 +0x1a6 fp=0xc000211e18 sp=0xc000211dc0 pc=0x84e9a6
+cmd/go/internal/modload.scanDir({0xc00012b300?, 0x0?}, {0xc0001287c8, 0x12}, 0xc000116f90)
+	cmd/go/internal/modload/load.go:2280 +0x3f fp=0xc000211f10 sp=0xc000211e18 pc=0x8973ff
+cmd/go/internal/modload.matchPackages.func4.1.1()
+	cmd/go/internal/modload/search.go:143 +0x45 fp=0xc000211f60 sp=0xc000211f10 pc=0x8aa8a5
+cmd/internal/par.(*Queue).Add.func1()
+	cmd/internal/par/queue.go:58 +0x5c fp=0xc000211fe0 sp=0xc000211f60 pc=0x5ff75c
+runtime.goexit({})
+	runtime/asm_amd64.s:1693 +0x1 fp=0xc000211fe8 sp=0xc000211fe0 pc=0x4857e1
+created by cmd/internal/par.(*Queue).Add in goroutine 1
+	cmd/internal/par/queue.go:56 +0x1d3
+
+goroutine 35 gp=0xc000102700 m=nil [sync.Mutex.Lock]:
+runtime.gopark(0xc00032e000?, 0x31?, 0x60?, 0x0?, 0x3?)
+	runtime/proc.go:460 +0xce fp=0xc00020b9a8 sp=0xc00020b988 pc=0x47d8ae
+runtime.goparkunlock(...)
+	runtime/proc.go:466
+runtime.semacquire1(0xc0000f2190, 0x0, 0x3, 0x2, 0x16)
+	runtime/sema.go:192 +0x21d fp=0xc00020ba10 sp=0xc00020b9a8 pc=0x45babd
+internal/sync.runtime_SemacquireMutex(0xe9be0adc2c8ec492?, 0x81?, 0xcf5070?)
+	runtime/sema.go:95 +0x25 fp=0xc00020ba48 sp=0xc00020ba10 pc=0x47ef45
+internal/sync.(*Mutex).lockSlow(0xc0000f218c)
+	internal/sync/mutex.go:149 +0x15d fp=0xc00020ba98 sp=0xc00020ba48 pc=0x48f1fd
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+sync.(*Once).doSlow(0xe7791f701?, 0xc00020bb20)
+	sync/once.go:74 +0x49 fp=0xc00020baf0 sp=0xc00020ba98 pc=0x48fcc9
+sync.(*Once).Do(0xbb5780?, 0xc0003340a8?)
+	sync/once.go:69 +0x19 fp=0xc00020bb10 sp=0xc00020baf0 pc=0x48fc59
+cmd/go/internal/cache.init.OnceValue[...].func1()
+	sync/oncefunc.go:58 +0x45 fp=0xc00020bb50 sp=0xc00020bb10 pc=0x625e65
+cmd/go/internal/cache.Default(...)
+	cmd/go/internal/cache/default.go:20
+cmd/go/internal/modindex.openIndexPackage.func1()
+	cmd/go/internal/modindex/read.go:225 +0xd5 fp=0xc00020bc48 sp=0xc00020bb50 pc=0x84efd5
+cmd/internal/par.(*ErrCache[...]).Do.func1()
+	cmd/internal/par/work.go:119 +0x13 fp=0xc00020bc58 sp=0xc00020bc48 pc=0x859793
+cmd/internal/par.(*Cache[...]).Do(0xcf8ba0, {{0xc00012b300, 0xd}, {0xc000150ba0, 0x27}}, 0xc00031ad08)
+	cmd/internal/par/work.go:160 +0x122 fp=0xc00020bcd0 sp=0xc00020bc58 pc=0x8599a2
+cmd/internal/par.(*ErrCache[...]).Do(0xffffffffffffffff?, {{0xc00012b300, 0xd}, {0xc000150ba0, 0x27}}, 0xc000150ba0?)
+	cmd/internal/par/work.go:118 +0x46 fp=0xc00020bd30 sp=0xc00020bcd0 pc=0x859746
+cmd/go/internal/modindex.openIndexPackage({0xc00012b300?, 0x27?}, {0xc000150ba0?, 0x12?})
+	cmd/go/internal/modindex/read.go:219 +0x98 fp=0xc00020bdc0 sp=0xc00020bd30 pc=0x84eeb8
+cmd/go/internal/modindex.GetPackage({0xc00012b300, 0xe}, {0xc000150ba0, 0x27})
+	cmd/go/internal/modindex/read.go:151 +0x1a6 fp=0xc00020be18 sp=0xc00020bdc0 pc=0x84e9a6
+cmd/go/internal/modload.scanDir({0xc00012b300?, 0x0?}, {0xc000150ba0, 0x27}, 0xc000116f90)
+	cmd/go/internal/modload/load.go:2280 +0x3f fp=0xc00020bf10 sp=0xc00020be18 pc=0x8973ff
+cmd/go/internal/modload.matchPackages.func4.1.1()
+	cmd/go/internal/modload/search.go:143 +0x45 fp=0xc00020bf60 sp=0xc00020bf10 pc=0x8aa8a5
+cmd/internal/par.(*Queue).Add.func1()
+	cmd/internal/par/queue.go:58 +0x5c fp=0xc00020bfe0 sp=0xc00020bf60 pc=0x5ff75c
+runtime.goexit({})
+	runtime/asm_amd64.s:1693 +0x1 fp=0xc00020bfe8 sp=0xc00020bfe0 pc=0x4857e1
+created by cmd/internal/par.(*Queue).Add in goroutine 1
+	cmd/internal/par/queue.go:56 +0x1d3
+
+goroutine 36 gp=0xc0001028c0 m=nil [runnable]:
+errors.is({0xcecfc0?, 0xc0000b4320?}, {0xcecfc0, 0xc0000b4320}, 0x1)
+	errors/wrap.go:53 +0x294 fp=0xc0002e3d88 sp=0xc0002e3d80 pc=0x48e074
+errors.Is({0xcecfc0, 0xc0000b4320}, {0xcecfc0, 0xc0000b4320})
+	errors/wrap.go:50 +0x7e fp=0xc0002e3dc0 sp=0xc0002e3d88 pc=0x48dd7e
+cmd/go/internal/modindex.GetPackage({0xc00012b300, 0xe}, {0xc000150f30, 0x2f})
+	cmd/go/internal/modindex/read.go:138 +0x5a fp=0xc0002e3e18 sp=0xc0002e3dc0 pc=0x84e85a
+cmd/go/internal/modload.scanDir({0xc00012b300?, 0x0?}, {0xc000150f30, 0x2f}, 0xc000116f90)
+	cmd/go/internal/modload/load.go:2280 +0x3f fp=0xc0002e3f10 sp=0xc0002e3e18 pc=0x8973ff
+cmd/go/internal/modload.matchPackages.func4.1.1()
+	cmd/go/internal/modload/search.go:143 +0x45 fp=0xc0002e3f60 sp=0xc0002e3f10 pc=0x8aa8a5
+cmd/internal/par.(*Queue).Add.func1()
+	cmd/internal/par/queue.go:58 +0x5c fp=0xc0002e3fe0 sp=0xc0002e3f60 pc=0x5ff75c
+runtime.goexit({})
+	runtime/asm_amd64.s:1693 +0x1 fp=0xc0002e3fe8 sp=0xc0002e3fe0 pc=0x4857e1
+created by cmd/internal/par.(*Queue).Add in goroutine 1
+	cmd/internal/par/queue.go:56 +0x1d3
+
+goroutine 37 gp=0xc000102a80 m=nil [sync.Mutex.Lock]:
+runtime.gopark(0xc00039e000?, 0x33?, 0x60?, 0x0?, 0x3?)
+	runtime/proc.go:460 +0xce fp=0xc0001d79a8 sp=0xc0001d7988 pc=0x47d8ae
+runtime.goparkunlock(...)
+	runtime/proc.go:466
+runtime.semacquire1(0xc0000f2190, 0x0, 0x3, 0x2, 0x16)
+	runtime/sema.go:192 +0x21d fp=0xc0001d7a10 sp=0xc0001d79a8 pc=0x45babd
+internal/sync.runtime_SemacquireMutex(0x582953c3823c1570?, 0x18?, 0xcf5070?)
+	runtime/sema.go:95 +0x25 fp=0xc0001d7a48 sp=0xc0001d7a10 pc=0x47ef45
+internal/sync.(*Mutex).lockSlow(0xc0000f218c)
+	internal/sync/mutex.go:149 +0x15d fp=0xc0001d7a98 sp=0xc0001d7a48 pc=0x48f1fd
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+sync.(*Once).doSlow(0xe7791f701?, 0xc0001d7b20)
+	sync/once.go:74 +0x49 fp=0xc0001d7af0 sp=0xc0001d7a98 pc=0x48fcc9
+sync.(*Once).Do(0xbb5780?, 0xc0003a6138?)
+	sync/once.go:69 +0x19 fp=0xc0001d7b10 sp=0xc0001d7af0 pc=0x48fc59
+cmd/go/internal/cache.init.OnceValue[...].func1()
+	sync/oncefunc.go:58 +0x45 fp=0xc0001d7b50 sp=0xc0001d7b10 pc=0x625e65
+cmd/go/internal/cache.Default(...)
+	cmd/go/internal/cache/default.go:20
+cmd/go/internal/modindex.openIndexPackage.func1()
+	cmd/go/internal/modindex/read.go:225 +0xd5 fp=0xc0001d7c48 sp=0xc0001d7b50 pc=0x84efd5
+cmd/internal/par.(*ErrCache[...]).Do.func1()
+	cmd/internal/par/work.go:119 +0x13 fp=0xc0001d7c58 sp=0xc0001d7c48 pc=0x859793
+cmd/internal/par.(*Cache[...]).Do(0xcf8ba0, {{0xc00012b300, 0xd}, {0xc000110f80, 0x33}}, 0xc000316d08)
+	cmd/internal/par/work.go:160 +0x122 fp=0xc0001d7cd0 sp=0xc0001d7c58 pc=0x8599a2
+cmd/internal/par.(*ErrCache[...]).Do(0xffffffffffffffff?, {{0xc00012b300, 0xd}, {0xc000110f80, 0x33}}, 0xc000110f80?)
+	cmd/internal/par/work.go:118 +0x46 fp=0xc0001d7d30 sp=0xc0001d7cd0 pc=0x859746
+cmd/go/internal/modindex.openIndexPackage({0xc00012b300?, 0x33?}, {0xc000110f80?, 0x12?})
+	cmd/go/internal/modindex/read.go:219 +0x98 fp=0xc0001d7dc0 sp=0xc0001d7d30 pc=0x84eeb8
+cmd/go/internal/modindex.GetPackage({0xc00012b300, 0xe}, {0xc000110f80, 0x33})
+	cmd/go/internal/modindex/read.go:151 +0x1a6 fp=0xc0001d7e18 sp=0xc0001d7dc0 pc=0x84e9a6
+cmd/go/internal/modload.scanDir({0xc00012b300?, 0x0?}, {0xc000110f80, 0x33}, 0xc000116f90)
+	cmd/go/internal/modload/load.go:2280 +0x3f fp=0xc0001d7f10 sp=0xc0001d7e18 pc=0x8973ff
+cmd/go/internal/modload.matchPackages.func4.1.1()
+	cmd/go/internal/modload/search.go:143 +0x45 fp=0xc0001d7f60 sp=0xc0001d7f10 pc=0x8aa8a5
+cmd/internal/par.(*Queue).Add.func1()
+	cmd/internal/par/queue.go:58 +0x5c fp=0xc0001d7fe0 sp=0xc0001d7f60 pc=0x5ff75c
+runtime.goexit({})
+	runtime/asm_amd64.s:1693 +0x1 fp=0xc0001d7fe8 sp=0xc0001d7fe0 pc=0x4857e1
+created by cmd/internal/par.(*Queue).Add in goroutine 1
+	cmd/internal/par/queue.go:56 +0x1d3
+
+goroutine 38 gp=0xc000102c40 m=nil [sync.Mutex.Lock]:
+runtime.gopark(0xc0001624e0?, 0x34?, 0x0?, 0xe6?, 0x3?)
+	runtime/proc.go:460 +0xce fp=0xc00020f9a8 sp=0xc00020f988 pc=0x47d8ae
+runtime.goparkunlock(...)
+	runtime/proc.go:466
+runtime.semacquire1(0xc0000f2190, 0x0, 0x3, 0x2, 0x16)
+	runtime/sema.go:192 +0x21d fp=0xc00020fa10 sp=0xc00020f9a8 pc=0x45babd
+internal/sync.runtime_SemacquireMutex(0x1e8151fa85100367?, 0x8f?, 0xcf5070?)
+	runtime/sema.go:95 +0x25 fp=0xc00020fa48 sp=0xc00020fa10 pc=0x47ef45
+internal/sync.(*Mutex).lockSlow(0xc0000f218c)
+	internal/sync/mutex.go:149 +0x15d fp=0xc00020fa98 sp=0xc00020fa48 pc=0x48f1fd
+internal/sync.(*Mutex).Lock(...)
+	internal/sync/mutex.go:70
+sync.(*Mutex).Lock(...)
+	sync/mutex.go:46
+sync.(*Once).doSlow(0xe7791f701?, 0xc00020fb20)
+	sync/once.go:74 +0x49 fp=0xc00020faf0 sp=0xc00020fa98 pc=0x48fcc9
+sync.(*Once).Do(0xbb5780?, 0xc000164150?)
+	sync/once.go:69 +0x19 fp=0xc00020fb10 sp=0xc00020faf0 pc=0x48fc59
+cmd/go/internal/cache.init.OnceValue[...].func1()
+	sync/oncefunc.go:58 +0x45 fp=0xc00020fb50 sp=0xc00020fb10 pc=0x625e65
+cmd/go/internal/cache.Default(...)
+	cmd/go/internal/cache/default.go:20
+cmd/go/internal/modindex.openIndexPackage.func1()
+	cmd/go/internal/modindex/read.go:225 +0xd5 fp=0xc00020fc48 sp=0xc00020fb50 pc=0x84efd5
+cmd/internal/par.(*ErrCache[...]).Do.func1()
+	cmd/internal/par/work.go:119 +0x13 fp=0xc00020fc58 sp=0xc00020fc48 pc=0x859793
+cmd/internal/par.(*Cache[...]).Do(0xcf8ba0, {{0xc00012b300, 0xd}, {0xc0001111c0, 0x3d}}, 0xc000187d08)
+	cmd/internal/par/work.go:160 +0x122 fp=0xc00020fcd0 sp=0xc00020fc58 pc=0x8599a2
+cmd/internal/par.(*ErrCache[...]).Do(0xffffffffffffffff?, {{0xc00012b300, 0xd}, {0xc0001111c0, 0x3d}}, 0xc0001111c0?)
+	cmd/internal/par/work.go:118 +0x46 fp=0xc00020fd30 sp=0xc00020fcd0 pc=0x859746
+cmd/go/internal/modindex.openIndexPackage({0xc00012b300?, 0x3d?}, {0xc0001111c0?, 0x12?})
+	cmd/go/internal/modindex/read.go:219 +0x98 fp=0xc00020fdc0 sp=0xc00020fd30 pc=0x84eeb8
+cmd/go/internal/modindex.GetPackage({0xc00012b300, 0xe}, {0xc0001111c0, 0x3d})
+	cmd/go/internal/modindex/read.go:151 +0x1a6 fp=0xc00020fe18 sp=0xc00020fdc0 pc=0x84e9a6
+cmd/go/internal/modload.scanDir({0xc00012b300?, 0x0?}, {0xc0001111c0, 0x3d}, 0xc000116f90)
+	cmd/go/internal/modload/load.go:2280 +0x3f fp=0xc00020ff10 sp=0xc00020fe18 pc=0x8973ff
+cmd/go/internal/modload.matchPackages.func4.1.1()
+	cmd/go/internal/modload/search.go:143 +0x45 fp=0xc00020ff60 sp=0xc00020ff10 pc=0x8aa8a5
+cmd/internal/par.(*Queue).Add.func1()
+	cmd/internal/par/queue.go:58 +0x5c fp=0xc00020ffe0 sp=0xc00020ff60 pc=0x5ff75c
+runtime.goexit({})
+	runtime/asm_amd64.s:1693 +0x1 fp=0xc00020ffe8 sp=0xc00020ffe0 pc=0x4857e1
+created by cmd/internal/par.(*Queue).Add in goroutine 1
+	cmd/internal/par/queue.go:56 +0x1d3

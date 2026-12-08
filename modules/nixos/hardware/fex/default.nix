@@ -58,6 +58,12 @@ let
   # P (preserve-argv[0]) flag must be dropped: without AT_EXECFD/AT_FLAGS,
   # FEX would mis-parse the extra kernel-inserted argv and shift guest
   # arguments by one. Non-P is the classic qemu-binfmt registration shape.
+  # Empirically (live flag bisect on WSL kernel 6.18.58.1, 2026-12-08):
+  # script interpreters register fine but exec returns ENOEXEC whenever the
+  # O (open-binary) or C (credentials) flags are set; F (fix-binary) alone
+  # works - the kernel pre-opens the script at registration and the shebang
+  # chain runs. Raw-binary interpreters have no such constraint. So wrapper
+  # mode registers with "F" only; matchCredentials is disabled in that mode.
   useWrapper = cfg.interpreter == "fex" && cfg.emulationEnv != [ ];
 
   interpreterX86_64 =
@@ -69,8 +75,8 @@ let
     else if useWrapper then "${emulationWrapper}"
     else "${fexPkg}/bin/FEXInterpreter";
 
-  flagsX86_64 = if useWrapper then "OCF" else "PCF";
-  flagsI686 = if useWrapper then "OCF" else "PCF";
+  flagsX86_64 = if useWrapper then "F" else "PCF";
+  flagsI686 = if useWrapper then "F" else "PCF";
 
   # Canonical nixpkgs binfmt-magics.nix patterns (see the off-by-one note in
   # the registrations below). Escaped \xHH text: the kernel's scanarg +
@@ -165,7 +171,7 @@ in
         magicOrExtension = magicX86_64;
         mask = maskElf;
         offset = 0;
-        matchCredentials = true;
+        matchCredentials = !useWrapper;
         fixBinary = true;
         preserveArgvZero = !useWrapper;
         wrapInterpreterInShell = false;
@@ -176,7 +182,7 @@ in
         magicOrExtension = magicI686;
         mask = maskElf;
         offset = 0;
-        matchCredentials = true;
+        matchCredentials = !useWrapper;
         fixBinary = true;
         preserveArgvZero = !useWrapper;
         wrapInterpreterInShell = false;
