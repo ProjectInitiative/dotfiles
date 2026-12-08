@@ -215,3 +215,70 @@ Acceptance criteria status (owner's list):
   as a *declarative switch* (it was exercised ad hoc during triage).
 - keel records: `keel/events/2026.md` (2026-12-07 entries) and
   `keel/projects/dotfiles.md` carry the full investigation narrative.
+
+---
+
+# ADDENDUM (2026-12-08): FEX/Go root cause solved — async preemption
+
+The FEX-vs-qemu section below is superseded: **FEX stays.** Commits
+`010318c` (module env-injection + FEX-2612 overlay) and the follow-up
+type fix.
+
+## Empirical root cause
+
+The go-modules failure (`-sops-install-secrets-go-modules.drv`) panics
+inside `crypto/internal/fex140/sha256.block <- cache.(*Hash).Write <-
+modindex.dirHash` with ASCII-garbage fault addresses — non-deterministic
+corruption, *not* a SHA-instruction bug. Diagnostic matrix (all via
+binfmt, FEX 2612, slu-wsl):
+
+| Setting | sops | go build (hello module) |
+|---|---|---|
+| baseline | crash | crash (parser panic, garbage ptr) |
+| GODEBUG=cpu.all=off | crash (moves to protobuf init) | — |
+| GOGC=off | crash | — |
+| GOMAXPROCS=1 | crash (OOM) | — |
+| **GODEBUG=asyncpreemptoff=1** | **works** | **works; output sha256 byte-exact** |
+
+Conclusion: **Go's asynchronous preemption (SIGURG into JIT code +
+ucontext register patching) is the FEX failure mode.** Disabling it is a
+complete fix for sops, `go build`, and the real failing phase
+(`go mod vendor` of sops-nix: 70 MB / 3890 files vendored cleanly,
+rc=0, reproduced with the derivation's exact inputs).
+
+## Injection design (commit 010318c)
+
+- FEX has `Emulation/Env` (config JSON) and a `FEX_ENV` env-var layer
+  (both present in 2604/2612). Observed bug: the JSON config layers do
+  NOT apply Emulation options at runtime on this build — file is parsed
+  (malformed JSON logs a parse error) yet `Env`/`AdditionalArguments`
+  never reach the guest. TODO: upstream issue with repro.
+- `FEX_ENV` works, and FEX copies its own environment into the guest.
+  The Nix sandbox scrubs builder envs, so host env cannot carry it;
+  the **binfmt interpreter wrapper** can (binfmt execs it after
+  scrubbing): `hardware.fex.emulationEnv = [
+  "GODEBUG=asyncpreemptoff=1" ]` generates a writeShellScript wrapper
+  exporting the vars and exec'ing FEX.
+- Wrapper implications: AT_EXECFD does not survive the shebang chain,
+  so the P flag is dropped in wrapper mode (FEX loads the guest by
+  path — store is bind-mounted in the sandbox) and the wrapper path
+  joins `extra-sandbox-paths`. Without a wrapper, P flag is kept.
+- `overlays/fex` builds FEX 2612 (auto-matched by the repo's overlay
+  loader); nixpkgs pin ships 2604. The Go crash is identical on both
+  (2612 only changes the panic signature), so the asyncpreemptoff
+  requirement is current-upstream behavior, not a stale-build artifact.
+
+## Honest status vs reviewer acceptance
+
+- Evaluation green ≠ goal. cargohold toplevel build is the test and it
+  requires the switch (root) first: registration unit must re-register
+  binfmt with the wrapper. Then rebuild the failed go-modules drv
+  (fixed-output hash validates the vendored bytes), node_exporter, and
+  the full toplevel with sandboxing on.
+- Cross-compilation PoC (reviewer step 3) running in parallel:
+  sops-install-secrets built from a native aarch64 build platform
+  (localSystem=aarch64, crossSystem=x86_64). Report: compiler arch,
+  output arch, CGO_ENABLED=1 behavior (it is why the current emulated
+  path uses pkgsBuildTarget.go), cache-reuse/divergence measurement,
+  and selective-integration options — as a *fallback*, distinct from
+  the FEX fix.
