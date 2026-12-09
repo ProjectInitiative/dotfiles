@@ -56,10 +56,9 @@ with lib.${namespace};
   # ------------------------------------------------------------------
   systemd.units."tpm2.target" = {
     enable = true;
-    # MUST be asOverride: the default asDropin strategy adds a drop-in that
-    # cannot remove the upstream unit's Wants=dev-tpm{0,rm0}.device, so the
-    # 90 s device timeouts survive. Replacing the unit does.
-    overrideStrategy = "asOverride";
+    # asOverride is NOT supported by 26.05 (type is asDropinIfExists|asDropin);
+    # a drop-in cannot remove the upstream unit's lines, but an EMPTY
+    # assignment in the drop-in resets the dependency list (see text below).
     text = ''
       [Unit]
       Description=Trusted Platform Module (SLU firmware TPM not enumerable)
