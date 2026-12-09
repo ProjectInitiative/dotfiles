@@ -8,7 +8,7 @@
 #
 # Provisioning status: target disk laid out; core LUKS/Bcachefs config present.
 # Remaining first-boot work:
-#   - verify GRUB removable-path boot and Windows chainload on the SLU firmware
+#   - verify systemd-boot's removable fallback path and firmware boot selection
 #   - secrets.enc.yaml: copy thinkpad's shape, re-encrypt for the new host key
 #   - restic backup targets: decide destinations and retention
 #   - camera firmware: extract nvCCU.img from the Windows partition, import
@@ -31,6 +31,14 @@ with lib.${namespace};
     # All SLU kernel patches, out-of-tree modules, daemons, quirks, services.
     inputs.nixos-on-arm.nixosModules.surface-laptop-ultra
   ];
+
+  # systemd-boot lives on Linux p5. Keep Windows on its own p1 ESP and use
+  # the firmware boot menu for Windows; Project Mu NVRAM is not modified here.
+  boot.loader.systemd-boot = {
+    enable = true;
+    configurationLimit = 5;
+  };
+  boot.loader.grub.enable = false;
 
   networking.hostName = "surface-ultra";
 
@@ -119,16 +127,6 @@ with lib.${namespace};
     docker.enable = true;
     spiceUSBRedirection.enable = true;
   };
-
-  # Chainload Windows from its original ESP (p1); NixOS writes only to p5 at /boot.
-  boot.loader.grub.extraEntries = ''
-    menuentry "Windows Boot Manager" --class windows {
-      insmod part_gpt
-      insmod fat
-      search --no-floppy --fs-uuid --set=root 7E14-B625
-      chainloader /EFI/Microsoft/Boot/bootmgfw.efi
-    }
-  '';
 
   environment.systemPackages = with pkgs; [
     # Bcachefs administration, project-quota management, and chattr/lsattr.

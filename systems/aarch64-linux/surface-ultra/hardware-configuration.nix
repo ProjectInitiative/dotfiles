@@ -2,7 +2,7 @@
 #
 # Target: SanDisk 4 TB NVMe; Linux root is LUKS2 -> Bcachefs on p6, with the
 # Linux-owned ESP on p5. UUIDs were read from the prepared target disk. Keep
-# Windows p1-p4 untouched; GRUB writes only to the Linux ESP mounted at /boot.
+# Windows p1-p4 untouched; systemd-boot writes only to Linux ESP mounted at /boot.
 {
   config,
   lib,
@@ -41,10 +41,8 @@
     supportedFilesystems = [ "bcachefs" ];
 
     loader = {
-      # GRUB (NOT systemd-boot, NOT Limine) — enforced/overridden by the SLU
-      # hardware module; kept here for documentation.
-      grub.enable = true;
-      efi.canTouchEfiVariables = false; # Project Mu NVRAM writes unreliable
+      # systemd-boot writes only to the Linux-owned p5 ESP mounted at /boot.
+      efi.canTouchEfiVariables = false; # Set boot order manually in firmware.
     };
   };
 
