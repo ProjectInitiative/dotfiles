@@ -76,6 +76,13 @@ with lib.${namespace};
 
   networking.hostName = "surface-ultra";
 
+  # Boot must not block on network availability (offline use away from LAN).
+  # NetworkManager-wait-online held the boot chain ~90 s waiting for DHCP
+  # (it gated network-online.target, which loft.service / atuin sync want).
+  # Mask it on this host only: the offline-tolerant services start
+  # immediately and fail/retry until the network appears.
+  systemd.services.NetworkManager-wait-online.enable = false;
+
   # ------------------------------------------------------------------
   # SLU hardware enablement (options defined in nixos-on-arm)
   # ------------------------------------------------------------------
