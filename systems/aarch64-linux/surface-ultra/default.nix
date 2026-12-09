@@ -37,10 +37,42 @@ with lib.${namespace};
   boot.loader.systemd-boot = {
     enable = true;
     configurationLimit = 5;
-    # High-DPI panel makes the firmware's default-sized boot menu tiny.
-    consoleMode = "max";
+    # High-DPI panel: "max" still renders a tiny menu (native-res GOP, small
+    # font). "keep" inherits the firmware's current mode — the firmware menu
+    # is readable, so hand the same mode to systemd-boot. If still unreadable,
+    # try a specific low numeric mode for upscaled text.
+    consoleMode = "keep";
   };
   boot.loader.grub.enable = false;
+
+  # ------------------------------------------------------------------
+  # TPM: the SLU firmware exposes a TPM2 table for EFI (bootctl: "firmware
+  # only, driver unavailable") but NO ACPI device ever enumerates — there is
+  # no MSFT0101 node, so no TCG driver can bind and /dev/tpm{0,rm0} never
+  # appear. Upstream tpm2.target unconditionally Wants those devices, so each
+  # systemd pass (initrd + real root) stalls 90 s on the device-job timeout
+  # (~3 min per boot). Override the target without the device sync in both;
+  # re-enable the upstream unit once the firmware TPM becomes enumerable.
+  # ------------------------------------------------------------------
+  systemd.units."tpm2.target" = {
+    enable = true;
+    text = ''
+      [Unit]
+      Description=Trusted Platform Module (SLU firmware TPM not enumerable)
+      Documentation=man:systemd.special(7)
+      # Upstream After=/Wants= dev-tpm{0,rm0}.device removed: those jobs time
+      # out at 90 s in initrd and real root each boot on this machine.
+    '';
+  };
+  boot.initrd.systemd.units."tpm2.target" = {
+    enable = true;
+    text = ''
+      [Unit]
+      Description=Trusted Platform Module (SLU firmware TPM not enumerable)
+      Documentation=man:systemd.special(7)
+      # Same override for the initrd pass.
+    '';
+  };
 
   networking.hostName = "surface-ultra";
 
