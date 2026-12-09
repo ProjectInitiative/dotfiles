@@ -37,6 +37,8 @@ with lib.${namespace};
   boot.loader.systemd-boot = {
     enable = true;
     configurationLimit = 5;
+    # High-DPI panel makes the firmware's default-sized boot menu tiny.
+    consoleMode = "max";
   };
   boot.loader.grub.enable = false;
 
@@ -48,11 +50,15 @@ with lib.${namespace};
   hardware.surface-laptop-ultra = {
     enable = true;
 
-    # Stock SSAM drivers + ikegam's out-of-tree helper modules (update-resilient;
-    # nothing in-tree replaced). Flip to false + ssamUartViaAggregator = true to
-    # use the kernel-patch approach instead.
-    useSsamHelperModules = true;
+    # Experimental kernel-native MT8901 support (NVIDIA/Omarchy 001x series):
+    # ACPI I2C controllers (NVDA0200), GPIO/EINT (NVDA9221) and SSPM — the
+    # prerequisites for built-in keyboard/trackpad and the SSAM wake IRQ.
+    # Build validated by patch-sequence check only; hardware validation pending.
+    enableMt8901Platform = true;
 
+    # Stock SSAM drivers + ikegam's out-of-tree helper modules (update-resilient;
+    # nothing in-tree replaced).
+    useSsamHelperModules = true;
     # TODO(hardware): extract nvCCU.img from the Windows partition with
     # nixos-on-arm's surface-ultra-camera/firmware/extract-from-windows.sh,
     # import it (sops), then set cameraFirmware here.
