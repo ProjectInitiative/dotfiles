@@ -56,12 +56,21 @@ with lib.${namespace};
   # ------------------------------------------------------------------
   systemd.units."tpm2.target" = {
     enable = true;
+    # MUST be asOverride: the default asDropin strategy adds a drop-in that
+    # cannot remove the upstream unit's Wants=dev-tpm{0,rm0}.device, so the
+    # 90 s device timeouts survive. Replacing the unit does.
+    overrideStrategy = "asOverride";
     text = ''
       [Unit]
       Description=Trusted Platform Module (SLU firmware TPM not enumerable)
       Documentation=man:systemd.special(7)
-      # Upstream After=/Wants= dev-tpm{0,rm0}.device removed: those jobs time
-      # out at 90 s in initrd and real root each boot on this machine.
+      # This NixOS only supports drop-in overrides for packaged units, and a
+      # drop-in cannot remove the upstream file's lines — but an EMPTY
+      # assignment resets the dependency list. The upstream unit's
+      # After=/Wants= dev-tpm{0,rm0}.device jobs otherwise time out at 90 s
+      # in initrd and real root each boot on this machine.
+      After=
+      Wants=
     '';
   };
   boot.initrd.systemd.units."tpm2.target" = {
@@ -70,9 +79,16 @@ with lib.${namespace};
       [Unit]
       Description=Trusted Platform Module (SLU firmware TPM not enumerable)
       Documentation=man:systemd.special(7)
-      # Same override for the initrd pass.
+      # Same dependency reset for the initrd pass.
+      After=
+      Wants=
     '';
   };
+
+  # Identify s2idle wake sources in every boot: the internal input EINTs
+  # (fixed via udev) were followed by another short-cycle waker; this makes
+  # the kernel log "PM: Triggering wakeup from IRQ N" for each suspend.
+  boot.kernelParams = [ "pm_debug_messages" ];
 
   networking.hostName = "surface-ultra";
 
