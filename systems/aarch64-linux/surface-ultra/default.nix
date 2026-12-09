@@ -98,8 +98,10 @@ with lib.${namespace};
 
     services = {
       power-profile-manager = enabled;
-      # TPM untested on this platform — revisit after first boot.
-      tpm = enabled;
+      # DISABLED: the SLU firmware exposes TPM nodes (/dev/tpm0, /dev/tpmrm0)
+      # that systemd-tpm2-setup cannot initialize; each stalls to a timeout on
+      # every boot. Re-enable only after the firmware TPM is validated.
+      tpm = disabled;
     };
 
     suites = {

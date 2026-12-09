@@ -25,6 +25,12 @@
         "usb_storage"
         "sd_mod"
         "usbhid"
+        # Built-in keyboard/trackpad/touchscreen (MSHW0794/MSHW0734/MSHW0735)
+        # at the LUKS prompt. The MT8901 controllers they hang off (pinctrl,
+        # GPIO/EINT, I2C, SSPM) are built-in (=y) and ship in the kernel image;
+        # these two are modules and must be listed for the initrd.
+        "i2c_hid_acpi"
+        "hid_multitouch"
       ];
       kernelModules = [ "bcachefs" ];
       systemd = {
