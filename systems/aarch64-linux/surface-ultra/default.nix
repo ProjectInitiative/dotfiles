@@ -40,7 +40,6 @@ with lib.${namespace};
   # ------------------------------------------------------------------
   hardware.surface-laptop-ultra = {
     enable = true;
-    kernelPackages = pkgs.linuxPackages_latest; # linux 7.x — target of all patches
 
     # Stock SSAM drivers + ikegam's out-of-tree helper modules (update-resilient;
     # nothing in-tree replaced). Flip to false + ssamUartViaAggregator = true to
@@ -55,6 +54,14 @@ with lib.${namespace};
 
     enableThermald = true; # skin ≤ 45 °C; keep enabled until NVPCF 3.0 lands upstream
     enableTools = true;
+
+    # Use the tested periodic GTDT wake workaround for long s2idle sessions.
+    enableWakeTimer = true;
+    wakeTimerPeriod = 7200;
+
+    # The default workaround targets a Micron 4600, not this SanDisk drive.
+    # Leave it off until the installed SSD's PCI vendor/device IDs are checked.
+    nvmeSuspendQuirk = null;
   };
 
   # ------------------------------------------------------------------
