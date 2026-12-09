@@ -77,7 +77,7 @@ The target is `/dev/nvme1n1`; the laptop's internal drive is `/dev/nvme0n1`. Kee
 
 **Remaining before installation:** build the updated toplevel on Chronometer with `BUILD_ARM_NATIVE=true` and `--impure`; verify generated systemd-boot files target only p5; establish project IDs and conservative limits on `home/kylepzak`, `void`, and `nix` (limits are not yet chosen/applied); review the migration inventory and copy only approved data. Docker/AI cache subvolumes and swap remain deferred.
 
-Install only after the updated build succeeds and the mount/UUID mappings are rechecked. Preserve p1-p4. Then verify systemd-boot's fallback path, FIDO2 unlock with passphrase recovery, Windows selection from firmware, and sleep/wake behavior on bare metal.
+Run `nixos-install --system` from a native ARM64 environment: its chroot invokes the target's AArch64 activation shell. An x86_64 host without validated qemu-aarch64 binfmt fails with misleading “No such file or directory” errors even when the closure is present. Install only after the updated build succeeds and the mount/UUID mappings are rechecked. Preserve p1-p4. Then verify systemd-boot's fallback path, FIDO2 unlock with passphrase recovery, Windows selection from firmware, and sleep/wake behavior on bare metal.
 
 ## Phase 4 — acceptance tests and recovery
 
