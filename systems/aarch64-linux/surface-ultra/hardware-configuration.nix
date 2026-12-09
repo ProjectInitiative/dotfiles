@@ -1,8 +1,8 @@
-# PLACEHOLDER hardware configuration for surface-ultra.
+# Hardware configuration for surface-ultra.
 #
-# TODO(hardware): regenerate on the real machine with nixos-generate-config
-# after install-media boot, then replace this file. The UUIDs below are
-# DUMMIES — they will not match any real disk. Disk: Micron 4600 NVMe.
+# Target: SanDisk 4 TB NVMe; Linux root is LUKS2 -> Bcachefs on p6, with the
+# Linux-owned ESP on p5. UUIDs were read from the prepared target disk. Keep
+# Windows p1-p4 untouched; GRUB writes only to the Linux ESP mounted at /boot.
 {
   config,
   lib,
@@ -26,10 +26,19 @@
         "sd_mod"
         "usbhid"
       ];
-      kernelModules = [ ];
+      kernelModules = [ "bcachefs" ];
+      systemd = {
+        enable = true;
+        fido2.enable = true;
+      };
+      luks.devices."slu-root" = {
+        device = "/dev/disk/by-uuid/b4f60827-7450-4356-8035-8eee36aef711";
+        crypttabExtraOpts = [ "fido2-device=auto" ];
+      };
     };
 
-    kernelModules = [ ];
+    kernelModules = [ "bcachefs" ];
+    supportedFilesystems = [ "bcachefs" ];
 
     loader = {
       # GRUB (NOT systemd-boot, NOT Limine) — enforced/overridden by the SLU
@@ -40,14 +49,17 @@
   };
 
   fileSystems = {
-    # TODO(hardware): real UUIDs from nixos-generate-config.
+    # Mount the Bcachefs top-level once; home, nix, and void are subvolumes
+    # within this tree, not separate block-device mounts.
     "/" = {
-      device = "/dev/disk/by-uuid/00000000-0000-0000-0000-000000000001";
-      fsType = "ext4";
+      device = "/dev/mapper/slu-root";
+      fsType = "bcachefs";
     };
+    # Linux-owned ESP only; leave the cloned Windows ESP untouched.
     "/boot" = {
-      device = "/dev/disk/by-uuid/0000-0001";
+      device = "/dev/disk/by-uuid/6E24-FDD2";
       fsType = "vfat";
+      options = [ "umask=0077" ];
     };
   };
 

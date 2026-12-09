@@ -6,11 +6,11 @@
 #   inputs.nixos-on-arm.nixosModules.surface-laptop-ultra
 # This host only sets the enablement options + host policy.
 #
-# Provisioning status: configuration-first (no hardware yet). TODOs are
-# marked per-item for the first-boot checklist:
-#   - hardware-configuration: generate from the real disk (nixos-generate-config)
+# Provisioning status: target disk laid out; core LUKS/Bcachefs config present.
+# Remaining first-boot work:
+#   - verify GRUB removable-path boot and Windows chainload on the SLU firmware
 #   - secrets.enc.yaml: copy thinkpad's shape, re-encrypt for the new host key
-#   - restic backup targets: decide disk layout first
+#   - restic backup targets: decide destinations and retention
 #   - camera firmware: extract nvCCU.img from the Windows partition, import
 #     via sops, set cameraFirmware below
 {
@@ -25,8 +25,7 @@ with lib;
 with lib.${namespace};
 {
   imports = [
-    # Placeholder until the real disk is scanned; a generated
-    # hardware-configuration.nix replaces this at install time (see TODO).
+    # Real p5/p6 UUIDs, LUKS2/FIDO2 unlock, Bcachefs root, and Linux ESP.
     ./hardware-configuration.nix
 
     # All SLU kernel patches, out-of-tree modules, daemons, quirks, services.
@@ -121,7 +120,22 @@ with lib.${namespace};
     spiceUSBRedirection.enable = true;
   };
 
+  # Chainload Windows from its original ESP (p1); NixOS writes only to p5 at /boot.
+  boot.loader.grub.extraEntries = ''
+    menuentry "Windows Boot Manager" --class windows {
+      insmod part_gpt
+      insmod fat
+      search --no-floppy --fs-uuid --set=root 7E14-B625
+      chainloader /EFI/Microsoft/Boot/bootmgfw.efi
+    }
+  '';
+
   environment.systemPackages = with pkgs; [
+    # Bcachefs administration, project-quota management, and chattr/lsattr.
+    bcachefs-tools
+    e2fsprogs
+    quota
+
     smartmontools
     nvme-cli
     mtr
