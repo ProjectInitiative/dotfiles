@@ -6,6 +6,7 @@ keys:
     # thinkpad after reboot (no /run/secrets, dangling ~/.ssh/id_ed25519).
     # Re-added; keep it in the secrets/ rule below.
     - &ssh_thinkpad age14hqndcn28shcmyqafh53ykqsz26rs6hre94nfwr9xm5laln8d9qs3mp3lt
+    - &ssh_slu age1ktw4efztl40d9jjq99p5rzgnez7jjdzdxwvm8lj3lrzvjncz3szq2x6jcq
     - &cutter age1vf7xhw0czsg77utrm9p2xqnu5c2l82c4jtm6qvhhanldtr2hz3vs057hsv
     - &master_key age1sx8wt64d47hgqcvz2k5j9zxcew69prcjm05pfgwtrzu6nv98fptsjxd9rd
     - &bcachefs_test age1l057emzajvutettkmsv8tw86wenxghn3z2aerae07tne9ay0ugkqusz877
@@ -61,6 +62,7 @@ creation_rules:
       - age:
           - *kylepzak
           - *ssh_thinkpad
+          - *ssh_slu
           - *master_key
           - *cutter
           - *bcachefs_test
@@ -95,6 +97,7 @@ creation_rules:
       - age:
           - *kylepzak
           - *ssh_thinkpad
+          - *ssh_slu
           - *master_key
           - *ssh_capstan1
           - *ssh_argo
