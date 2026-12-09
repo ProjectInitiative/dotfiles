@@ -244,6 +244,15 @@ with lib.${namespace};
     alsa.enable = true;
     alsa.support32Bit = true;
     pulse.enable = true;
+    # Disable the x11-bell module: its X11 error handler segfaults pipewire
+    # whenever the Xwayland connection errors (SIGSEGV in
+    # loop_destroy_source via x11_io_error_exit_handler — 6 coredumps today),
+    # killing audio. The property gate turns the module load off entirely.
+    extraConfig.pipewire."90-disable-x11-bell" = {
+      "context.properties" = {
+        "module.x11.bell" = false;
+      };
+    };
     wireplumber.extraConfig.bluetoothEnhancements = {
       "monitor.bluez.properties" = {
         "bluez5.codecs" = "[ sbc sbc_xq aac ldac aptx aptx_hd ]";
