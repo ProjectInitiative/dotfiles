@@ -91,6 +91,9 @@ with lib.${namespace};
     # visible to the Nix sandbox) — full rebuild ~9 min -> ~1 min per patch.
     enableSccache = true;
 
+    # Temporary: flap evidence capture to /var/log/slu-flap.log
+    enableFlapDebug = true;
+
     # Stock SSAM drivers + ikegam's out-of-tree helper modules (update-resilient;
     # nothing in-tree replaced).
     useSsamHelperModules = true;
