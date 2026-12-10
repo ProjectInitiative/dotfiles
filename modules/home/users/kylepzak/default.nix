@@ -12,6 +12,10 @@ with lib;
 with lib.${namespace};
 let
   cfg = config.${namespace}.users.kylepzak;
+  gnomeEnabled =
+    osConfig != null
+    && osConfig ? services.desktopManager.gnome.enable
+    && osConfig.services.desktopManager.gnome.enable;
   # null-guard for standalone-HM (container) contexts
   sops = if osConfig != null then osConfig.sops else null;
 in
@@ -138,6 +142,24 @@ in
           WantedBy = [ "default.target" ];
         };
       };
+
+    programs.gnome-shell = mkIf gnomeEnabled {
+      enable = true;
+      extensions = with pkgs.gnomeExtensions; [
+        { package = appindicator; }
+        { package = dash-to-dock; }
+        { package = quake-terminal; }
+        # Add { package = pop-shell; } if the tiling workflow is wanted.
+      ];
+    };
+
+    dconf.settings = mkIf gnomeEnabled {
+      "org/gnome/shell/extensions/dash-to-dock" = {
+        background-opacity = inputs.home-manager.lib.hm.gvariant.mkDouble 0.8;
+        dash-max-icon-size = inputs.home-manager.lib.hm.gvariant.mkUint32 48;
+        dock-position = "BOTTOM";
+      };
+    };
 
     programs.zsh.initContent = ''
       if [ ! -f "$HOME/.config/sops/age/keys.txt" ]; then
