@@ -54,35 +54,12 @@ with lib.${namespace};
   # (~3 min per boot). Override the target without the device sync in both;
   # re-enable the upstream unit once the firmware TPM becomes enumerable.
   # ------------------------------------------------------------------
-  systemd.units."tpm2.target" = {
-    enable = true;
-    # asOverride is NOT supported by 26.05 (type is asDropinIfExists|asDropin);
-    # a drop-in cannot remove the upstream unit's lines, but an EMPTY
-    # assignment in the drop-in resets the dependency list (see text below).
-    text = ''
-      [Unit]
-      Description=Trusted Platform Module (SLU firmware TPM not enumerable)
-      Documentation=man:systemd.special(7)
-      # This NixOS only supports drop-in overrides for packaged units, and a
-      # drop-in cannot remove the upstream file's lines — but an EMPTY
-      # assignment resets the dependency list. The upstream unit's
-      # After=/Wants= dev-tpm{0,rm0}.device jobs otherwise time out at 90 s
-      # in initrd and real root each boot on this machine.
-      After=
-      Wants=
-    '';
-  };
-  boot.initrd.systemd.units."tpm2.target" = {
-    enable = true;
-    text = ''
-      [Unit]
-      Description=Trusted Platform Module (SLU firmware TPM not enumerable)
-      Documentation=man:systemd.special(7)
-      # Same dependency reset for the initrd pass.
-      After=
-      Wants=
-    '';
-  };
+  # The empty-assignment drop-in reset did NOT take effect at runtime
+  # (dev-tpm0.device kept WantedBy=tpm2.target and the initrd unit never
+  # deployed), so mask the target outright: nothing else depends on it, and
+  # systemd skips masked units in Wants= chains without a timeout.
+  systemd.units."tpm2.target".enable = false;
+  boot.initrd.systemd.units."tpm2.target".enable = false;
 
   # Identify s2idle wake sources in every boot: the internal input EINTs
   # (fixed via udev) were followed by another short-cycle waker; this makes
