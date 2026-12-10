@@ -87,6 +87,10 @@ with lib.${namespace};
     # Build validated by patch-sequence check only; hardware validation pending.
     enableMt8901Platform = true;
 
+    # Kernel-patch iteration through sccache (shared cache /var/cache/sccache,
+    # visible to the Nix sandbox) — full rebuild ~9 min -> ~1 min per patch.
+    enableSccache = true;
+
     # Stock SSAM drivers + ikegam's out-of-tree helper modules (update-resilient;
     # nothing in-tree replaced).
     useSsamHelperModules = true;
