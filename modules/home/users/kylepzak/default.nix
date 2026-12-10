@@ -154,6 +154,16 @@ in
     };
 
     dconf.settings = mkIf gnomeEnabled {
+      "org/gnome/settings-daemon/plugins/power" = {
+        # The in-mutter power plugin re-delivers the power-key event that
+        # woke the machine (it sits in the evdev buffer while userspace is
+        # frozen in s2idle). With action=suspend, every button wake was
+        # followed by an automatic re-suspend ~6 s later (the "double
+        # suspend" flap, observed 2026-12-10). interactive: the queued
+        # press opens the power dialog instead; button wake from suspend
+        # is unaffected (kernel/logind EINT path).
+        power-button-action = "interactive";
+      };
       "org/gnome/shell/extensions/dash-to-dock" = {
         background-opacity = inputs.home-manager.lib.hm.gvariant.mkDouble 0.8;
         dash-max-icon-size = inputs.home-manager.lib.hm.gvariant.mkUint32 48;
