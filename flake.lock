@@ -2,11 +2,11 @@
   "nodes": {
     "ai-tools": {
       "locked": {
-        "lastModified": 1780325040,
-        "narHash": "sha256-0o0y0HvyksmjiQbiFB7CAXOH8DFf2DKuQ4VpB5cXIyg=",
+        "lastModified": 1797180609,
+        "narHash": "sha256-UjkQIWzzMEeGnvEMyjP3yBcdtdN/C6sAlyJiO8Rqpkc=",
         "owner": "nixos",
         "repo": "nixpkgs",
-        "rev": "1a8785a030fe2453cb3a34c9b01c7e0b8fcea2a2",
+        "rev": "5c0773e67a0c34bcbb5c30ea7db68d17b2544424",
         "type": "github"
       },
       "original": {
