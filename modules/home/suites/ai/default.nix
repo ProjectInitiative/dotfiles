@@ -44,35 +44,8 @@ let
     exec ${pkgs.github-mcp-server}/bin/github-mcp-server "$@"
   '';
 
-  # Read base opencode config (providers, permissions, agents, compaction)
-  baseOpenCodeConfig = builtins.fromJSON (
-    builtins.readFile "${inputs.self}/homes/dotfiles/opencode/opencode.json"
-  );
-
   # Collect enabled MCP servers
   enabledServers = lib.filterAttrs (name: server: server.enable) cfg.mcp.servers;
-
-  # Transform server definitions into opencode MCP format
-  mcpServersJson = builtins.mapAttrs (
-    name: server:
-    if server.type == "remote" then
-      {
-        type = "remote";
-        url = server.url;
-      }
-    else if server.type == "streamable-http" then
-      {
-        type = "streamable-http";
-        url = server.url;
-      }
-    else
-      {
-        type = "stdio";
-        command = server.command;
-        args = server.args;
-      }
-      // lib.optionalAttrs (server.env != { }) { env = server.env; }
-  ) enabledServers;
 
   # Pi MCP config — same servers, different format. Keep each server available
   # through pi-mcp-adapter's single `mcp` proxy tool instead of injecting every
@@ -99,12 +72,6 @@ let
     mcpServers = mcpPiJson;
   };
 
-  # Merge base config with generated MCP section
-  fullOpenCodeConfig = baseOpenCodeConfig // {
-    mcp = mcpServersJson;
-  };
-
-  generatedOpenCodeConfig = jsonFormat.generate "opencode.json" fullOpenCodeConfig;
   generatedMcpConfig = jsonFormat.generate "mcp.json" mcpPiConfig;
 in
 {
@@ -112,14 +79,8 @@ in
     enable = mkBoolOpt false "Whether or not to enable AI agent tooling.";
 
     agent = {
-      opencode = {
-        enable = mkBoolOpt true "Install the opencode AI coding agent.";
-      };
       antigravity = {
         enable = mkBoolOpt true "Install the antigravity-cli agent.";
-      };
-      qwen = {
-        enable = mkBoolOpt true "Install qwen-code agent.";
       };
       claude = {
         enable = mkBoolOpt true "Install claude-code agent.";
@@ -220,11 +181,8 @@ in
   # pi access to the remote MCP servers without installing agents/packages.
   config = mkMerge [
     (mkIf cfg.mcp.enable {
-      # Generated configs with MCP servers injected from config.
-      # NOTE: opencode.json is harmless without opencode installed — it's
-      # the same single source of truth for both agents.
+      # Generated Pi MCP config from the enabled server definitions.
       home.file = {
-        ".config/opencode/opencode.json".source = generatedOpenCodeConfig;
         # pi-mcp-adapter 6.x reads ~/.pi/agent/mcp-adapter.json.
         # Keep every Nix-enabled server available through the mcp proxy.
         ".pi/agent/mcp-adapter.json".source = generatedMcpConfig;
@@ -236,9 +194,7 @@ in
 
       home.packages =
         with pkgs;
-        (optional cfg.agent.opencode.enable opencode)
-        ++ (optional cfg.agent.antigravity.enable antigravity-cli)
-        ++ (optional cfg.agent.qwen.enable qwen-code)
+        (optional cfg.agent.antigravity.enable antigravity-cli)
         ++ (optional cfg.agent.claude.enable claude-code)
         ++ [ pkgs.${namespace}.ketch ]
         ++ [ pkgs.${namespace}."fifo-proxy" ]

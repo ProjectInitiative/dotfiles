@@ -88,12 +88,9 @@ in
           # ventoy-full - removed until https://github.com/ventoy/Ventoy/issues/3224 is resolved.
           rustup
           antigravity-cli
-          qwen-code
           claude-code
-          opencode
           pi-coding-agent
           # pkgs.${namespace}.gemini-cli
-          # pkgs.${namespace}.qwen-code
           awscli2
           google-cloud-sdk
           infisical
