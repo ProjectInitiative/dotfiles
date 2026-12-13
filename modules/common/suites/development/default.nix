@@ -90,6 +90,7 @@ in
           antigravity-cli
           claude-code
           pi-coding-agent
+          pkgs.${namespace}.mac-radius
           # pkgs.${namespace}.gemini-cli
           awscli2
           google-cloud-sdk
