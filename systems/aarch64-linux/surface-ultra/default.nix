@@ -102,11 +102,18 @@ with lib.${namespace};
     # Stock SSAM drivers + ikegam's out-of-tree helper modules (update-resilient;
     # nothing in-tree replaced).
     useSsamHelperModules = true;
-    # TODO(hardware): extract nvCCU.img from the Windows partition with
-    # nixos-on-arm's surface-ultra-camera/firmware/extract-from-windows.sh,
-    # import it (sops), then set cameraFirmware here.
     enableCamera = true;
-    cameraFirmware = null;
+    # Decrypted at build time from sensitive/slu-firmware.enc.yaml using the
+    # host's /run/secrets/sensitive_not_secret_age_key (in extra-sandbox-paths).
+    cameraFirmware = pkgs.runCommand "nvCCU.img"
+      {
+        nativeBuildInputs = [ pkgs.sops pkgs.coreutils ];
+        SOPS_AGE_KEY_FILE = config.sops.secrets.sensitive_not_secret_age_key.path;
+      }
+      ''
+        sops -d --extract '["camera_nvCCU_img_b64"]' ${../../../sensitive/slu-firmware.enc.yaml} \
+          | tr -d '"' | base64 -d > "$out"
+      '';
 
     enableThermald = true; # skin ≤ 45 °C; keep enabled until NVPCF 3.0 lands upstream
     enableTools = true;
