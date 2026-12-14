@@ -68,6 +68,11 @@ with lib.${namespace};
 
   networking.hostName = "surface-ultra";
 
+  # Firmware/EC writes the RTC as local time; Linux defaults to UTC, which
+  # caused every boot to start ~6 h slow until NTP corrected (and produced
+  # phantom 6 h gaps in journals / watchdog jumps).
+  time.hardwareClockInLocalTime = true;
+
   # Boot must not block on network availability (offline use away from LAN).
   # NetworkManager-wait-online held the boot chain ~90 s waiting for DHCP
   # (it gated network-online.target, which loft.service / atuin sync want).
@@ -110,9 +115,10 @@ with lib.${namespace};
     enableWakeTimer = true;
     wakeTimerPeriod = 7200;
 
-    # The default workaround targets a Micron 4600, not this SanDisk drive.
-    # Leave it off until the installed SSD's PCI vendor/device IDs are checked.
-    nvmeSuspendQuirk = null;
+    # Shut down the Sandisk Optimus GX Pro 8100 4TB (15b7:5050) on s2idle:
+    # without NVME_QUIRK_SIMPLE_SUSPEND the SoC's power manager wakes every
+    # 0.5 s and draws 11-14 W asleep instead of <2 W (hot sleep).
+    nvmeSuspendQuirk = "15b7:5050";
   };
 
   # ------------------------------------------------------------------
