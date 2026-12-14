@@ -36,7 +36,7 @@ with lib.${namespace};
   # the firmware boot menu for Windows; Project Mu NVRAM is not modified here.
   boot.loader.systemd-boot = {
     enable = true;
-    configurationLimit = 5;
+    configurationLimit = 10;
     # High-DPI panel: "max" still renders a tiny menu (native-res GOP, small
     # font). "keep" inherits the firmware's current mode — the firmware menu
     # is readable, so hand the same mode to systemd-boot. If still unreadable,
