@@ -64,7 +64,7 @@ with lib.${namespace};
   # Identify s2idle wake sources in every boot: the internal input EINTs
   # (fixed via udev) were followed by another short-cycle waker; this makes
   # the kernel log "PM: Triggering wakeup from IRQ N" for each suspend.
-  boot.kernelParams = [ "pm_debug_messages" ];
+  boot.kernelParams = [ "pm_debug_messages" "loglevel=7" ];
 
   networking.hostName = "surface-ultra";
 
@@ -122,10 +122,9 @@ with lib.${namespace};
     enableWakeTimer = true;
     wakeTimerPeriod = 7200;
 
-    # Shut down the Sandisk Optimus GX Pro 8100 4TB (15b7:5050) on s2idle:
-    # without NVME_QUIRK_SIMPLE_SUSPEND the SoC's power manager wakes every
-    # 0.5 s and draws 11-14 W asleep instead of <2 W (hot sleep).
-    nvmeSuspendQuirk = "15b7:5050";
+    # Temporarily null to isolate whether nvme.quirks=15b7:5050:simple_suspend
+    # prevented nvme0n1p6 from appearing in initrd.
+    nvmeSuspendQuirk = null;
   };
 
   # ------------------------------------------------------------------
