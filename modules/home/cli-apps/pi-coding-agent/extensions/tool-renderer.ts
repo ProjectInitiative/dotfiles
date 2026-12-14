@@ -126,62 +126,65 @@ export default function (pi: ExtensionAPI) {
   });
 
   // ── Bash tool ─────────────────────────────────────────────────────────────
-  const originalBash = createBashTool(cwd);
-  pi.registerTool({
-    name: "bash",
-    label: "bash",
-    description: originalBash.description,
-    parameters: originalBash.parameters,
-    renderShell: "self",
+  // Skip if another extension (e.g. background-tasks.ts) already overrode bash.
+  if (!(globalThis as Record<string, unknown>).__piBashOverridden) {
+    const originalBash = createBashTool(cwd);
+    pi.registerTool({
+      name: "bash",
+      label: "bash",
+      description: originalBash.description,
+      parameters: originalBash.parameters,
+      renderShell: "self",
 
-    async execute(toolCallId, params, signal, onUpdate) {
-      return originalBash.execute(toolCallId, params, signal, onUpdate);
-    },
+      async execute(toolCallId, params, signal, onUpdate) {
+        return originalBash.execute(toolCallId, params, signal, onUpdate);
+      },
 
-    renderCall(args, theme) {
-      // Blue accent = pending/in-progress, full command (no truncation)
-      let text = theme.fg("accent", `$ ${args.command}`);
-      if (args.timeout) text += dim(` (${args.timeout}s)`, theme);
-      return new Text(text, 0, 0);
-    },
+      renderCall(args, theme) {
+        // Blue accent = pending/in-progress, full command (no truncation)
+        let text = theme.fg("accent", `$ ${args.command}`);
+        if (args.timeout) text += dim(` (${args.timeout}s)`, theme);
+        return new Text(text, 0, 0);
+      },
 
-    renderResult(result, { expanded, isPartial }, theme) {
-      if (isPartial) return new Text(muted("running…", theme), 0, 0);
+      renderResult(result, { expanded, isPartial }, theme) {
+        if (isPartial) return new Text(muted("running…", theme), 0, 0);
 
-      const content = result.content[0];
-      const output = content?.type === "text" ? content.text : "";
+        const content = result.content[0];
+        const output = content?.type === "text" ? content.text : "";
 
-      const exitMatch = output.match(/exit code: (\d+)/);
-      const exitCode = exitMatch ? parseInt(exitMatch[1], 10) : null;
-      const lineCount = output.split("\n").filter((l) => l.trim()).length;
+        const exitMatch = output.match(/exit code: (\d+)/);
+        const exitCode = exitMatch ? parseInt(exitMatch[1], 10) : null;
+        const lineCount = output.split("\n").filter((l) => l.trim()).length;
 
-      let text = "";
-      if (exitCode === 0 || exitCode === null) {
-        text += theme.fg("success", "done");
-      } else {
-        text += theme.fg("error", `exit ${exitCode}`);
-      }
-      text += dim(` (${lineCount} lines)`, theme);
-
-      const details = result.details as BashToolDetails | undefined;
-      if (details?.truncation?.truncated) {
-        text += dim(" [truncated]", theme);
-      }
-
-      if (expanded) {
-        for (const line of output.split("\n").slice(0, 20)) {
-          text += `\n${dim(line, theme)}`;
+        let text = "";
+        if (exitCode === 0 || exitCode === null) {
+          text += theme.fg("success", "done");
+        } else {
+          text += theme.fg("error", `exit ${exitCode}`);
         }
-        if (output.split("\n").length > 20) {
-          text += `\n${dim("... more output", theme)}`;
-        }
-      } else if (lineCount > 0) {
-        text += dim(" (Ctrl+O to expand)", theme);
-      }
+        text += dim(` (${lineCount} lines)`, theme);
 
-      return new Text(text, 0, 0);
-    },
-  });
+        const details = result.details as BashToolDetails | undefined;
+        if (details?.truncation?.truncated) {
+          text += dim(" [truncated]", theme);
+        }
+
+        if (expanded) {
+          for (const line of output.split("\n").slice(0, 20)) {
+            text += `\n${dim(line, theme)}`;
+          }
+          if (output.split("\n").length > 20) {
+            text += `\n${dim("... more output", theme)}`;
+          }
+        } else if (lineCount > 0) {
+          text += dim(" (Ctrl+O to expand)", theme);
+        }
+
+        return new Text(text, 0, 0);
+      },
+    });
+  }
 
   // ── Edit tool ─────────────────────────────────────────────────────────────
   const originalEdit = createEditTool(cwd);

@@ -203,11 +203,24 @@ export default function (pi: ExtensionAPI) {
         render(width: number): string[] {
           const lines: string[] = [];
 
-          // ── Line 1: pwd + git branch ──────────────────────────────
+          // ── Line 1: pwd + git branch + extension statuses ───────────
           const dir = ctx.sessionManager.getCwd();
           const branch = footerData.getGitBranch();
           const dirStr = branch ? `${dir} (${branch})` : dir;
-          lines.push(truncateToWidth(theme.fg("dim", dirStr), width));
+          const statuses = footerData.getExtensionStatuses();
+          const statusBadges: string[] = [];
+          for (const [key, val] of statuses) {
+            if (!val) continue;
+            if (key === "tasks") statusBadges.push(theme.fg("warning", val));
+            else if (key === "plan") statusBadges.push(theme.fg("accent", val));
+            else if (key === "grind") statusBadges.push(theme.fg("warning", val));
+            else statusBadges.push(theme.fg("muted", val));
+          }
+          const line1 =
+            statusBadges.length > 0
+              ? `${theme.fg("dim", dirStr)}  ${theme.fg("dim", "│")}  ${statusBadges.join(theme.fg("dim", " │ "))}`
+              : theme.fg("dim", dirStr);
+          lines.push(truncateToWidth(line1, width));
 
           // ── Line 2: stats ──────────────────────────────────────────
           const parts: string[] = [];

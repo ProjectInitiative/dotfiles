@@ -280,13 +280,6 @@ in
             text = builtins.readFile "${inputs.self}/modules/home/cli-apps/pi-coding-agent/extensions/permissions.ts";
           };
 
-          # Peek extension - toggle thinking block visibility with Ctrl+Shift+H
-          # Disabled: thinking should always be visible (hideThinkingBlock = false).
-          extensions.peek = {
-            enable = false;
-            text = builtins.readFile "${inputs.self}/modules/home/cli-apps/pi-coding-agent/extensions/peek.ts";
-          };
-
           # Dashboard footer - rich stats footer with TPS/TFT, trust, and peek status
           extensions.dashboard-footer = {
             enable = true;
@@ -304,6 +297,20 @@ in
           extensions.tool-renderer = {
             enable = true;
             text = builtins.readFile "${inputs.self}/modules/home/cli-apps/pi-coding-agent/extensions/tool-renderer.ts";
+          };
+
+          # Non-blocking bash, background task manager & opt-out grind mode
+          # (auto-backgrounds slow commands, Ctrl+Shift+B / /bg to detach,
+          # /grind on by default to auto-recover on failures).
+          extensions.background-tasks = {
+            enable = true;
+            text = builtins.readFile "${inputs.self}/modules/home/cli-apps/pi-coding-agent/extensions/background-tasks.ts";
+          };
+
+          # Lightweight workflow UX: todo checklist widget, ask_user, and /plan mode.
+          extensions.workflow-ux = {
+            enable = true;
+            text = builtins.readFile "${inputs.self}/modules/home/cli-apps/pi-coding-agent/extensions/workflow-ux.ts";
           };
 
           # Pi packages from npm — pinned versions, auto-installed on startup
@@ -335,12 +342,6 @@ in
               # "line 1: hypa: command not found" (exit 127) on rewritten commands.
               # qualifyRewrittenHypaCommand now fully-qualifies the resolved binary.
               version = "1.0.8";
-            };
-            # Local model auto-discovery (Ollama, vLLM, LM Studio, etc.)
-            # Not needed today — kept for future laptop with local models
-            "@hypabolic/crossbar" = {
-              enable = true;
-              version = "0.5.1";
             };
           };
         };
