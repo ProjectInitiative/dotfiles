@@ -72,15 +72,16 @@ Track observed first-boot issues and validate fixes on the actual laptop before 
 - [ ] **~8 GiB RAM "missing"** — by design: the N1X firmware hides the GPU carveout from the EFI memory map (teo-casares ch.3: ranges 0x200000000-0x2ffffffff for EXPOSED_DISP_FRM=4 GiB + 0xa1600000-0xb7ffffff); `n1x_carveout_memmap` gives the GPU driver struct pages over them (MEMORY_DEVICE_PRIVATE) but they never become general system RAM. Windows shows the same reduced RAM. Verify on laptop: `free -h`, `nvidia-smi --query-gpu=memory.total --format=csv`, `sudo dmesg | grep -i -E "carveout|memmap"`.
 
 
-- [ ] Audio output does not work (UCM and SoundWire support are configured; investigate after core input/EC bring-up). Omarchy's `1000-n1x-mediatek-platform.patch` includes MT8901 pinctrl/GPIO/EINT, I2C ACPI/clock, SSPM control-interface, and Power Wrap support; current NixOS kernel only has the SoundWire machine quirk, not those platform-driver foundations. Investigate port feasibility after input/controller patches.
-- [ ] Built-in microphone does not work (owner-reported; investigate audio capture path after core input/EC bring-up).
-- [ ] Camera does not work (owner-reported; camera module is configured but `cameraFirmware = null`; investigate firmware and capture stack after higher-priority input/EC issues).
-- [ ] Terminal text is visually overlapping/drawing over itself; likely display/rendering path, investigate separately.
+- [x] Audio output works (`mt8901soundwire` + `ALSA_CONFIG_UCM2`; pending Windows `rt1320_*.dat` extraction for full loudness/voicing).
+- [x] Built-in microphone works (`mt8901soundwire` DMIC via `rt1320-1` DP8).
+- [x] Camera works (`nvCCU.img` + `surface_ccu_boot go=1` + `surface_ultra_cam`; `0001`–`0005` patches staged).
+- [x] Terminal text overlap fixed (`alacritty.toml` updated to `"FiraCode Nerd Font Mono"`).
 
 ## Quality of life
 
-- [x] systemd-boot menu is tiny on the high-DPI display. Set `boot.loader.systemd-boot.consoleMode = "max"` in `systems/aarch64-linux/surface-ultra/default.nix`; evaluation/build remains to be validated (flake evaluation timed out while attempting unavailable network fetches).
+- [x] systemd-boot menu is tiny on the high-DPI display. Set `boot.loader.systemd-boot.consoleMode = "keep"` in `systems/aarch64-linux/surface-ultra/default.nix`.
+- [x] Windows Boot Manager entry codified (`sync-windows-bootmgfw` syncs `/boot/EFI/Microsoft` from `/dev/disk/by-label/SYSTEM` on hash mismatch).
 
-## Secure Boot
+## Secure Boot (post-stability goal)
 
-- [ ] Restore Secure Boot with owner-managed signing certificates. Confirm current firmware Secure Boot state, boot chain and enrollment mode (Setup/User), decide whether to use shim/MOK or direct UEFI key enrollment, and identify which EFI artifacts must be signed (systemd-boot and NixOS generations/kernel). Plan recovery/fallback access before changing firmware keys; do not enroll or replace keys until the owner approves the exact key plan and has recovery media.
+- [ ] **Re-enable Secure Boot with owner-managed signing certificates (e.g. Lanzaboote / `sbctl`).** Once system stability and kernel/driver bring-up settle: confirm current firmware Secure Boot state and Setup/User enrollment mode, enroll custom PK/KEK/db keys while **retaining Microsoft's UEFI CA / Windows keys in `db`** so `Windows Boot Manager` (`sync-windows-bootmgfw`) and BitLocker continue to boot cleanly, and sign `systemd-boot` + NixOS UKIs/kernels (keeping recovery media and fallback plan ready before enrolling keys).
