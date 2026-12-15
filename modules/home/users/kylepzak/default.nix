@@ -143,12 +143,31 @@ in
         };
       };
 
-    programs.gnome-shell = mkIf gnomeEnabled {
+    programs.gnome-shell = let
+      gnomeExtensionPotd = pkgs.stdenvNoCC.mkDerivation {
+        pname = "gnome-shell-extension-potd";
+        version = "unstable-2026-12-14";
+        src = pkgs.fetchFromGitHub {
+          owner = "dmachard";
+          repo = "gnome-extension-potd";
+          rev = "main";
+          hash = "sha256-I00zXSwuPYbYnFxrc1Dts+jT7qKyLEAw9sq7v1kIDJA=";
+        };
+        nativeBuildInputs = [ pkgs.glib ];
+        installPhase = ''
+          mkdir -p "$out/share/gnome-shell/extensions/potd@dmachard.dev"
+          cp -r . "$out/share/gnome-shell/extensions/potd@dmachard.dev/"
+          glib-compile-schemas "$out/share/gnome-shell/extensions/potd@dmachard.dev/schemas"
+        '';
+        passthru.extensionUuid = "potd@dmachard.dev";
+      };
+    in mkIf gnomeEnabled {
       enable = true;
       extensions = with pkgs.gnomeExtensions; [
         { package = appindicator; }
-        { package = bing-wallpaper-changer; }
         { package = dash-to-dock; }
+        { package = gnomeExtensionPotd; }
+        { package = lockscreen-extension; }
         { package = quake-terminal; }
         # Add { package = pop-shell; } if the tiling workflow is wanted.
       ];
@@ -177,6 +196,11 @@ in
         background-opacity = inputs.home-manager.lib.hm.gvariant.mkDouble 0.8;
         dash-max-icon-size = inputs.home-manager.lib.hm.gvariant.mkUint32 48;
         dock-position = "BOTTOM";
+      };
+      "org/gnome/shell/extensions/potd" = {
+        enable-bing = false;
+        enable-wikimedia = false;
+        enable-spotlight = true;
       };
     };
 
