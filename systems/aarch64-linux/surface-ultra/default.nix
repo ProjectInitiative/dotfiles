@@ -45,6 +45,31 @@ with lib.${namespace};
   };
   boot.loader.grub.enable = false;
 
+  # Keep /boot/EFI/Microsoft synced from the Windows ESP (/dev/disk/by-label/SYSTEM)
+  # whenever bootmgfw.efi or BCD changes, so systemd-boot auto-exposes Windows Boot Manager.
+  systemd.services.sync-windows-bootmgfw = {
+    description = "Sync Windows Boot Manager (EFI/Microsoft) to /boot if updated";
+    wantedBy = [ "multi-user.target" ];
+    after = [ "boot.mount" ];
+    unitConfig.ConditionPathExists = "/dev/disk/by-label/SYSTEM";
+    path = with pkgs; [ coreutils util-linux ];
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      mnt=$(mktemp -d)
+      trap 'umount "$mnt" 2>/dev/null || true; rmdir "$mnt" 2>/dev/null || true' EXIT
+      mount -o ro /dev/disk/by-label/SYSTEM "$mnt"
+      src_efi="$mnt/EFI/Microsoft/Boot/bootmgfw.efi"
+      dst_efi="/boot/EFI/Microsoft/Boot/bootmgfw.efi"
+      [ -f "$src_efi" ] || exit 0
+      if [ ! -f "$dst_efi" ] || [ "$(sha256sum "$src_efi" | cut -d' ' -f1)" != "$(sha256sum "$dst_efi" | cut -d' ' -f1)" ]; then
+        cp -r "$mnt/EFI/Microsoft" /boot/EFI/
+      fi
+    '';
+  };
+
   # ------------------------------------------------------------------
   # TPM: the SLU firmware exposes a TPM2 table for EFI (bootctl: "firmware
   # only, driver unavailable") but NO ACPI device ever enumerates — there is
