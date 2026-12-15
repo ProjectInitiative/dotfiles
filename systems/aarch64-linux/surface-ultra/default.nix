@@ -59,9 +59,15 @@ in
   };
   boot.loader.grub.enable = false;
 
-  # Hide Stage 2 / fbcon rolling-shutter transition without breaking GNOME Shell
-  # cursor/dialogs (unlike nvidia_drm.fbdev=0 which left simpledrm attached).
-  boot.plymouth.enable = true;
+  # Hide Stage 1/2 console text and fbcon rolling-shutter transitions without
+  # breaking GNOME Shell cursor/dialogs (unlike nvidia_drm.fbdev=0 which left
+  # simpledrm attached). Press Esc during boot to toggle verbose logs.
+  boot.plymouth = {
+    enable = true;
+    theme = "bgrt";
+  };
+  boot.consoleLogLevel = 3;
+  boot.initrd.verbose = false;
 
   # Install rEFInd + rEFInd-minimal theme onto /boot/EFI/refind and sync
   # menuentries from systemd-boot's /boot/loader/entries/*.conf so NixOS
@@ -227,10 +233,14 @@ PY
   systemd.units."tpm2.target".enable = false;
   boot.initrd.systemd.units."tpm2.target".enable = false;
 
-  # Identify s2idle wake sources in every boot: the internal input EINTs
-  # (fixed via udev) were followed by another short-cycle waker; this makes
-  # the kernel log "PM: Triggering wakeup from IRQ N" for each suspend.
-  boot.kernelParams = [ "pm_debug_messages" ];
+  # Keep Stage 1 quiet behind Plymouth ("Esc" reveals logs) while preserving
+  # pm_debug_messages in dmesg/journalctl for s2idle wake IRQ attribution.
+  boot.kernelParams = [
+    "quiet"
+    "udev.log_level=3"
+    "rd.systemd.show_status=auto"
+    "pm_debug_messages"
+  ];
 
   networking.hostName = "surface-ultra";
 
