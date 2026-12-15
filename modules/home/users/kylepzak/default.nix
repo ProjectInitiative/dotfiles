@@ -155,6 +155,30 @@ in
         };
         nativeBuildInputs = [ pkgs.glib ];
         postPatch = ''
+          substituteInPlace extension.js \
+            --replace-fail "if (this._lastSuccessKey === sliceKey)" \
+              "const _cacheFile = GLib.build_filenamev([GLib.get_user_cache_dir(), \"potd-last-state.json\"]);
+              if (!this._lastSuccessKey && GLib.file_test(_cacheFile, GLib.FileTest.EXISTS)) {
+                  try {
+                      const [, _raw] = GLib.file_get_contents(_cacheFile);
+                      const _saved = JSON.parse(new TextDecoder().decode(_raw));
+                      this._lastSuccessKey = _saved.sliceKey ?? null;
+                      this._lastMetadata = _saved.metadata ?? null;
+                  } catch {}
+              }
+              if (this._lastSuccessKey === sliceKey) {
+                  if (this._lastMetadata)
+                      this._overlay?.show(this._lastMetadata);
+                  return;
+              }
+              if (false)" \
+            --replace-fail "this._lastSuccessKey = sliceKey;" \
+              "this._lastSuccessKey = sliceKey;
+              this._lastMetadata = metadata;
+              try {
+                  GLib.mkdir_with_parents(GLib.get_user_cache_dir(), 0o755);
+                  GLib.file_set_contents(_cacheFile, JSON.stringify({ sliceKey, metadata }));
+              } catch {}"
           cat <<'EOF' > overlay.js
           import St from 'gi://St';
           import GLib from 'gi://GLib';
@@ -340,6 +364,8 @@ in
       };
       "org/gnome/shell/extensions/lockscreen-extension" = {
         hide-lockscreen-extension-button = true;
+        blur-radius-1 = 20;
+        blur-brightness-1 = inputs.home-manager.lib.hm.gvariant.mkDouble 0.4;
       };
     };
 
