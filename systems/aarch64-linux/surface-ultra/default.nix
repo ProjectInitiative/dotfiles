@@ -292,8 +292,8 @@ PY
     # visible to the Nix sandbox) — full rebuild ~9 min -> ~1 min per patch.
     enableSccache = true;
 
-    # Temporary: flap evidence capture to /var/log/slu-flap.log
-    enableFlapDebug = true;
+    # Flap debug service disabled now that suspend loop is resolved.
+    enableFlapDebug = false;
 
     # Stock SSAM drivers + ikegam's out-of-tree helper modules (update-resilient;
     # nothing in-tree replaced).
