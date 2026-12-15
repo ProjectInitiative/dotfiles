@@ -154,6 +154,14 @@ in
       ];
     };
 
+    # libcamera 0.7.0 on NixOS checks $XDG_CONFIG_HOME/libcamera/configuration.yaml
+    # rather than /etc/libcamera/configuration.yaml (compiled sysconfdir is in /nix/store).
+    xdg.configFile."libcamera/configuration.yaml" = mkIf (
+      osConfig != null && (osConfig.hardware.surface-laptop-ultra.enable or false)
+    ) {
+      source = "/etc/libcamera/configuration.yaml";
+    };
+
     dconf.settings = mkIf gnomeEnabled {
       "org/gnome/settings-daemon/plugins/power" = {
         # The in-mutter power plugin re-delivers the power-key event that

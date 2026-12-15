@@ -37,7 +37,11 @@ let
     ];
   } ''
     mkdir -p "$out"
-    refind-mkfont ${pkgs.dejavu_fonts}/share/fonts/truetype/DejaVuSansMono.ttf 28 0 "$out/dejavu-28.png"
+    refind-mkfont ${pkgs.dejavu_fonts}/share/fonts/truetype/DejaVuSansMono.ttf 28 0 "$out/dejavu-28-black.png"
+    convert "$out/dejavu-28-black.png" -channel RGB -negate +channel "$out/dejavu-28-white.png"
+    convert -size 64x64 xc:'#141820' "$out/bg-dark.png"
+    convert -size 288x288 xc:none -fill '#263042' -draw 'roundrectangle 0,0 287,287 28,28' "$out/sel-big.png"
+    convert -size 112x112 xc:none -fill '#263042' -draw 'roundrectangle 0,0 111,111 18,18' "$out/sel-small.png"
   '';
 in
 {
@@ -66,7 +70,7 @@ in
     enable = true;
     theme = "bgrt";
   };
-  boot.consoleLogLevel = 3;
+  boot.consoleLogLevel = 1;
   boot.initrd.verbose = false;
 
   # Install rEFInd + rEFInd-minimal theme onto /boot/EFI/refind and sync
@@ -104,7 +108,10 @@ in
       cp -f ${pkgs.refind}/share/refind/refind_aa64.efi "$REFIND_DIR/refind_aa64.efi"
       cp -rf ${pkgs.refind}/share/refind/icons/. "$REFIND_DIR/icons/"
       cp -rf ${refindMinimalTheme}/. "$REFIND_DIR/themes/rEFInd-minimal/"
-      cp -f ${refindFont}/dejavu-28.png "$REFIND_DIR/fonts/dejavu-28.png"
+      cp -f ${refindFont}/dejavu-28-white.png "$REFIND_DIR/fonts/dejavu-28-white.png"
+      cp -f ${refindFont}/bg-dark.png "$REFIND_DIR/themes/rEFInd-minimal/bg-dark.png"
+      cp -f ${refindFont}/sel-big.png "$REFIND_DIR/themes/rEFInd-minimal/sel-big.png"
+      cp -f ${refindFont}/sel-small.png "$REFIND_DIR/themes/rEFInd-minimal/sel-small.png"
 
       ${pkgs.python3}/bin/python3 - <<'PY'
 import glob
@@ -126,16 +133,18 @@ def parse_entry(path):
                 data[parts[0]] = parts[1]
     return data
 
-def sort_key(path):
+gen_entries = []
+known_good = None
+for path in glob.glob(os.path.join(entries_dir, "*.conf")):
     base = os.path.basename(path)
     if base == "00-known-good.conf":
-        return (1, 0, base)
-    m = re.search(r"nixos-generation-(\d+)", base)
-    if m:
-        return (0, -int(m.group(1)), base)
-    return (2, 0, base)
+        known_good = path
+    else:
+        m = re.search(r"nixos-generation-(\d+)", base)
+        if m:
+            gen_entries.append((int(m.group(1)), path))
 
-entry_files = sorted(glob.glob(os.path.join(entries_dir, "*.conf")), key=sort_key)
+gen_entries.sort(key=lambda x: -x[0])
 
 lines = [
     "# Managed by NixOS (surface-ultra installRefind activation script)",
@@ -144,23 +153,24 @@ lines = [
     "scanfor manual",
     "default_selection 1",
     "",
-    "include themes/rEFInd-minimal/theme.conf",
-    "# Keep generation labels visible and scale UI for 3270x2180",
+    "# Dark theme with visible labels scaled for 3270x2180",
     "hideui singleuser,arrows,badges",
+    "icons_dir themes/rEFInd-minimal/icons",
+    "banner themes/rEFInd-minimal/bg-dark.png",
+    "banner_scale fillscreen",
+    "selection_big themes/rEFInd-minimal/sel-big.png",
+    "selection_small themes/rEFInd-minimal/sel-small.png",
+    "showtools shutdown,reboot",
     "big_icon_size 256",
     "small_icon_size 96",
-    "font fonts/dejavu-28.png",
+    "font fonts/dejavu-28-white.png",
     "",
 ]
 
-for path in entry_files[:12]:
+def emit_entry(title, path):
     e = parse_entry(path)
     if "linux" not in e:
-        continue
-    title = e.get("title", os.path.basename(path))
-    version = e.get("version")
-    if version and version not in title:
-        title = f"{title} ({version})"
+        return
     title = title.replace('"', "'")
     lines.append(f'menuentry "{title}" {{')
     lines.append("    icon /EFI/refind/themes/rEFInd-minimal/icons/os_nixos.png")
@@ -172,9 +182,18 @@ for path in entry_files[:12]:
     lines.append("}")
     lines.append("")
 
+if len(gen_entries) >= 1:
+    gen_num, path = gen_entries[0]
+    emit_entry(f"NixOS Current (Gen {gen_num})", path)
+if len(gen_entries) >= 2:
+    gen_num, path = gen_entries[1]
+    emit_entry(f"NixOS Previous (Gen {gen_num})", path)
+if known_good:
+    emit_entry("NixOS Known Good", known_good)
+
 if os.path.exists("/boot/EFI/systemd/systemd-bootaa64.efi"):
     lines.extend([
-        'menuentry "systemd-boot (Fallback)" {',
+        'menuentry "systemd-boot (All Gens / Fallback)" {',
         "    icon /EFI/refind/themes/rEFInd-minimal/icons/os_linux.png",
         "    loader /EFI/systemd/systemd-bootaa64.efi",
         "}",
@@ -237,6 +256,7 @@ PY
   # pm_debug_messages in dmesg/journalctl for s2idle wake IRQ attribution.
   boot.kernelParams = [
     "quiet"
+    "loglevel=1"
     "udev.log_level=3"
     "rd.systemd.show_status=auto"
     "pm_debug_messages"
