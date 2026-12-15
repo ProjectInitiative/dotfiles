@@ -37,38 +37,11 @@ with lib.${namespace};
   boot.loader.systemd-boot = {
     enable = true;
     configurationLimit = 10;
-    # High-DPI panel: "max" still renders a tiny menu (native-res GOP, small
-    # font). "keep" inherits the firmware's current mode — the firmware menu
-    # is readable, so hand the same mode to systemd-boot. If still unreadable,
-    # try a specific low numeric mode for upscaled text.
-    consoleMode = "keep";
+    # Mode 0 = classic 80x25 text mode (readable on the 3270x2180 panel;
+    # "max" and "keep" both render at native 3270x2180).
+    consoleMode = "0";
   };
   boot.loader.grub.enable = false;
-
-  # Keep /boot/EFI/Microsoft synced from the Windows ESP (/dev/disk/by-label/SYSTEM)
-  # whenever bootmgfw.efi or BCD changes, so systemd-boot auto-exposes Windows Boot Manager.
-  systemd.services.sync-windows-bootmgfw = {
-    description = "Sync Windows Boot Manager (EFI/Microsoft) to /boot if updated";
-    wantedBy = [ "multi-user.target" ];
-    after = [ "boot.mount" ];
-    unitConfig.ConditionPathExists = "/dev/disk/by-label/SYSTEM";
-    path = with pkgs; [ coreutils util-linux ];
-    serviceConfig = {
-      Type = "oneshot";
-      RemainAfterExit = true;
-    };
-    script = ''
-      mnt=$(mktemp -d)
-      trap 'umount "$mnt" 2>/dev/null || true; rmdir "$mnt" 2>/dev/null || true' EXIT
-      mount -o ro /dev/disk/by-label/SYSTEM "$mnt"
-      src_efi="$mnt/EFI/Microsoft/Boot/bootmgfw.efi"
-      dst_efi="/boot/EFI/Microsoft/Boot/bootmgfw.efi"
-      [ -f "$src_efi" ] || exit 0
-      if [ ! -f "$dst_efi" ] || [ "$(sha256sum "$src_efi" | cut -d' ' -f1)" != "$(sha256sum "$dst_efi" | cut -d' ' -f1)" ]; then
-        cp -r "$mnt/EFI/Microsoft" /boot/EFI/
-      fi
-    '';
-  };
 
   # ------------------------------------------------------------------
   # TPM: the SLU firmware exposes a TPM2 table for EFI (bootctl: "firmware
@@ -138,6 +111,25 @@ with lib.${namespace};
       ''
         sops -d --extract '["camera_nvCCU_img_b64"]' ${../../../sensitive/slu-firmware.enc.yaml} \
           | tr -d '"' | base64 -d > "$out"
+      '';
+
+    # Decrypted at build time from sensitive/slu-rt1320.enc.yaml and mapped
+    # to bare-metal DMI filenames for rt1320-sdw.ko DSP FW + RAE tuning.
+    rt1320Firmware = pkgs.runCommand "slu-rt1320-firmware"
+      {
+        nativeBuildInputs = [ pkgs.sops pkgs.coreutils ];
+        SOPS_AGE_KEY_FILE = config.sops.secrets.sensitive_not_secret_age_key.path;
+      }
+      ''
+        dir="$out/lib/firmware/realtek/rt1320"
+        mkdir -p "$dir"
+        base="Microsoft Corporation_Microsoft Surface Laptop Ultra_Surface_Laptop_Ultra_2115"
+        sops -d --extract '["rt1320_Microsoft_Virtual_None.dat"]' ${../../../sensitive/slu-rt1320.enc.yaml} \
+          | tr -d '"' | base64 -d > "$dir/rt1320_$base.dat"
+        sops -d --extract '["rt1320_RAE_Microsoft_Virtual_None_0.dat"]' ${../../../sensitive/slu-rt1320.enc.yaml} \
+          | tr -d '"' | base64 -d > "$dir/rt1320_RAE_$base""_0.dat"
+        sops -d --extract '["rt1320_RAE_Microsoft_Virtual_None_2.dat"]' ${../../../sensitive/slu-rt1320.enc.yaml} \
+          | tr -d '"' | base64 -d > "$dir/rt1320_RAE_$base""_2.dat"
       '';
 
     enableThermald = true; # skin ≤ 45 °C; keep enabled until NVPCF 3.0 lands upstream
