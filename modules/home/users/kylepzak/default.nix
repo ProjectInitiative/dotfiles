@@ -364,8 +364,7 @@ in
       };
       "org/gnome/shell/extensions/lockscreen-extension" = {
         hide-lockscreen-extension-button = true;
-        blur-radius-1 = 20;
-        blur-brightness-1 = inputs.home-manager.lib.hm.gvariant.mkDouble 0.4;
+        blur-radius-1 = 0;
       };
     };
 
