@@ -123,7 +123,7 @@ with lib.${namespace};
       ''
         dir="$out/lib/firmware/realtek/rt1320"
         mkdir -p "$dir"
-        base="Microsoft Corporation_Microsoft Surface Laptop Ultra_Surface_Laptop_Ultra_2115"
+        base="Microsoft_Microsoft_Surface_Laptop_Ultra_2115"
         sops -d --extract '["rt1320_Microsoft_Virtual_None.dat"]' ${../../../sensitive/slu-rt1320.enc.yaml} \
           | tr -d '"' | base64 -d > "$dir/rt1320_$base.dat"
         sops -d --extract '["rt1320_RAE_Microsoft_Virtual_None_0.dat"]' ${../../../sensitive/slu-rt1320.enc.yaml} \
