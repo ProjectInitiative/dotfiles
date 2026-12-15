@@ -107,7 +107,7 @@ in
       cp -f ${pkgs.refind}/share/refind/refind_aa64.efi "$REFIND_DIR/refind_aa64.efi"
       cp -rf ${pkgs.refind}/share/refind/icons/. "$REFIND_DIR/icons/"
       cp -rf ${refindMinimalTheme}/. "$REFIND_DIR/themes/rEFInd-minimal/"
-      cp -f ${pkgs.refind}/share/refind/fonts/ubuntu-mono-28.png "$REFIND_DIR/fonts/ubuntu-mono-28.png"
+      cp -f ${pkgs.refind}/share/refind/fonts/liberation-mono-regular-24.png "$REFIND_DIR/fonts/liberation-mono-regular-24.png"
       cp -f ${refindFont}/bg-dark.png "$REFIND_DIR/themes/rEFInd-minimal/bg-dark.png"
       cp -f ${refindFont}/sel-big.png "$REFIND_DIR/themes/rEFInd-minimal/sel-big.png"
       cp -f ${refindFont}/sel-small.png "$REFIND_DIR/themes/rEFInd-minimal/sel-small.png"
@@ -164,7 +164,7 @@ lines = [
     "showtools shutdown,reboot",
     "big_icon_size 256",
     "small_icon_size 96",
-    "font fonts/ubuntu-mono-28.png",
+    "font fonts/liberation-mono-regular-24.png",
     "",
 ]
 
