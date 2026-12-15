@@ -203,6 +203,10 @@ in
         enable-bing = false;
         enable-wikimedia = false;
         enable-spotlight = true;
+        changes-per-day = 1;
+      };
+      "org/gnome/shell/extensions/lockscreen-extension" = {
+        hide-lockscreen-extension-button = true;
       };
     };
 
