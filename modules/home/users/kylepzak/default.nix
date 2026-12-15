@@ -310,35 +310,44 @@ in
               text-align: center;
           }
 
-          /* High-contrast lock screen clock, prompt text, and input outlines */
-          .unlock-dialog-clock {
-              background-color: rgba(15, 18, 25, 0.55);
-              border: 1px solid rgba(255, 255, 255, 0.22);
+          /* High-contrast lock screen clock, username, and password entry */
+          .unlock-dialog .unlock-dialog-clock {
+              background-color: rgba(15, 18, 25, 0.60);
+              border: 1px solid rgba(255, 255, 255, 0.25);
               border-radius: 20px;
               padding: 16px 32px;
           }
 
-          .unlock-dialog-clock-time,
-          .unlock-dialog-clock-date,
-          .unlock-dialog-clock-hint,
-          .login-dialog-username,
-          .login-dialog-message {
+          .unlock-dialog .unlock-dialog-clock-time,
+          .unlock-dialog .unlock-dialog-clock-date,
+          .unlock-dialog .unlock-dialog-clock-hint,
+          .unlock-dialog .login-dialog-message {
               color: #ffffff;
-              text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+              text-shadow: 0 2px 6px rgba(0, 0, 0, 0.9);
           }
 
-          .unlock-dialog .login-dialog-prompt-entry,
-          .login-dialog-prompt-entry {
-              background-color: rgba(15, 18, 25, 0.78);
-              border: 1.5px solid rgba(255, 255, 255, 0.65);
+          .unlock-dialog .user-widget-label,
+          .unlock-dialog .login-dialog-username {
+              background-color: rgba(15, 18, 25, 0.65);
+              border: 1px solid rgba(255, 255, 255, 0.22);
+              border-radius: 999px;
+              color: #ffffff;
+              padding: 4px 18px;
+              text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9);
+          }
+
+          .unlock-dialog StEntry,
+          .unlock-dialog .login-dialog-prompt-entry {
+              background-color: rgba(15, 18, 25, 0.82);
+              border: 1.5px solid rgba(255, 255, 255, 0.7);
               border-radius: 10px;
               color: #ffffff;
               caret-color: #ffffff;
           }
 
-          .unlock-dialog .login-dialog-prompt-entry:focus,
-          .login-dialog-prompt-entry:focus {
-              background-color: rgba(15, 18, 25, 0.88);
+          .unlock-dialog StEntry:focus,
+          .unlock-dialog .login-dialog-prompt-entry:focus {
+              background-color: rgba(15, 18, 25, 0.92);
               border: 2px solid #7aa2f7;
           }
           EOF
