@@ -358,6 +358,12 @@ PY
       nix-config = enabled;
     };
 
+    # Emulate x86_64/i686 Linux binaries and allow x86_64 Nix builds via FEX binfmt_misc
+    hardware.fex = {
+      enable = true;
+      enableNixCrossBuilds = true;
+    };
+
     gui = {
       gnome = enabled;
     };
