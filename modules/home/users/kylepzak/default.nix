@@ -309,6 +309,38 @@ in
               padding: 4px 11px;
               text-align: center;
           }
+
+          /* High-contrast lock screen clock, prompt text, and input outlines */
+          .unlock-dialog-clock {
+              background-color: rgba(15, 18, 25, 0.55);
+              border: 1px solid rgba(255, 255, 255, 0.22);
+              border-radius: 20px;
+              padding: 16px 32px;
+          }
+
+          .unlock-dialog-clock-time,
+          .unlock-dialog-clock-date,
+          .unlock-dialog-clock-hint,
+          .login-dialog-username,
+          .login-dialog-message {
+              color: #ffffff;
+              text-shadow: 0 2px 6px rgba(0, 0, 0, 0.85);
+          }
+
+          .unlock-dialog .login-dialog-prompt-entry,
+          .login-dialog-prompt-entry {
+              background-color: rgba(15, 18, 25, 0.78);
+              border: 1.5px solid rgba(255, 255, 255, 0.65);
+              border-radius: 10px;
+              color: #ffffff;
+              caret-color: #ffffff;
+          }
+
+          .unlock-dialog .login-dialog-prompt-entry:focus,
+          .login-dialog-prompt-entry:focus {
+              background-color: rgba(15, 18, 25, 0.88);
+              border: 2px solid #7aa2f7;
+          }
           EOF
         '';
         installPhase = ''
