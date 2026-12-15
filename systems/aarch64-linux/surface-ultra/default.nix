@@ -253,6 +253,13 @@ PY
   systemd.units."tpm2.target".enable = false;
   boot.initrd.systemd.units."tpm2.target".enable = false;
 
+  # Power off automatically if the LUKS prompt sits untouched for 5 minutes
+  # (prevents battery drain after an unattended firmware/SoC reset).
+  boot.initrd.systemd.services."systemd-cryptsetup@slu\\x2droot" = {
+    serviceConfig.TimeoutStartSec = "5min";
+    unitConfig.FailureAction = "poweroff";
+  };
+
   # Keep Stage 1 quiet behind Plymouth ("Esc" reveals logs) while preserving
   # pm_debug_messages in dmesg/journalctl for s2idle wake IRQ attribution.
   boot.kernelParams = [
