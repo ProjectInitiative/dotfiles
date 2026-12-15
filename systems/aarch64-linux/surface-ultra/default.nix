@@ -64,7 +64,7 @@ with lib.${namespace};
   # Identify s2idle wake sources in every boot: the internal input EINTs
   # (fixed via udev) were followed by another short-cycle waker; this makes
   # the kernel log "PM: Triggering wakeup from IRQ N" for each suspend.
-  boot.kernelParams = [ "pm_debug_messages" "loglevel=7" ];
+  boot.kernelParams = [ "pm_debug_messages" ];
 
   networking.hostName = "surface-ultra";
 
