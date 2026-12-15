@@ -177,6 +177,8 @@ ${optionalString cfg.secureBoot.enable ''
   if [ -d /var/lib/sbctl/keys ]; then
     for efi in \
       "$REFIND_DIR/${refindEfi}" \
+      /boot/EFI/BOOT/BOOTAA64.EFI \
+      /boot/EFI/BOOT/BOOTX64.EFI \
       /boot/EFI/systemd/${systemdBootEfi} \
       /boot/EFI/known-good/kernel.efi \
       /boot/EFI/nixos/*-Image.efi; do
