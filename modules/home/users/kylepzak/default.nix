@@ -366,6 +366,51 @@ in
           EOF
         '';
       });
+      # GNOME/Mutter lacks wlr-data-control / ext-data-control, so wl-clipboard
+      # spawns a tiny 1x1 window (io.github.bugaevc.wl-clipboard) to grab focus.
+      # Activate ONLY that window on window-demands-attention so wl-copy/wl-paste
+      # complete immediately without disabling focus-stealing protection globally.
+      gnomeExtensionWlClipboardFocus = pkgs.stdenvNoCC.mkDerivation {
+        pname = "gnome-shell-extension-wl-clipboard-focus";
+        version = "1.0.0";
+        dontUnpack = true;
+        installPhase = ''
+          ext="$out/share/gnome-shell/extensions/wl-clipboard-focus@projectinitiative.dev"
+          mkdir -p "$ext"
+          cat <<'EOF' > "$ext/metadata.json"
+          {
+            "uuid": "wl-clipboard-focus@projectinitiative.dev",
+            "name": "wl-clipboard Focus Helper",
+            "description": "Auto-activates io.github.bugaevc.wl-clipboard on GNOME Wayland so wl-copy/wl-paste work without hanging.",
+            "shell-version": ["48", "49", "50", "51"]
+          }
+          EOF
+          cat <<'EOF' > "$ext/extension.js"
+          import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+          import { Extension } from 'resource:///org/gnome/shell/extensions/extension.js';
+
+          export default class WlClipboardFocusExtension extends Extension {
+              enable() {
+                  this._id = global.display.connect('window-demands-attention', (_d, win) => {
+                      if (!win)
+                          return;
+                      const id = win.get_gtk_application_id?.() || win.get_wm_class?.() || "";
+                      if (id === 'io.github.bugaevc.wl-clipboard')
+                          Main.activateWindow(win);
+                  });
+              }
+
+              disable() {
+                  if (this._id) {
+                      global.display.disconnect(this._id);
+                      this._id = null;
+                  }
+              }
+          }
+          EOF
+        '';
+        passthru.extensionUuid = "wl-clipboard-focus@projectinitiative.dev";
+      };
     in mkIf gnomeEnabled {
       enable = true;
       extensions = with pkgs.gnomeExtensions; [
@@ -373,6 +418,7 @@ in
         { package = dash-to-dock; }
         { package = gnomeExtensionPotd; }
         { package = gnomeExtensionLockscreen; }
+        { package = gnomeExtensionWlClipboardFocus; }
         { package = quake-terminal; }
         # Add { package = pop-shell; } if the tiling workflow is wanted.
       ];
