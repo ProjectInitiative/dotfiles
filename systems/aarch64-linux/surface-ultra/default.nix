@@ -30,18 +30,17 @@ let
     rev = "a3f573b361a7e8f55be606d38bc011b08d02e5e0";
     hash = "sha256-ALDa8bhgiHyIRmyGh8/1P56TvEG/gqC0qOqAWbtURyg=";
   };
-  refindFont = pkgs.runCommand "refind-dejavu-font" {
+  refindFont = pkgs.runCommand "refind-dark-assets" {
     nativeBuildInputs = [
-      pkgs.refind
       pkgs.imagemagick
     ];
   } ''
     mkdir -p "$out"
-    refind-mkfont ${pkgs.dejavu_fonts}/share/fonts/truetype/DejaVuSansMono.ttf 28 0 "$out/dejavu-28-black.png"
-    convert "$out/dejavu-28-black.png" -channel RGB -negate +channel "$out/dejavu-28-white.png"
     convert -size 64x64 xc:'#141820' "$out/bg-dark.png"
-    convert -size 288x288 xc:none -fill '#263042' -draw 'roundrectangle 0,0 287,287 28,28' "$out/sel-big.png"
-    convert -size 112x112 xc:none -fill '#263042' -draw 'roundrectangle 0,0 111,111 18,18' "$out/sel-small.png"
+    convert -size 288x288 xc:none -fill '#2e3848' -draw 'roundrectangle 0,0 287,287 28,28' "$out/sel-big.png"
+    convert -size 112x112 xc:none -fill '#2e3848' -draw 'roundrectangle 0,0 111,111 18,18' "$out/sel-small.png"
+    convert ${refindMinimalTheme}/icons/os_nixos.png -channel RGB -negate +channel "$out/os_nixos_light.png"
+    convert ${refindMinimalTheme}/icons/os_linux.png -channel RGB -negate +channel "$out/os_linux_light.png"
   '';
 in
 {
@@ -108,10 +107,12 @@ in
       cp -f ${pkgs.refind}/share/refind/refind_aa64.efi "$REFIND_DIR/refind_aa64.efi"
       cp -rf ${pkgs.refind}/share/refind/icons/. "$REFIND_DIR/icons/"
       cp -rf ${refindMinimalTheme}/. "$REFIND_DIR/themes/rEFInd-minimal/"
-      cp -f ${refindFont}/dejavu-28-white.png "$REFIND_DIR/fonts/dejavu-28-white.png"
+      cp -f ${pkgs.refind}/share/refind/fonts/ubuntu-mono-28.png "$REFIND_DIR/fonts/ubuntu-mono-28.png"
       cp -f ${refindFont}/bg-dark.png "$REFIND_DIR/themes/rEFInd-minimal/bg-dark.png"
       cp -f ${refindFont}/sel-big.png "$REFIND_DIR/themes/rEFInd-minimal/sel-big.png"
       cp -f ${refindFont}/sel-small.png "$REFIND_DIR/themes/rEFInd-minimal/sel-small.png"
+      cp -f ${refindFont}/os_nixos_light.png "$REFIND_DIR/themes/rEFInd-minimal/icons/os_nixos_light.png"
+      cp -f ${refindFont}/os_linux_light.png "$REFIND_DIR/themes/rEFInd-minimal/icons/os_linux_light.png"
 
       ${pkgs.python3}/bin/python3 - <<'PY'
 import glob
@@ -163,7 +164,7 @@ lines = [
     "showtools shutdown,reboot",
     "big_icon_size 256",
     "small_icon_size 96",
-    "font fonts/dejavu-28-white.png",
+    "font fonts/ubuntu-mono-28.png",
     "",
 ]
 
@@ -173,7 +174,7 @@ def emit_entry(title, path):
         return
     title = title.replace('"', "'")
     lines.append(f'menuentry "{title}" {{')
-    lines.append("    icon /EFI/refind/themes/rEFInd-minimal/icons/os_nixos.png")
+    lines.append("    icon /EFI/refind/themes/rEFInd-minimal/icons/os_nixos_light.png")
     lines.append(f'    loader {e["linux"]}')
     if "initrd" in e:
         lines.append(f'    initrd {e["initrd"]}')
@@ -194,7 +195,7 @@ if known_good:
 if os.path.exists("/boot/EFI/systemd/systemd-bootaa64.efi"):
     lines.extend([
         'menuentry "systemd-boot (All Gens / Fallback)" {',
-        "    icon /EFI/refind/themes/rEFInd-minimal/icons/os_linux.png",
+        "    icon /EFI/refind/themes/rEFInd-minimal/icons/os_linux_light.png",
         "    loader /EFI/systemd/systemd-bootaa64.efi",
         "}",
         "",
