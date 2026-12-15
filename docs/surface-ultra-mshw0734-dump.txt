@@ -1,0 +1,411 @@
+=== Get-PnpDevice *MSHW0734* ===
+
+KeyName                                    Data                                                                        
+-------                                    ----                                                                        
+DEVPKEY_Device_DeviceDesc                  HID-compliant vendor-defined device                                         
+DEVPKEY_Device_HardwareIds                 {HID\VEN_MSHW&DEV_0734&Col03, HID\MSHW0734&Col03, HID\*MSHW0734&Col03, HI...
+DEVPKEY_Device_CompatibleIds               {}                                                                          
+DEVPKEY_Device_Class                       HIDClass                                                                    
+DEVPKEY_Device_ClassGuid                   {745A17A0-74D3-11D0-B6FE-00A0C90F57DA}                                      
+DEVPKEY_Device_Driver                      {745a17a0-74d3-11d0-b6fe-00a0c90f57da}\0020                                 
+DEVPKEY_Device_ConfigFlags                 0                                                                           
+DEVPKEY_Device_Manufacturer                (Standard system devices)                                                   
+DEVPKEY_Device_FriendlyName                Surface Touchpad Communications                                             
+DEVPKEY_Device_PDOName                     \Device\000000de                                                            
+DEVPKEY_Device_Capabilities                224                                                                         
+DEVPKEY_Device_BusTypeGuid                 {EEAF37D0-1963-47C4-AA48-72476DB7CF49}                                      
+DEVPKEY_Device_LegacyBusType               15                                                                          
+DEVPKEY_Device_BusNumber                   3                                                                           
+DEVPKEY_Device_EnumeratorName              HID                                                                         
+DEVPKEY_Device_Address                     3                                                                           
+DEVPKEY_Device_PowerData                   {56, 0, 0, 0...}                                                            
+DEVPKEY_Device_RemovalPolicy               1                                                                           
+DEVPKEY_Device_RemovalPolicyDefault        1                                                                           
+DEVPKEY_Device_InstallState                0                                                                           
+DEVPKEY_Device_BaseContainerId             {00000000-0000-0000-FFFF-FFFFFFFFFFFF}                                      
+DEVPKEY_NAME                               Surface Touchpad Communications                                             
+DEVPKEY_Device_InstanceId                  HID\MSHW0734&COL03\4&2EFF93D&0&0002                                         
+DEVPKEY_Device_DevNodeStatus               25174026                                                                    
+DEVPKEY_Device_ProblemCode                 0                                                                           
+DEVPKEY_Device_Parent                      ACPI\MSHW0734\3&212c4ddf&0                                                  
+DEVPKEY_Device_Siblings                    {HID\MSHW0734&Col01\4&2eff93d&0&0000, HID\MSHW0734&Col02\4&2eff93d&0&0001...
+DEVPKEY_Device_SafeRemovalRequired         False                                                                       
+DEVPKEY_Device_ContainerId                 {00000000-0000-0000-FFFF-FFFFFFFFFFFF}                                      
+DEVPKEY_Device_IsPresent                   True                                                                        
+DEVPKEY_Device_HasProblem                  False                                                                       
+{83DA6326-97A6-4088-9453-A1923F573B29} 15  True                                                                        
+DEVPKEY_Device_IsRebootRequired            False                                                                       
+DEVPKEY_Device_ReportedDeviceIdsHash       1393138621                                                                  
+DEVPKEY_Device_InLocalMachineContainer     True                                                                        
+DEVPKEY_Device_Stack                       {\Driver\mshidkmdf}                                                         
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 26  True                                                                        
+{3464F7A4-2444-40B1-980A-E0903CB6D912} 10  3                                                                           
+DEVPKEY_Device_ConfigurationId             input.inf:HID_DEVICE_UPR:FF00-FFFF,HID_Raw_Inst.NT                          
+DEVPKEY_Device_ExtendedConfigurationIds    {oem14.inf:HID\VID_04F3&UP:FF0B_U:001E,TouchpadCommunicationsDesc,03/27/2...
+{80497100-8C73-48B9-AAD9-CE387E19C56E} 6   0                                                                           
+{83DA6326-97A6-4088-9453-A1923F573B29} 3   input.inf:741f41b5ea19c7ad:HID_Raw_Inst.NT:10.0.28000.3501:HID_DEVICE_UPR...
+{83DA6326-97A6-4088-9453-A1923F573B29} 10  ACPI\MSHW0734\3&212c4ddf&0                                                  
+DEVPKEY_Device_InstallDate                 11/15/2026 6:40:34 PM                                                       
+DEVPKEY_Device_FirstInstallDate            11/15/2026 6:38:45 PM                                                       
+DEVPKEY_Device_LastArrivalDate             12/14/2026 7:48:16 PM                                                       
+DEVPKEY_Device_DriverDate                  6/20/2006 7:00:00 PM                                                        
+DEVPKEY_Device_DriverVersion               10.0.28000.3501                                                             
+DEVPKEY_Device_DriverDesc                  HID-compliant vendor-defined device                                         
+DEVPKEY_Device_DriverInfPath               input.inf                                                                   
+DEVPKEY_Device_DriverInfSection            HID_Raw_Inst.NT                                                             
+DEVPKEY_Device_MatchingDeviceId            HID_DEVICE_UPR:FF00-FFFF                                                    
+DEVPKEY_Device_DriverProvider              Microsoft                                                                   
+DEVPKEY_Device_DriverRank                  16715781                                                                    
+DEVPKEY_Device_GenericDriverInstalled      True                                                                        
+DEVPKEY_Device_AdditionalSoftwareRequested True                                                                        
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 20  {oem14.inf}                                                                 
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 27  True                                                                        
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 32  True                                                                        
+DEVPKEY_Device_DeviceDesc                  I2C HID Device                                                              
+DEVPKEY_Device_HardwareIds                 {ACPI\VEN_MSHW&DEV_0734, ACPI\MSHW0734, *MSHW0734}                          
+DEVPKEY_Device_CompatibleIds               {ACPI\PNP0C50, PNP0C50}                                                     
+DEVPKEY_Device_Service                     hidi2c                                                                      
+DEVPKEY_Device_Class                       HIDClass                                                                    
+DEVPKEY_Device_ClassGuid                   {745A17A0-74D3-11D0-B6FE-00A0C90F57DA}                                      
+DEVPKEY_Device_Driver                      {745a17a0-74d3-11d0-b6fe-00a0c90f57da}\0004                                 
+DEVPKEY_Device_ConfigFlags                 0                                                                           
+DEVPKEY_Device_Manufacturer                Microsoft                                                                   
+DEVPKEY_Device_FriendlyName                Surface Touchpad Device                                                     
+DEVPKEY_Device_PDOName                     \Device\000000ca                                                            
+DEVPKEY_Device_Capabilities                32                                                                          
+DEVPKEY_Device_UpperFilters                {mshidkmdf}                                                                 
+DEVPKEY_Device_BusTypeGuid                 {D7B46895-001A-4942-891F-A7D46610A843}                                      
+DEVPKEY_Device_LegacyBusType               17                                                                          
+DEVPKEY_Device_BusNumber                   0                                                                           
+DEVPKEY_Device_EnumeratorName              ACPI                                                                        
+DEVPKEY_Device_PowerData                   {56, 0, 0, 0...}                                                            
+DEVPKEY_Device_RemovalPolicy               1                                                                           
+DEVPKEY_Device_RemovalPolicyDefault        1                                                                           
+DEVPKEY_Device_InstallState                0                                                                           
+DEVPKEY_Device_BaseContainerId             {00000000-0000-0000-FFFF-FFFFFFFFFFFF}                                      
+DEVPKEY_NAME                               Surface Touchpad Device                                                     
+DEVPKEY_Device_InstanceId                  ACPI\MSHW0734\3&212C4DDF&0                                                  
+DEVPKEY_Device_DevNodeStatus               25174026                                                                    
+DEVPKEY_Device_ProblemCode                 0                                                                           
+DEVPKEY_Device_BusRelations                {HID\MSHW0734&Col01\4&2eff93d&0&0000, HID\MSHW0734&Col02\4&2eff93d&0&0001...
+DEVPKEY_Device_Parent                      ACPI\NVDA0200\3                                                             
+DEVPKEY_Device_Children                    {HID\MSHW0734&Col01\4&2eff93d&0&0000, HID\MSHW0734&Col02\4&2eff93d&0&0001...
+DEVPKEY_Device_Siblings                    {ACPI\MSHW0794\3&212c4ddf&0}                                                
+DEVPKEY_Device_SafeRemovalRequired         False                                                                       
+DEVPKEY_Device_ContainerId                 {00000000-0000-0000-FFFF-FFFFFFFFFFFF}                                      
+DEVPKEY_Device_IsPresent                   True                                                                        
+DEVPKEY_Device_DeviceDesc                  Microsoft Input Configuration Device                                        
+DEVPKEY_Device_HardwareIds                 {HID\VEN_MSHW&DEV_0734&Col05, HID\MSHW0734&Col05, HID\*MSHW0734&Col05, HI...
+DEVPKEY_Device_CompatibleIds               {}                                                                          
+DEVPKEY_Device_Service                     MTConfig                                                                    
+DEVPKEY_Device_Class                       HIDClass                                                                    
+DEVPKEY_Device_ClassGuid                   {745A17A0-74D3-11D0-B6FE-00A0C90F57DA}                                      
+DEVPKEY_Device_Driver                      {745a17a0-74d3-11d0-b6fe-00a0c90f57da}\0022                                 
+DEVPKEY_Device_ConfigFlags                 0                                                                           
+DEVPKEY_Device_Manufacturer                Microsoft                                                                   
+DEVPKEY_Device_FriendlyName                Surface Touchpad Configuration                                              
+DEVPKEY_Device_PDOName                     \Device\000000e0                                                            
+DEVPKEY_Device_Capabilities                224                                                                         
+DEVPKEY_Device_BusTypeGuid                 {EEAF37D0-1963-47C4-AA48-72476DB7CF49}                                      
+DEVPKEY_Device_LegacyBusType               15                                                                          
+DEVPKEY_Device_BusNumber                   3                                                                           
+DEVPKEY_Device_HasProblem                  False                                                                       
+{83DA6326-97A6-4088-9453-A1923F573B29} 15  True                                                                        
+DEVPKEY_Device_IsRebootRequired            False                                                                       
+DEVPKEY_Device_ReportedDeviceIdsHash       2236009894                                                                  
+DEVPKEY_Device_InLocalMachineContainer     True                                                                        
+DEVPKEY_Device_Stack                       {\Driver\mshidkmdf, \Driver\hidi2c, \Driver\ACPI}                           
+DEVPKEY_Device_DependencyProviders         {ACPI\NVDA0200\3, ACPI\NVDA9221\0}                                          
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 26  True                                                                        
+{83DA6326-97A6-4088-9453-A1923F573B29} 22  {mshidkmdf}                                                                 
+DEVPKEY_Device_DeviceDesc                  HID-compliant mouse                                                         
+DEVPKEY_Device_EnumeratorName              HID                                                                         
+DEVPKEY_Device_Address                     5                                                                           
+DEVPKEY_Device_HardwareIds                 {HID\VEN_MSHW&DEV_0734&Col01, HID\MSHW0734&Col01, HID\*MSHW0734&Col01, HI...
+DEVPKEY_Device_PowerData                   {56, 0, 0, 0...}                                                            
+{3464F7A4-2444-40B1-980A-E0903CB6D912} 10  3                                                                           
+DEVPKEY_Device_RemovalPolicy               1                                                                           
+DEVPKEY_Device_ConfigurationId             hidi2c.inf:ACPI\PNP0C50,hidi2c_Device.NT                                    
+DEVPKEY_Device_BiosDeviceName              \_SB.I2C3.TPAD                                                              
+DEVPKEY_Device_RemovalPolicyDefault        1                                                                           
+DEVPKEY_Device_ExtendedConfigurationIds    {oem14.inf:ACPI\MSHW0734,I2CTouchpadDesc,03/27/2026,2.28.5.0}               
+DEVPKEY_Device_CompatibleIds               {}                                                                          
+{80497100-8C73-48B9-AAD9-CE387E19C56E} 6   0                                                                           
+DEVPKEY_Device_InstallState                0                                                                           
+DEVPKEY_Device_Service                     mouhid                                                                      
+{83DA6326-97A6-4088-9453-A1923F573B29} 3   hidi2c.inf:db04a16cb5172d0c:hidi2c_Device.NT:10.0.28000.3365:ACPI\PNP0C50   
+DEVPKEY_Device_BaseContainerId             {00000000-0000-0000-FFFF-FFFFFFFFFFFF}                                      
+{83DA6326-97A6-4088-9453-A1923F573B29} 10  ACPI\NVDA0200\3                                                             
+DEVPKEY_Device_Class                       Mouse                                                                       
+{83DA6326-97A6-4088-9453-A1923F573B29} 25  0                                                                           
+{83DA6326-97A6-4088-9453-A1923F573B29} 26  {0}                                                                         
+DEVPKEY_Device_ClassGuid                   {4D36E96F-E325-11CE-BFC1-08002BE10318}                                      
+DEVPKEY_Device_InstallDate                 11/15/2026 6:40:27 PM                                                       
+DEVPKEY_Device_Driver                      {4d36e96f-e325-11ce-bfc1-08002be10318}\0000                                 
+DEVPKEY_NAME                               Surface Touchpad Configuration                                              
+DEVPKEY_Device_ConfigFlags                 0                                                                           
+DEVPKEY_Device_FirstInstallDate            11/15/2026 6:38:45 PM                                                       
+DEVPKEY_Device_InstanceId                  HID\MSHW0734&COL05\4&2EFF93D&0&0004                                         
+DEVPKEY_Device_LastArrivalDate             12/14/2026 7:48:16 PM                                                       
+DEVPKEY_Device_Manufacturer                Microsoft                                                                   
+DEVPKEY_Device_LocationPaths               {ACPI(_SB_)#ACPI(I2C3)#ACPI(TPAD)}                                          
+DEVPKEY_Device_FriendlyName                Surface HID Mouse                                                           
+DEVPKEY_Device_DriverDate                  6/20/2006 7:00:00 PM                                                        
+DEVPKEY_Device_DevNodeStatus               25174026                                                                    
+DEVPKEY_Device_DriverVersion               10.0.28000.3365                                                             
+DEVPKEY_Device_PDOName                     \Device\000000dc                                                            
+DEVPKEY_Device_DriverDesc                  I2C HID Device                                                              
+DEVPKEY_Device_ProblemCode                 0                                                                           
+DEVPKEY_Device_Capabilities                160                                                                         
+DEVPKEY_Device_DriverInfPath               hidi2c.inf                                                                  
+DEVPKEY_Device_Parent                      ACPI\MSHW0734\3&212c4ddf&0                                                  
+DEVPKEY_Device_DriverInfSection            hidi2c_Device.NT                                                            
+DEVPKEY_Device_Siblings                    {HID\MSHW0734&Col01\4&2eff93d&0&0000, HID\MSHW0734&Col02\4&2eff93d&0&0001...
+DEVPKEY_Device_MatchingDeviceId            ACPI\PNP0C50                                                                
+DEVPKEY_Device_DriverProvider              Microsoft                                                                   
+DEVPKEY_Device_SafeRemovalRequired         False                                                                       
+DEVPKEY_Device_BusTypeGuid                 {EEAF37D0-1963-47C4-AA48-72476DB7CF49}                                      
+DEVPKEY_Device_ContainerId                 {00000000-0000-0000-FFFF-FFFFFFFFFFFF}                                      
+DEVPKEY_Device_DriverRank                  16719872                                                                    
+DEVPKEY_Device_LegacyBusType               15                                                                          
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 16  {pci.inf}                                                                   
+DEVPKEY_Device_IsPresent                   True                                                                        
+DEVPKEY_Device_BusNumber                   3                                                                           
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 20  {oem14.inf}                                                                 
+DEVPKEY_Device_HasProblem                  False                                                                       
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 27  True                                                                        
+DEVPKEY_Device_EnumeratorName              HID                                                                         
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 32  True                                                                        
+{83DA6326-97A6-4088-9453-A1923F573B29} 15  True                                                                        
+DEVPKEY_Device_Address                     1                                                                           
+DEVPKEY_Device_IsRebootRequired            False                                                                       
+DEVPKEY_Device_PowerData                   {56, 0, 0, 0...}                                                            
+DEVPKEY_Device_ReportedDeviceIdsHash       134829892                                                                   
+{F0E20F09-D97A-49A9-8046-BB6E22E6BB2E} 2   {1, 0, 0, 0...}                                                             
+DEVPKEY_Device_RemovalPolicy               1                                                                           
+DEVPKEY_Device_RemovalPolicyDefault        1                                                                           
+DEVPKEY_Device_InLocalMachineContainer     True                                                                        
+DEVPKEY_Device_InstallState                0                                                                           
+DEVPKEY_Device_Stack                       {\Driver\MTConfig, \Driver\mshidkmdf}                                       
+DEVPKEY_Device_BaseContainerId             {00000000-0000-0000-FFFF-FFFFFFFFFFFF}                                      
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 26  True                                                                        
+{3464F7A4-2444-40B1-980A-E0903CB6D912} 10  3                                                                           
+DEVPKEY_Device_ConfigurationId             mtconfig.inf:HID_DEVICE_UP:000D_U:000E,MTConfigInst.NT                      
+DEVPKEY_Device_ExtendedConfigurationIds    {oem14.inf:HID\VID_04F3&UP:000D_U:000E,ElanTouchpadConfigDesc,03/27/2026,...
+{80497100-8C73-48B9-AAD9-CE387E19C56E} 6   0                                                                           
+DEVPKEY_NAME                               Surface HID Mouse                                                           
+{83DA6326-97A6-4088-9453-A1923F573B29} 3   mtconfig.inf:dfb9e9fa1d5380ae:MTConfigInst.NT:10.0.28000.3365:HID_DEVICE_...
+DEVPKEY_Device_InstanceId                  HID\MSHW0734&COL01\4&2EFF93D&0&0000                                         
+{83DA6326-97A6-4088-9453-A1923F573B29} 10  ACPI\MSHW0734\3&212c4ddf&0                                                  
+DEVPKEY_Device_DevNodeStatus               25174026                                                                    
+DEVPKEY_Device_ProblemCode                 0                                                                           
+DEVPKEY_Device_Parent                      ACPI\MSHW0734\3&212c4ddf&0                                                  
+DEVPKEY_Device_InstallDate                 11/15/2026 6:40:34 PM                                                       
+DEVPKEY_Device_Siblings                    {HID\MSHW0734&Col02\4&2eff93d&0&0001, HID\MSHW0734&Col03\4&2eff93d&0&0002...
+DEVPKEY_Device_SafeRemovalRequired         False                                                                       
+DEVPKEY_Device_FirstInstallDate            11/15/2026 6:38:45 PM                                                       
+DEVPKEY_Device_ContainerId                 {00000000-0000-0000-FFFF-FFFFFFFFFFFF}                                      
+DEVPKEY_Device_LastArrivalDate             12/14/2026 7:48:16 PM                                                       
+DEVPKEY_Device_IsPresent                   True                                                                        
+DEVPKEY_Device_HasProblem                  False                                                                       
+DEVPKEY_Device_DriverDate                  6/20/2006 7:00:00 PM                                                        
+DEVPKEY_Device_DriverVersion               10.0.28000.3365                                                             
+DEVPKEY_Device_DriverDesc                  Microsoft Input Configuration Device                                        
+DEVPKEY_Device_DriverInfPath               mtconfig.inf                                                                
+DEVPKEY_Device_DriverInfSection            MTConfigInst.NT                                                             
+DEVPKEY_Device_MatchingDeviceId            HID_DEVICE_UP:000D_U:000E                                                   
+{83DA6326-97A6-4088-9453-A1923F573B29} 15  True                                                                        
+DEVPKEY_Device_DriverProvider              Microsoft                                                                   
+DEVPKEY_Device_IsRebootRequired            False                                                                       
+DEVPKEY_Device_DriverRank                  16711684                                                                    
+DEVPKEY_Device_ReportedDeviceIdsHash       2470967866                                                                  
+DEVPKEY_Device_InLocalMachineContainer     True                                                                        
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 20  {oem14.inf}                                                                 
+DEVPKEY_Device_Stack                       {\Driver\mouclass, \Driver\mouhid, \Driver\mshidkmdf}                       
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 27  True                                                                        
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 26  True                                                                        
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 32  True                                                                        
+{3464F7A4-2444-40B1-980A-E0903CB6D912} 10  3                                                                           
+DEVPKEY_Device_ConfigurationId             msmouse.inf:HID_DEVICE_SYSTEM_MOUSE,HID_Mouse_Inst.NT                       
+DEVPKEY_Device_ExtendedConfigurationIds    {oem14.inf:HID\VID_04F3&UP:0001_U:0002,ElanMouseDesc,03/27/2026,2.28.5.0}   
+{80497100-8C73-48B9-AAD9-CE387E19C56E} 6   0                                                                           
+{83DA6326-97A6-4088-9453-A1923F573B29} 3   msmouse.inf:c67c9e42728cee7a:HID_Mouse_Inst.NT:10.0.28000.3501:HID_DEVICE...
+{83DA6326-97A6-4088-9453-A1923F573B29} 10  ACPI\MSHW0734\3&212c4ddf&0                                                  
+DEVPKEY_Device_InstallDate                 11/15/2026 6:40:34 PM                                                       
+DEVPKEY_Device_FirstInstallDate            11/15/2026 6:38:45 PM                                                       
+DEVPKEY_Device_LastArrivalDate             12/14/2026 7:48:16 PM                                                       
+DEVPKEY_Device_DriverDate                  6/20/2006 7:00:00 PM                                                        
+DEVPKEY_Device_DriverVersion               10.0.28000.3501                                                             
+DEVPKEY_Device_DriverDesc                  HID-compliant mouse                                                         
+DEVPKEY_Device_DriverInfPath               msmouse.inf                                                                 
+DEVPKEY_Device_DriverInfSection            HID_Mouse_Inst.NT                                                           
+DEVPKEY_Device_MatchingDeviceId            HID_DEVICE_SYSTEM_MOUSE                                                     
+DEVPKEY_Device_DriverProvider              Microsoft                                                                   
+DEVPKEY_Device_DriverRank                  16715780                                                                    
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 20  {oem14.inf}                                                                 
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 27  True                                                                        
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 32  True                                                                        
+DEVPKEY_Device_DeviceDesc                  HID-compliant vendor-defined device                                         
+DEVPKEY_Device_HardwareIds                 {HID\VEN_MSHW&DEV_0734&Col02, HID\MSHW0734&Col02, HID\*MSHW0734&Col02, HI...
+DEVPKEY_Device_CompatibleIds               {}                                                                          
+DEVPKEY_Device_Class                       HIDClass                                                                    
+DEVPKEY_Device_ClassGuid                   {745A17A0-74D3-11D0-B6FE-00A0C90F57DA}                                      
+DEVPKEY_Device_Driver                      {745a17a0-74d3-11d0-b6fe-00a0c90f57da}\0019                                 
+DEVPKEY_Device_ConfigFlags                 0                                                                           
+DEVPKEY_Device_Manufacturer                (Standard system devices)                                                   
+DEVPKEY_Device_FriendlyName                Surface Touch System Command Device                                         
+DEVPKEY_Device_PDOName                     \Device\000000dd                                                            
+DEVPKEY_Device_Capabilities                224                                                                         
+DEVPKEY_Device_BusTypeGuid                 {EEAF37D0-1963-47C4-AA48-72476DB7CF49}                                      
+DEVPKEY_Device_LegacyBusType               15                                                                          
+DEVPKEY_Device_BusNumber                   3                                                                           
+DEVPKEY_Device_EnumeratorName              HID                                                                         
+DEVPKEY_Device_Address                     2                                                                           
+DEVPKEY_Device_PowerData                   {56, 0, 0, 0...}                                                            
+DEVPKEY_Device_RemovalPolicy               1                                                                           
+DEVPKEY_Device_RemovalPolicyDefault        1                                                                           
+DEVPKEY_Device_InstallState                0                                                                           
+DEVPKEY_Device_BaseContainerId             {00000000-0000-0000-FFFF-FFFFFFFFFFFF}                                      
+DEVPKEY_NAME                               Surface Touch System Command Device                                         
+DEVPKEY_Device_InstanceId                  HID\MSHW0734&COL02\4&2EFF93D&0&0001                                         
+DEVPKEY_Device_DevNodeStatus               25174026                                                                    
+DEVPKEY_Device_ProblemCode                 0                                                                           
+DEVPKEY_Device_Parent                      ACPI\MSHW0734\3&212c4ddf&0                                                  
+DEVPKEY_Device_Siblings                    {HID\MSHW0734&Col01\4&2eff93d&0&0000, HID\MSHW0734&Col03\4&2eff93d&0&0002...
+DEVPKEY_Device_SafeRemovalRequired         False                                                                       
+DEVPKEY_Device_ContainerId                 {00000000-0000-0000-FFFF-FFFFFFFFFFFF}                                      
+DEVPKEY_Device_IsPresent                   True                                                                        
+DEVPKEY_Device_HasProblem                  False                                                                       
+{83DA6326-97A6-4088-9453-A1923F573B29} 15  True                                                                        
+DEVPKEY_Device_IsRebootRequired            False                                                                       
+DEVPKEY_Device_ReportedDeviceIdsHash       1686805560                                                                  
+DEVPKEY_Device_InLocalMachineContainer     True                                                                        
+DEVPKEY_Device_Stack                       {\Driver\mshidkmdf}                                                         
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 26  True                                                                        
+{3464F7A4-2444-40B1-980A-E0903CB6D912} 10  3                                                                           
+DEVPKEY_Device_ConfigurationId             input.inf:HID_DEVICE_UPR:FF00-FFFF,HID_Raw_Inst.NT                          
+DEVPKEY_Device_ExtendedConfigurationIds    {oem14.inf:HID\VID_04F3&UP:FF00_U:0001,HidSystemCommand,03/27/2026,2.28.5.0}
+{80497100-8C73-48B9-AAD9-CE387E19C56E} 6   0                                                                           
+{83DA6326-97A6-4088-9453-A1923F573B29} 3   input.inf:741f41b5ea19c7ad:HID_Raw_Inst.NT:10.0.28000.3501:HID_DEVICE_UPR...
+{83DA6326-97A6-4088-9453-A1923F573B29} 10  ACPI\MSHW0734\3&212c4ddf&0                                                  
+DEVPKEY_Device_InstallDate                 11/15/2026 6:40:34 PM                                                       
+DEVPKEY_Device_FirstInstallDate            11/15/2026 6:38:45 PM                                                       
+DEVPKEY_Device_LastArrivalDate             12/14/2026 7:48:16 PM                                                       
+DEVPKEY_Device_DriverDate                  6/20/2006 7:00:00 PM                                                        
+DEVPKEY_Device_DriverVersion               10.0.28000.3501                                                             
+DEVPKEY_Device_DriverDesc                  HID-compliant vendor-defined device                                         
+DEVPKEY_Device_DriverInfPath               input.inf                                                                   
+DEVPKEY_Device_DriverInfSection            HID_Raw_Inst.NT                                                             
+DEVPKEY_Device_MatchingDeviceId            HID_DEVICE_UPR:FF00-FFFF                                                    
+DEVPKEY_Device_DriverProvider              Microsoft                                                                   
+DEVPKEY_Device_DriverRank                  16715781                                                                    
+DEVPKEY_Device_GenericDriverInstalled      True                                                                        
+DEVPKEY_Device_AdditionalSoftwareRequested True                                                                        
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 20  {oem14.inf}                                                                 
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 27  True                                                                        
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 32  True                                                                        
+DEVPKEY_Device_DeviceDesc                  HID-compliant touch pad                                                     
+DEVPKEY_Device_HardwareIds                 {HID\VEN_MSHW&DEV_0734&Col04, HID\MSHW0734&Col04, HID\*MSHW0734&Col04, HI...
+DEVPKEY_Device_CompatibleIds               {}                                                                          
+DEVPKEY_Device_Class                       HIDClass                                                                    
+DEVPKEY_Device_ClassGuid                   {745A17A0-74D3-11D0-B6FE-00A0C90F57DA}                                      
+DEVPKEY_Device_Driver                      {745a17a0-74d3-11d0-b6fe-00a0c90f57da}\0021                                 
+DEVPKEY_Device_ConfigFlags                 0                                                                           
+DEVPKEY_Device_Manufacturer                (Standard system devices)                                                   
+DEVPKEY_Device_FriendlyName                Surface HID Touchpad                                                        
+DEVPKEY_Device_PDOName                     \Device\000000df                                                            
+DEVPKEY_Device_Capabilities                224                                                                         
+DEVPKEY_Device_BusTypeGuid                 {EEAF37D0-1963-47C4-AA48-72476DB7CF49}                                      
+DEVPKEY_Device_LegacyBusType               15                                                                          
+DEVPKEY_Device_BusNumber                   3                                                                           
+DEVPKEY_Device_EnumeratorName              HID                                                                         
+DEVPKEY_Device_Address                     4                                                                           
+DEVPKEY_Device_PowerData                   {56, 0, 0, 0...}                                                            
+DEVPKEY_Device_RemovalPolicy               1                                                                           
+DEVPKEY_Device_RemovalPolicyDefault        1                                                                           
+DEVPKEY_Device_InstallState                0                                                                           
+DEVPKEY_Device_BaseContainerId             {00000000-0000-0000-FFFF-FFFFFFFFFFFF}                                      
+DEVPKEY_NAME                               Surface HID Touchpad                                                        
+DEVPKEY_Device_InstanceId                  HID\MSHW0734&COL04\4&2EFF93D&0&0003                                         
+DEVPKEY_Device_DevNodeStatus               25174026                                                                    
+DEVPKEY_Device_ProblemCode                 0                                                                           
+DEVPKEY_Device_Parent                      ACPI\MSHW0734\3&212c4ddf&0                                                  
+DEVPKEY_Device_Siblings                    {HID\MSHW0734&Col01\4&2eff93d&0&0000, HID\MSHW0734&Col02\4&2eff93d&0&0001...
+DEVPKEY_Device_SafeRemovalRequired         False                                                                       
+DEVPKEY_Device_ContainerId                 {00000000-0000-0000-FFFF-FFFFFFFFFFFF}                                      
+DEVPKEY_Device_IsPresent                   True                                                                        
+DEVPKEY_Device_HasProblem                  False                                                                       
+{83DA6326-97A6-4088-9453-A1923F573B29} 15  True                                                                        
+DEVPKEY_Device_IsRebootRequired            False                                                                       
+DEVPKEY_Device_ReportedDeviceIdsHash       134829857                                                                   
+DEVPKEY_Device_InLocalMachineContainer     True                                                                        
+DEVPKEY_Device_Stack                       {\Driver\mshidkmdf}                                                         
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 26  True                                                                        
+{3464F7A4-2444-40B1-980A-E0903CB6D912} 10  3                                                                           
+DEVPKEY_Device_ConfigurationId             input.inf:HID_DEVICE_UP:000D_U:0005,HID_Raw_Inst.NT                         
+DEVPKEY_Device_ExtendedConfigurationIds    {oem84.inf:HID\VEN_MSHW&DEV_0734&Col04,SurfaceTouchpadSettingsExtensionPa...
+{80497100-8C73-48B9-AAD9-CE387E19C56E} 6   0                                                                           
+{83DA6326-97A6-4088-9453-A1923F573B29} 3   input.inf:741f41b5b24037ba:HID_Raw_Inst.NT:10.0.28000.3501:HID_DEVICE_UP:...
+{83DA6326-97A6-4088-9453-A1923F573B29} 10  ACPI\MSHW0734\3&212c4ddf&0                                                  
+DEVPKEY_Device_InstallDate                 11/15/2026 6:40:34 PM                                                       
+DEVPKEY_Device_FirstInstallDate            11/15/2026 6:38:45 PM                                                       
+DEVPKEY_Device_LastArrivalDate             12/14/2026 7:48:16 PM                                                       
+DEVPKEY_Device_DriverDate                  6/20/2006 7:00:00 PM                                                        
+DEVPKEY_Device_DriverVersion               10.0.28000.3501                                                             
+DEVPKEY_Device_DriverDesc                  HID-compliant touch pad                                                     
+DEVPKEY_Device_DriverInfPath               input.inf                                                                   
+DEVPKEY_Device_DriverInfSection            HID_Raw_Inst.NT                                                             
+DEVPKEY_Device_MatchingDeviceId            HID_DEVICE_UP:000D_U:0005                                                   
+DEVPKEY_Device_DriverProvider              Microsoft                                                                   
+DEVPKEY_Device_DriverRank                  16715780                                                                    
+DEVPKEY_Device_GenericDriverInstalled      True                                                                        
+DEVPKEY_Device_AdditionalSoftwareRequested True                                                                        
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 20  {oem84.inf, oem14.inf}                                                      
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 27  True                                                                        
+{A8B865DD-2E3D-4094-AD97-E593A70C75D6} 32  True                                                                        
+
+
+
+=== reg.exe HKLM\SYSTEM\CurrentControlSet\Enum\ACPI\MSHW0734 ===
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Enum\ACPI\MSHW0734\3&212c4ddf&0
+    Capabilities    REG_DWORD    0x20
+    ContainerID    REG_SZ    {00000000-0000-0000-ffff-ffffffffffff}
+    HardwareID    REG_MULTI_SZ    ACPI\VEN_MSHW&DEV_0734\0ACPI\MSHW0734\0*MSHW0734
+    CompatibleIDs    REG_MULTI_SZ    ACPI\PNP0C50\0PNP0C50
+    ClassGUID    REG_SZ    {745a17a0-74d3-11d0-b6fe-00a0c90f57da}
+    Service    REG_SZ    hidi2c
+    UpperFilters    REG_MULTI_SZ    mshidkmdf
+    Driver    REG_SZ    {745a17a0-74d3-11d0-b6fe-00a0c90f57da}\0004
+    Mfg    REG_SZ    @hidi2c.inf,%msft%;Microsoft
+    ConfigFlags    REG_DWORD    0x0
+    ParentIdPrefix    REG_SZ    4&2eff93d&0
+    DeviceDesc    REG_SZ    @hidi2c.inf,%hidi2c.devicedesc%;I2C HID Device
+    FriendlyName    REG_SZ    Surface Touchpad Device
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Enum\ACPI\MSHW0734\3&212c4ddf&0\Device Parameters
+    EnhancedPowerManagementEnabled    REG_DWORD    0x1
+    DeviceResetNotificationEnabled    REG_DWORD    0x1
+    LegacyTouchScaling    REG_DWORD    0x0
+    FirmwareIdentified    REG_DWORD    0x1
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Enum\ACPI\MSHW0734\3&212c4ddf&0\Device Parameters\e5b3b5ac-9725-4f78-963f-03dfb1d828c7
+    D3ColdSupported    REG_DWORD    0x1
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Enum\ACPI\MSHW0734\3&212c4ddf&0\Device Parameters\Interrupt Management
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Enum\ACPI\MSHW0734\3&212c4ddf&0\Device Parameters\Interrupt Management\Affinity Policy
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Enum\ACPI\MSHW0734\3&212c4ddf&0\Device Parameters\Interrupt Management\Affinity Policy - Temporal
+    TargetGroup    REG_DWORD    0x0
+    TargetSet    REG_QWORD    0x1
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Enum\ACPI\MSHW0734\3&212c4ddf&0\LogConf
+    BasicConfigVector    REG_NONE    680000000F0000000000000000000000000000000000000000000000010000000100010002000000008401000000000002010000250000000000000000000000000000000000000000020100300000000C8000000C80000002000000000000000000000000000000
+    BootConfig    REG_RESOURCE_LIST    010000000F0000000000000001000100020000008401000002010000250000000000000000000000020130000C8000000C800000FFFFFFFF00000000
+
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Enum\ACPI\MSHW0734\3&212c4ddf&0\Properties
+HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Enum\ACPI\MSHW0734\3&212c4ddf&0\Control
+    FilteredConfigVector    REG_NONE    D00000000F00000000000000000000000000000000000000000000000200000001000100030000000180030000000000010000000000000000000000000000000000000000000000008401000000000002010000250000000000000000000000000000000000000001020180300000000C8000000C800000020000000000000000000000000000000100010002000000008401000000000002010000250000000000000000000000000000000000000000020100300000000C8000000C80000002000000000000000000000000000000
+    AllocConfig    REG_RESOURCE_LIST    010000000F0000000000000001000100020000008401000002010000250000000000000000000000020130000C8000000C800000FFFFFFFF00000000
+
