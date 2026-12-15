@@ -255,9 +255,20 @@ PY
 
   # Power off automatically if the LUKS prompt sits untouched for 5 minutes
   # (prevents battery drain after an unattended firmware/SoC reset).
-  boot.initrd.systemd.services."systemd-cryptsetup@slu\\x2droot" = {
-    serviceConfig.TimeoutStartSec = "5min";
-    unitConfig.FailureAction = "poweroff";
+  boot.initrd.systemd.timers."slu-luks-poweroff" = {
+    wantedBy = [ "initrd.target" ];
+    conflicts = [ "cryptsetup.target" ];
+    timerConfig = {
+      OnActiveSec = "5min";
+      Unit = "slu-luks-poweroff.service";
+    };
+  };
+  boot.initrd.systemd.services."slu-luks-poweroff" = {
+    unitConfig.ConditionPathExists = "!/dev/mapper/slu-root";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = "${pkgs.systemd}/bin/systemctl poweroff --no-block";
+    };
   };
 
   # Keep Stage 1 quiet behind Plymouth ("Esc" reveals logs) while preserving
