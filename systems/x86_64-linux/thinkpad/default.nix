@@ -268,6 +268,10 @@ in
     system = {
       displaylink.enable = false;
       nix-config = enabled;
+      boot-polish = {
+        enable = true;
+        luksPoweroff.enable = true;
+      };
 
       #   bcachefs-kernel = {
       #     enable = true;

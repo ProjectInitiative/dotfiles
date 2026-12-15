@@ -23,26 +23,6 @@
 }:
 with lib;
 with lib.${namespace};
-let
-  refindMinimalTheme = pkgs.fetchFromGitHub {
-    owner = "evanpurkhiser";
-    repo = "rEFInd-minimal";
-    rev = "a3f573b361a7e8f55be606d38bc011b08d02e5e0";
-    hash = "sha256-ALDa8bhgiHyIRmyGh8/1P56TvEG/gqC0qOqAWbtURyg=";
-  };
-  refindFont = pkgs.runCommand "refind-dark-assets" {
-    nativeBuildInputs = [
-      pkgs.imagemagick
-    ];
-  } ''
-    mkdir -p "$out"
-    convert -size 64x64 xc:'#141820' "$out/bg-dark.png"
-    convert -size 288x288 xc:none -fill '#2e3848' -draw 'roundrectangle 0,0 287,287 28,28' "$out/sel-big.png"
-    convert -size 112x112 xc:none -fill '#2e3848' -draw 'roundrectangle 0,0 111,111 18,18' "$out/sel-small.png"
-    convert ${refindMinimalTheme}/icons/os_nixos.png -channel RGB -negate +channel "$out/os_nixos_light.png"
-    convert ${refindMinimalTheme}/icons/os_linux.png -channel RGB -negate +channel "$out/os_linux_light.png"
-  '';
-in
 {
   imports = [
     # Real p5/p6 UUIDs, LUKS2/FIDO2 unlock, Bcachefs root, and Linux ESP.
@@ -62,181 +42,6 @@ in
   };
   boot.loader.grub.enable = false;
 
-  # Hide Stage 1/2 console text and fbcon rolling-shutter transitions without
-  # breaking GNOME Shell cursor/dialogs (unlike nvidia_drm.fbdev=0 which left
-  # simpledrm attached). Press Esc during boot to toggle verbose logs.
-  boot.plymouth = {
-    enable = true;
-    theme = "bgrt";
-  };
-  boot.consoleLogLevel = 1;
-  boot.initrd.verbose = false;
-
-  # Install rEFInd + rEFInd-minimal theme onto /boot/EFI/refind and sync
-  # menuentries from systemd-boot's /boot/loader/entries/*.conf so NixOS
-  # generations and 00-known-good stay automatic and systemd-boot stays as a
-  # working fallback both inside rEFInd and in UEFI BootOrder.
-  system.activationScripts.installRefind = {
-    deps = [ "specialfs" ];
-    text = ''
-      ${config.systemd.services.sync-refind.serviceConfig.ExecStart} || echo "warning: installRefind failed; systemd-boot remains intact" >&2
-    '';
-  };
-
-  systemd.paths.sync-refind = {
-    description = "Watch /boot/loader/entries for NixOS generation updates";
-    wantedBy = [ "multi-user.target" ];
-    pathConfig.PathChanged = "/boot/loader/entries";
-  };
-
-  systemd.services.sync-refind = {
-    description = "Sync rEFInd menuentries from systemd-boot entries";
-    wantedBy = [ "multi-user.target" ];
-    unitConfig.ConditionPathExists = "/boot/loader/entries";
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = pkgs.writeShellScript "sync-refind-conf" ''
-      set -euo pipefail
-      if ! ${pkgs.util-linux}/bin/mountpoint -q /boot; then
-        exit 0
-      fi
-
-      REFIND_DIR="/boot/EFI/refind"
-      mkdir -p "$REFIND_DIR/themes/rEFInd-minimal" "$REFIND_DIR/fonts" "$REFIND_DIR/icons"
-
-      cp -f ${pkgs.refind}/share/refind/refind_aa64.efi "$REFIND_DIR/refind_aa64.efi"
-      cp -rf ${pkgs.refind}/share/refind/icons/. "$REFIND_DIR/icons/"
-      cp -rf ${refindMinimalTheme}/. "$REFIND_DIR/themes/rEFInd-minimal/"
-      cp -f ${pkgs.refind}/share/refind/fonts/liberation-mono-regular-24.png "$REFIND_DIR/fonts/liberation-mono-regular-24.png"
-      cp -f ${refindFont}/bg-dark.png "$REFIND_DIR/themes/rEFInd-minimal/bg-dark.png"
-      cp -f ${refindFont}/sel-big.png "$REFIND_DIR/themes/rEFInd-minimal/sel-big.png"
-      cp -f ${refindFont}/sel-small.png "$REFIND_DIR/themes/rEFInd-minimal/sel-small.png"
-      cp -f ${refindFont}/os_nixos_light.png "$REFIND_DIR/themes/rEFInd-minimal/icons/os_nixos_light.png"
-      cp -f ${refindFont}/os_linux_light.png "$REFIND_DIR/themes/rEFInd-minimal/icons/os_linux_light.png"
-
-      ${pkgs.python3}/bin/python3 - <<'PY'
-import glob
-import os
-import re
-
-entries_dir = "/boot/loader/entries"
-out_path = "/boot/EFI/refind/refind.conf"
-
-def parse_entry(path):
-    data = {}
-    with open(path, "r", encoding="utf-8", errors="replace") as f:
-        for line in f:
-            line = line.strip()
-            if not line or line.startswith("#"):
-                continue
-            parts = line.split(None, 1)
-            if len(parts) == 2:
-                data[parts[0]] = parts[1]
-    return data
-
-gen_entries = []
-known_good = None
-for path in glob.glob(os.path.join(entries_dir, "*.conf")):
-    base = os.path.basename(path)
-    if base == "00-known-good.conf":
-        known_good = path
-    else:
-        m = re.search(r"nixos-generation-(\d+)", base)
-        if m:
-            gen_entries.append((int(m.group(1)), path))
-
-gen_entries.sort(key=lambda x: -x[0])
-
-lines = [
-    "# Managed by NixOS (surface-ultra installRefind activation script)",
-    "timeout 5",
-    "use_graphics_for linux",
-    "scanfor manual",
-    "default_selection 1",
-    "",
-    "# Dark theme with visible labels scaled for 3270x2180",
-    "hideui singleuser,arrows,badges",
-    "icons_dir themes/rEFInd-minimal/icons",
-    "banner themes/rEFInd-minimal/bg-dark.png",
-    "banner_scale fillscreen",
-    "selection_big themes/rEFInd-minimal/sel-big.png",
-    "selection_small themes/rEFInd-minimal/sel-small.png",
-    "showtools shutdown,reboot",
-    "big_icon_size 256",
-    "small_icon_size 96",
-    "font fonts/liberation-mono-regular-24.png",
-    "",
-]
-
-def emit_entry(title, path):
-    e = parse_entry(path)
-    if "linux" not in e:
-        return
-    title = title.replace('"', "'")
-    lines.append(f'menuentry "{title}" {{')
-    lines.append("    icon /EFI/refind/themes/rEFInd-minimal/icons/os_nixos_light.png")
-    lines.append(f'    loader {e["linux"]}')
-    if "initrd" in e:
-        lines.append(f'    initrd {e["initrd"]}')
-    if "options" in e:
-        lines.append(f'    options "{e["options"]}"')
-    lines.append("}")
-    lines.append("")
-
-if len(gen_entries) >= 1:
-    gen_num, path = gen_entries[0]
-    emit_entry(f"NixOS Current (Gen {gen_num})", path)
-if len(gen_entries) >= 2:
-    gen_num, path = gen_entries[1]
-    emit_entry(f"NixOS Previous (Gen {gen_num})", path)
-if known_good:
-    emit_entry("NixOS Known Good", known_good)
-
-if os.path.exists("/boot/EFI/systemd/systemd-bootaa64.efi"):
-    lines.extend([
-        'menuentry "systemd-boot (All Gens / Fallback)" {',
-        "    icon /EFI/refind/themes/rEFInd-minimal/icons/os_linux_light.png",
-        "    loader /EFI/systemd/systemd-bootaa64.efi",
-        "}",
-        "",
-    ])
-
-with open(out_path, "w", encoding="utf-8") as f:
-    f.write("\n".join(lines))
-PY
-
-      # Ensure rEFInd Boot Manager is first in UEFI BootOrder while keeping
-      # Linux Boot Manager (systemd-boot) right behind it as #2 fallback.
-      BOOT_SRC="$(${pkgs.util-linux}/bin/findmnt -n -o SOURCE /boot || true)"
-      if [ -n "$BOOT_SRC" ] && [ -e "$BOOT_SRC" ]; then
-        PART_NUM="$(${pkgs.util-linux}/bin/lsblk -no PARTN "$BOOT_SRC" 2>/dev/null | head -n1 || true)"
-        PKNAME="$(${pkgs.util-linux}/bin/lsblk -no PKNAME "$BOOT_SRC" 2>/dev/null | head -n1 || true)"
-        if [ -n "$PART_NUM" ] && [ -n "$PKNAME" ] && [ -e "/dev/$PKNAME" ]; then
-          EFIVAR_OUT="$(${pkgs.efibootmgr}/bin/efibootmgr 2>/dev/null || true)"
-          REFIND_NUM="$(echo "$EFIVAR_OUT" | ${pkgs.gnugrep}/bin/grep -i "rEFInd Boot Manager" | ${pkgs.gnused}/bin/sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\).*/\1/p' | head -n1 || true)"
-          if [ -z "$REFIND_NUM" ]; then
-            ${pkgs.efibootmgr}/bin/efibootmgr -c -d "/dev/$PKNAME" -p "$PART_NUM" -L "rEFInd Boot Manager" -l '\EFI\refind\refind_aa64.efi' >/dev/null 2>&1 || true
-            EFIVAR_OUT="$(${pkgs.efibootmgr}/bin/efibootmgr 2>/dev/null || true)"
-            REFIND_NUM="$(echo "$EFIVAR_OUT" | ${pkgs.gnugrep}/bin/grep -i "rEFInd Boot Manager" | ${pkgs.gnused}/bin/sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\).*/\1/p' | head -n1 || true)"
-          fi
-          CUR_ORDER="$(echo "$EFIVAR_OUT" | ${pkgs.gnused}/bin/sed -n 's/^BootOrder: //p' | head -n1 || true)"
-          if [ -n "$REFIND_NUM" ] && [ -n "$CUR_ORDER" ]; then
-            NEW_ORDER="$REFIND_NUM"
-            for id in $(echo "$CUR_ORDER" | tr ',' ' '); do
-              if [ "$id" != "$REFIND_NUM" ]; then
-                NEW_ORDER="$NEW_ORDER,$id"
-              fi
-            done
-            if [ "$NEW_ORDER" != "$CUR_ORDER" ]; then
-              ${pkgs.efibootmgr}/bin/efibootmgr -o "$NEW_ORDER" >/dev/null 2>&1 || true
-            fi
-          fi
-        fi
-      fi
-    '';
-    };
-  };
-
   # ------------------------------------------------------------------
   # TPM: the SLU firmware exposes a TPM2 table for EFI (bootctl: "firmware
   # only, driver unavailable") but NO ACPI device ever enumerates — there is
@@ -253,33 +58,9 @@ PY
   systemd.units."tpm2.target".enable = false;
   boot.initrd.systemd.units."tpm2.target".enable = false;
 
-  # Power off automatically if the LUKS prompt sits untouched for 5 minutes
-  # (prevents battery drain after an unattended firmware/SoC reset).
-  boot.initrd.systemd.timers."slu-luks-poweroff" = {
-    wantedBy = [ "initrd.target" ];
-    conflicts = [ "cryptsetup.target" ];
-    timerConfig = {
-      OnActiveSec = "5min";
-      Unit = "slu-luks-poweroff.service";
-    };
-  };
-  boot.initrd.systemd.services."slu-luks-poweroff" = {
-    unitConfig.ConditionPathExists = "!/dev/mapper/slu-root";
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = "${pkgs.systemd}/bin/systemctl poweroff --no-block";
-    };
-  };
-
-  # Keep Stage 1 quiet behind Plymouth ("Esc" reveals logs) while preserving
-  # pm_debug_messages in dmesg/journalctl for s2idle wake IRQ attribution.
-  boot.kernelParams = [
-    "quiet"
-    "loglevel=1"
-    "udev.log_level=3"
-    "rd.systemd.show_status=auto"
-    "pm_debug_messages"
-  ];
+  # Keep pm_debug_messages in dmesg/journalctl for s2idle wake IRQ attribution;
+  # quiet/plymouth params come from projectinitiative.system.boot-polish.
+  boot.kernelParams = [ "pm_debug_messages" ];
 
   networking.hostName = "surface-ultra";
 
@@ -374,6 +155,10 @@ PY
     system = {
       displaylink.enable = false;
       nix-config = enabled;
+      boot-polish = {
+        enable = true;
+        luksPoweroff.enable = true;
+      };
     };
 
     # Emulate x86_64/i686 Linux binaries and allow x86_64 Nix builds via FEX binfmt_misc

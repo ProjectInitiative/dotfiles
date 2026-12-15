@@ -1,0 +1,246 @@
+# boot-polish — Shared high-DPI rEFInd + quiet Plymouth bgrt + LUKS idle poweroff
+{
+  lib,
+  pkgs,
+  config,
+  namespace,
+  ...
+}:
+with lib;
+with lib.${namespace};
+let
+  cfg = config.${namespace}.system.boot-polish;
+  isAarch64 = pkgs.stdenv.hostPlatform.isAarch64;
+  refindEfi = if isAarch64 then "refind_aa64.efi" else "refind_x64.efi";
+  systemdBootEfi = if isAarch64 then "systemd-bootaa64.efi" else "systemd-bootx64.efi";
+  luksNames = builtins.attrNames config.boot.initrd.luks.devices;
+  defaultLuksDevice = if luksNames != [ ] then builtins.head luksNames else "root";
+
+  refindMinimalTheme = pkgs.fetchFromGitHub {
+    owner = "evanpurkhiser";
+    repo = "rEFInd-minimal";
+    rev = "a3f573b361a7e8f55be606d38bc011b08d02e5e0";
+    hash = "sha256-ALDa8bhgiHyIRmyGh8/1P56TvEG/gqC0qOqAWbtURyg=";
+  };
+
+  refindDarkAssets = pkgs.runCommand "refind-dark-assets" {
+    nativeBuildInputs = [ pkgs.imagemagick ];
+  } ''
+    mkdir -p "$out"
+    convert -size 64x64 xc:'#141820' "$out/bg-dark.png"
+    convert -size 288x288 xc:none -fill '#2e3848' -draw 'roundrectangle 0,0 287,287 28,28' "$out/sel-big.png"
+    convert -size 112x112 xc:none -fill '#2e3848' -draw 'roundrectangle 0,0 111,111 18,18' "$out/sel-small.png"
+    convert ${refindMinimalTheme}/icons/os_nixos.png -channel RGB -negate +channel "$out/os_nixos_light.png"
+    convert ${refindMinimalTheme}/icons/os_linux.png -channel RGB -negate +channel "$out/os_linux_light.png"
+  '';
+
+  syncRefindConf = pkgs.writeShellScript "sync-refind-conf" ''
+    set -euo pipefail
+    if ! ${pkgs.util-linux}/bin/mountpoint -q /boot; then
+      exit 0
+    fi
+
+    REFIND_DIR="/boot/EFI/refind"
+    mkdir -p "$REFIND_DIR/themes/rEFInd-minimal/icons" "$REFIND_DIR/fonts" "$REFIND_DIR/icons"
+
+    cp -f ${pkgs.refind}/share/refind/${refindEfi} "$REFIND_DIR/${refindEfi}"
+    cp -rf ${pkgs.refind}/share/refind/icons/. "$REFIND_DIR/icons/"
+    cp -rf ${refindMinimalTheme}/. "$REFIND_DIR/themes/rEFInd-minimal/"
+    cp -f ${pkgs.refind}/share/refind/fonts/liberation-mono-regular-24.png "$REFIND_DIR/fonts/liberation-mono-regular-24.png"
+    cp -f ${refindDarkAssets}/bg-dark.png "$REFIND_DIR/themes/rEFInd-minimal/bg-dark.png"
+    cp -f ${refindDarkAssets}/sel-big.png "$REFIND_DIR/themes/rEFInd-minimal/sel-big.png"
+    cp -f ${refindDarkAssets}/sel-small.png "$REFIND_DIR/themes/rEFInd-minimal/sel-small.png"
+    cp -f ${refindDarkAssets}/os_nixos_light.png "$REFIND_DIR/themes/rEFInd-minimal/icons/os_nixos_light.png"
+    cp -f ${refindDarkAssets}/os_linux_light.png "$REFIND_DIR/themes/rEFInd-minimal/icons/os_linux_light.png"
+
+    ${pkgs.python3}/bin/python3 - <<'PY'
+import glob
+import os
+import re
+
+entries_dir = "/boot/loader/entries"
+out_path = "/boot/EFI/refind/refind.conf"
+
+def parse_entry(path):
+    data = {}
+    with open(path, "r", encoding="utf-8", errors="replace") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split(None, 1)
+            if len(parts) == 2:
+                data[parts[0]] = parts[1]
+    return data
+
+gen_entries = []
+known_good = None
+for path in glob.glob(os.path.join(entries_dir, "*.conf")):
+    base = os.path.basename(path)
+    if base == "00-known-good.conf":
+        known_good = path
+    else:
+        m = re.search(r"nixos-generation-(\d+)", base)
+        if m:
+            gen_entries.append((int(m.group(1)), path))
+
+gen_entries.sort(key=lambda x: -x[0])
+
+lines = [
+    "# Managed by NixOS (boot-polish installRefind activation script)",
+    "timeout 5",
+    "use_graphics_for linux",
+    "scanfor manual",
+    "default_selection 1",
+    "",
+    "# Dark theme with visible labels scaled for high-DPI displays",
+    "hideui singleuser,arrows,badges",
+    "icons_dir themes/rEFInd-minimal/icons",
+    "banner themes/rEFInd-minimal/bg-dark.png",
+    "banner_scale fillscreen",
+    "selection_big themes/rEFInd-minimal/sel-big.png",
+    "selection_small themes/rEFInd-minimal/sel-small.png",
+    "showtools shutdown,reboot",
+    "big_icon_size 256",
+    "small_icon_size 96",
+    "font fonts/liberation-mono-regular-24.png",
+    "",
+]
+
+def emit_entry(title, path):
+    e = parse_entry(path)
+    if "linux" not in e:
+        return
+    title = title.replace('"', "'")
+    lines.append(f'menuentry "{title}" {{')
+    lines.append("    icon /EFI/refind/themes/rEFInd-minimal/icons/os_nixos_light.png")
+    lines.append(f'    loader {e["linux"]}')
+    if "initrd" in e:
+        lines.append(f'    initrd {e["initrd"]}')
+    if "options" in e:
+        lines.append(f'    options "{e["options"]}"')
+    lines.append("}")
+    lines.append("")
+
+if len(gen_entries) >= 1:
+    gen_num, path = gen_entries[0]
+    emit_entry(f"NixOS Current (Gen {gen_num})", path)
+if len(gen_entries) >= 2:
+    gen_num, path = gen_entries[1]
+    emit_entry(f"NixOS Previous (Gen {gen_num})", path)
+if known_good:
+    emit_entry("NixOS Known Good", known_good)
+
+if os.path.exists("/boot/EFI/systemd/${systemdBootEfi}"):
+    lines.extend([
+        'menuentry "systemd-boot (All Gens / Fallback)" {',
+        "    icon /EFI/refind/themes/rEFInd-minimal/icons/os_linux_light.png",
+        "    loader /EFI/systemd/${systemdBootEfi}",
+        "}",
+        "",
+    ])
+
+with open(out_path, "w", encoding="utf-8") as f:
+    f.write("\n".join(lines))
+PY
+
+    BOOT_SRC="$(${pkgs.util-linux}/bin/findmnt -n -o SOURCE /boot || true)"
+    if [ -n "$BOOT_SRC" ] && [ -e "$BOOT_SRC" ]; then
+      PART_NUM="$(${pkgs.util-linux}/bin/lsblk -no PARTN "$BOOT_SRC" 2>/dev/null | head -n1 || true)"
+      PKNAME="$(${pkgs.util-linux}/bin/lsblk -no PKNAME "$BOOT_SRC" 2>/dev/null | head -n1 || true)"
+      if [ -n "$PART_NUM" ] && [ -n "$PKNAME" ] && [ -e "/dev/$PKNAME" ]; then
+        EFIVAR_OUT="$(${pkgs.efibootmgr}/bin/efibootmgr 2>/dev/null || true)"
+        REFIND_NUM="$(echo "$EFIVAR_OUT" | ${pkgs.gnugrep}/bin/grep -i "rEFInd Boot Manager" | ${pkgs.gnused}/bin/sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\).*/\1/p' | head -n1 || true)"
+        if [ -z "$REFIND_NUM" ]; then
+          ${pkgs.efibootmgr}/bin/efibootmgr -c -d "/dev/$PKNAME" -p "$PART_NUM" -L "rEFInd Boot Manager" -l '\EFI\refind\${refindEfi}' >/dev/null 2>&1 || true
+          EFIVAR_OUT="$(${pkgs.efibootmgr}/bin/efibootmgr 2>/dev/null || true)"
+          REFIND_NUM="$(echo "$EFIVAR_OUT" | ${pkgs.gnugrep}/bin/grep -i "rEFInd Boot Manager" | ${pkgs.gnused}/bin/sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\).*/\1/p' | head -n1 || true)"
+        fi
+        CUR_ORDER="$(echo "$EFIVAR_OUT" | ${pkgs.gnused}/bin/sed -n 's/^BootOrder: //p' | head -n1 || true)"
+        if [ -n "$REFIND_NUM" ] && [ -n "$CUR_ORDER" ]; then
+          NEW_ORDER="$REFIND_NUM"
+          for id in $(echo "$CUR_ORDER" | tr ',' ' '); do
+            if [ "$id" != "$REFIND_NUM" ]; then
+              NEW_ORDER="$NEW_ORDER,$id"
+            fi
+          done
+          if [ "$NEW_ORDER" != "$CUR_ORDER" ]; then
+            ${pkgs.efibootmgr}/bin/efibootmgr -o "$NEW_ORDER" >/dev/null 2>&1 || true
+          fi
+        fi
+      fi
+    fi
+  '';
+in
+{
+  options.${namespace}.system.boot-polish = with types; {
+    enable = mkBoolOpt false "Whether to enable polished boot (rEFInd + quiet Plymouth bgrt + LUKS idle poweroff)";
+    refind.enable = mkBoolOpt true "Whether to install dark rEFInd boot menu with systemd-boot fallback";
+    plymouth.enable = mkBoolOpt true "Whether to enable quiet Plymouth bgrt splash";
+    luksPoweroff = {
+      enable = mkBoolOpt false "Whether to power off if LUKS prompt sits untouched";
+      device = mkOpt str defaultLuksDevice "LUKS mapper device name under /dev/mapper/";
+      timeout = mkOpt str "5min" "Idle timeout before powering off at LUKS prompt";
+    };
+  };
+
+  config = mkIf cfg.enable (mkMerge [
+    (mkIf cfg.plymouth.enable {
+      boot.plymouth = {
+        enable = true;
+        theme = "bgrt";
+      };
+      boot.consoleLogLevel = 1;
+      boot.initrd.verbose = false;
+      boot.kernelParams = [
+        "quiet"
+        "loglevel=1"
+        "udev.log_level=3"
+        "rd.systemd.show_status=auto"
+      ];
+    })
+
+    (mkIf cfg.refind.enable {
+      system.activationScripts.installRefind = {
+        deps = [ "specialfs" ];
+        text = ''
+          ${syncRefindConf} || echo "warning: installRefind failed; systemd-boot remains intact" >&2
+        '';
+      };
+
+      systemd.paths.sync-refind = {
+        description = "Watch /boot/loader/entries for NixOS generation updates";
+        wantedBy = [ "multi-user.target" ];
+        pathConfig.PathChanged = "/boot/loader/entries";
+      };
+
+      systemd.services.sync-refind = {
+        description = "Sync rEFInd menuentries from systemd-boot entries";
+        wantedBy = [ "multi-user.target" ];
+        unitConfig.ConditionPathExists = "/boot/loader/entries";
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = "${syncRefindConf}";
+        };
+      };
+    })
+
+    (mkIf cfg.luksPoweroff.enable {
+      boot.initrd.systemd.timers."luks-idle-poweroff" = {
+        wantedBy = [ "initrd.target" ];
+        conflicts = [ "cryptsetup.target" ];
+        timerConfig = {
+          OnActiveSec = cfg.luksPoweroff.timeout;
+          Unit = "luks-idle-poweroff.service";
+        };
+      };
+      boot.initrd.systemd.services."luks-idle-poweroff" = {
+        unitConfig.ConditionPathExists = "!/dev/mapper/${cfg.luksPoweroff.device}";
+        serviceConfig = {
+          Type = "oneshot";
+          ExecStart = "${pkgs.systemd}/bin/systemctl poweroff --no-block";
+        };
+      };
+    })
+  ]);
+}
