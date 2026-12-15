@@ -1654,11 +1654,11 @@
         "nixpkgs": "nixpkgs_8"
       },
       "locked": {
-        "lastModified": 1797305412,
-        "narHash": "sha256-0zNkZBLbf5ZnJI0TjqIOu2yA88XbcrvfSng1FyXQ118=",
+        "lastModified": 1797314788,
+        "narHash": "sha256-UJ6QT2K5DM3TGDP01Dvcl2kfc7bqkujNDVYNiTJ8VzI=",
         "owner": "ProjectInitiative",
         "repo": "nixos-on-arm",
-        "rev": "682849183df5f6f664c38f5fe2ec9fbffffc4ceb",
+        "rev": "83fccfd8f152d4e233048bbc926d4370dfbce7d9",
         "type": "github"
       },
       "original": {

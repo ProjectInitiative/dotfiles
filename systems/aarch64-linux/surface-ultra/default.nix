@@ -488,6 +488,50 @@ PY
   # tuning SLU's RT1320 speakers without affecting other hosts.
   home-manager.users.kylepzak.services.easyeffects.enable = true;
 
+  # Clean top-level bcachefs snapshots into /snapshots/{home,void} (avoids
+  # putting .bcachefs_automated_snapshots inside /home/kylepzak or /void).
+  systemd.services.slu-bcachefs-snapshot = {
+    description = "Create and prune read-only bcachefs snapshots in /snapshots";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = pkgs.writeShellScript "slu-bcachefs-snapshot" ''
+        set -euo pipefail
+        BCH="${pkgs.bcachefs-tools}/bin/bcachefs"
+        STAMP="$(date +%Y-%m-%d_%H-%M-%S)"
+
+        snapshot_and_prune() {
+          local src="$1"
+          local dst_dir="$2"
+          local keep=24
+          [ -d "$src" ] || return 0
+          mkdir -p "$dst_dir"
+          if [ ! -e "$dst_dir/$STAMP" ]; then
+            "$BCH" subvolume snapshot -r "$src" "$dst_dir/$STAMP"
+          fi
+          # Keep the newest $keep snapshots; delete older ones
+          mapfile -t snaps < <(ls -1 "$dst_dir" | sort -r)
+          if [ "''${#snaps[@]}" -gt "$keep" ]; then
+            for old in "''${snaps[@]:$keep}"; do
+              "$BCH" subvolume delete "$dst_dir/$old" || true
+            done
+          fi
+        }
+
+        snapshot_and_prune /home/kylepzak /snapshots/home
+        snapshot_and_prune /void /snapshots/void
+      '';
+    };
+  };
+
+  systemd.timers.slu-bcachefs-snapshot = {
+    description = "Hourly bcachefs snapshots for /home/kylepzak and /void";
+    wantedBy = [ "timers.target" ];
+    timerConfig = {
+      OnCalendar = "hourly";
+      Persistent = true;
+    };
+  };
+
   # MT7925 Wi-Fi/BT firmware (in linux-firmware; make sure it's included)
   hardware.firmware = [ pkgs.linux-firmware ];
 
