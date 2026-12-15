@@ -79,9 +79,9 @@ Track observed first-boot issues and validate fixes on the actual laptop before 
 
 ## Quality of life
 
-- [ ] **Pretty, readable high-DPI boot menu (replace `systemd-boot`).** Cycling all 6 GOP console modes confirmed Surface UEFI GOP renders every `systemd-boot` text mode at native `3270x2180`, so `systemd-boot` itself cannot scale the menu text (it only uses UEFI `SIMPLE_TEXT_OUTPUT`). Switch to **GRUB (`boot.loader.grub` with `efiSupport = true`, `font` / `fontSize`, and a clean theme)** or **rEFInd** to render custom pixel-scaled fonts and graphics at high DPI.
-- [ ] **Hide Stage 2 `fbcon` handover (`boot.plymouth.enable = true`).** Dropping `nvidia_drm.fbdev=0` fixed GNOME Shell cursor/dialogs (avoiding `simpledrm` staying attached) but brought back the Stage 2 rolling-shutter console transition. Enabling Plymouth masks Stage 2 / LUKS / `fbcon` handovers behind a clean graphical splash.
-- [ ] **Dynamic sourced wallpapers (Windows Spotlight / macOS-style dynamic wallpapers).** Add a systemd user timer / script or GNOME dynamic wallpaper setup to fetch/rotate daily or time-of-day wallpapers for desktop polish.
+- [~] **Pretty, readable high-DPI boot menu (`rEFInd` + `rEFInd-minimal`, staged).** Cycling all 6 GOP console modes confirmed Surface UEFI GOP renders every `systemd-boot` text mode at native `3270x2180`. Added `rEFInd` + `evanpurkhiser/rEFInd-minimal` + `dejavu-28.png` high-DPI font (`installRefind` + `sync-refind`) while keeping `systemd-boot` as both the entry generator and `#2` UEFI NVRAM fallback (plus an in-menu `systemd-boot (Fallback)` entry).
+- [~] **Hide Stage 2 `fbcon` handover (`boot.plymouth.enable = true`, staged).** Dropping `nvidia_drm.fbdev=0` fixed GNOME Shell cursor/dialogs (avoiding `simpledrm` staying attached) but brought back the Stage 2 rolling-shutter console transition. Enabling Plymouth masks Stage 2 / LUKS / `fbcon` handovers behind a clean graphical splash.
+- [~] **Dynamic sourced wallpapers (`gnomeExtensions.bing-wallpaper-changer`, staged).** Added `bing-wallpaper-changer` to `modules/home/users/kylepzak/default.nix` for daily HD Bing photography + photo info/story in the top bar.
 - [x] **Removed Windows Boot Manager chainloading from `systemd-boot` (`sync-windows-bootmgfw`).** Removed `systemd.services.sync-windows-bootmgfw` and `/boot/EFI/Microsoft` on `p5`; Windows boots directly from `p1` via Surface UEFI (**Volume Down** on power-on).
 
 ## Secure Boot (post-stability goal)

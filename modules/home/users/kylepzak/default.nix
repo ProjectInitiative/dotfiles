@@ -147,6 +147,7 @@ in
       enable = true;
       extensions = with pkgs.gnomeExtensions; [
         { package = appindicator; }
+        { package = bing-wallpaper-changer; }
         { package = dash-to-dock; }
         { package = quake-terminal; }
         # Add { package = pop-shell; } if the tiling workflow is wanted.

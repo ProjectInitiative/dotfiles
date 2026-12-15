@@ -23,6 +23,23 @@
 }:
 with lib;
 with lib.${namespace};
+let
+  refindMinimalTheme = pkgs.fetchFromGitHub {
+    owner = "evanpurkhiser";
+    repo = "rEFInd-minimal";
+    rev = "a3f573b361a7e8f55be606d38bc011b08d02e5e0";
+    hash = "sha256-ALDa8bhgiHyIRmyGh8/1P56TvEG/gqC0qOqAWbtURyg=";
+  };
+  refindFont = pkgs.runCommand "refind-dejavu-font" {
+    nativeBuildInputs = [
+      pkgs.refind
+      pkgs.imagemagick
+    ];
+  } ''
+    mkdir -p "$out"
+    refind-mkfont ${pkgs.dejavu_fonts}/share/fonts/truetype/DejaVuSansMono.ttf 28 0 "$out/dejavu-28.png"
+  '';
+in
 {
   imports = [
     # Real p5/p6 UUIDs, LUKS2/FIDO2 unlock, Bcachefs root, and Linux ESP.
@@ -32,16 +49,167 @@ with lib.${namespace};
     inputs.nixos-on-arm.nixosModules.surface-laptop-ultra
   ];
 
-  # systemd-boot lives on Linux p5. Keep Windows on its own p1 ESP and use
-  # the firmware boot menu for Windows; Project Mu NVRAM is not modified here.
+  # Keep systemd-boot on Linux p5 as the underlying entry generator AND as the
+  # #2 UEFI NVRAM fallback behind rEFInd. Keep Windows on its own p1 ESP and
+  # use the firmware boot menu (Volume Down) for Windows.
   boot.loader.systemd-boot = {
     enable = true;
     configurationLimit = 10;
-    # "0", "max", and "keep" all render at native 3270x2180 on this panel;
-    # try "auto" (and you can press 'r' in systemd-boot to cycle GOP modes live).
     consoleMode = "auto";
   };
   boot.loader.grub.enable = false;
+
+  # Hide Stage 2 / fbcon rolling-shutter transition without breaking GNOME Shell
+  # cursor/dialogs (unlike nvidia_drm.fbdev=0 which left simpledrm attached).
+  boot.plymouth.enable = true;
+
+  # Install rEFInd + rEFInd-minimal theme onto /boot/EFI/refind and sync
+  # menuentries from systemd-boot's /boot/loader/entries/*.conf so NixOS
+  # generations and 00-known-good stay automatic and systemd-boot stays as a
+  # working fallback both inside rEFInd and in UEFI BootOrder.
+  system.activationScripts.installRefind = {
+    deps = [ "specialfs" ];
+    text = ''
+      ${config.systemd.services.sync-refind.serviceConfig.ExecStart} || echo "warning: installRefind failed; systemd-boot remains intact" >&2
+    '';
+  };
+
+  systemd.paths.sync-refind = {
+    description = "Watch /boot/loader/entries for NixOS generation updates";
+    wantedBy = [ "multi-user.target" ];
+    pathConfig.PathChanged = "/boot/loader/entries";
+  };
+
+  systemd.services.sync-refind = {
+    description = "Sync rEFInd menuentries from systemd-boot entries";
+    wantedBy = [ "multi-user.target" ];
+    unitConfig.ConditionPathExists = "/boot/loader/entries";
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = pkgs.writeShellScript "sync-refind-conf" ''
+      set -euo pipefail
+      if ! ${pkgs.util-linux}/bin/mountpoint -q /boot; then
+        exit 0
+      fi
+
+      REFIND_DIR="/boot/EFI/refind"
+      mkdir -p "$REFIND_DIR/themes/rEFInd-minimal" "$REFIND_DIR/fonts" "$REFIND_DIR/icons"
+
+      cp -f ${pkgs.refind}/share/refind/refind_aa64.efi "$REFIND_DIR/refind_aa64.efi"
+      cp -rf ${pkgs.refind}/share/refind/icons/. "$REFIND_DIR/icons/"
+      cp -rf ${refindMinimalTheme}/. "$REFIND_DIR/themes/rEFInd-minimal/"
+      cp -f ${refindFont}/dejavu-28.png "$REFIND_DIR/fonts/dejavu-28.png"
+
+      ${pkgs.python3}/bin/python3 - <<'PY'
+import glob
+import os
+import re
+
+entries_dir = "/boot/loader/entries"
+out_path = "/boot/EFI/refind/refind.conf"
+
+def parse_entry(path):
+    data = {}
+    with open(path, "r", encoding="utf-8", errors="replace") as f:
+        for line in f:
+            line = line.strip()
+            if not line or line.startswith("#"):
+                continue
+            parts = line.split(None, 1)
+            if len(parts) == 2:
+                data[parts[0]] = parts[1]
+    return data
+
+def sort_key(path):
+    base = os.path.basename(path)
+    if base == "00-known-good.conf":
+        return (1, 0, base)
+    m = re.search(r"nixos-generation-(\d+)", base)
+    if m:
+        return (0, -int(m.group(1)), base)
+    return (2, 0, base)
+
+entry_files = sorted(glob.glob(os.path.join(entries_dir, "*.conf")), key=sort_key)
+
+lines = [
+    "# Managed by NixOS (surface-ultra installRefind activation script)",
+    "timeout 5",
+    "use_graphics_for linux",
+    "scanfor manual",
+    "default_selection 1",
+    "",
+    "include themes/rEFInd-minimal/theme.conf",
+    "# Keep generation labels visible and scale UI for 3270x2180",
+    "hideui singleuser,arrows,badges",
+    "big_icon_size 256",
+    "small_icon_size 96",
+    "font fonts/dejavu-28.png",
+    "",
+]
+
+for path in entry_files[:12]:
+    e = parse_entry(path)
+    if "linux" not in e:
+        continue
+    title = e.get("title", os.path.basename(path))
+    version = e.get("version")
+    if version and version not in title:
+        title = f"{title} ({version})"
+    title = title.replace('"', "'")
+    lines.append(f'menuentry "{title}" {{')
+    lines.append("    icon /EFI/refind/themes/rEFInd-minimal/icons/os_nixos.png")
+    lines.append(f'    loader {e["linux"]}')
+    if "initrd" in e:
+        lines.append(f'    initrd {e["initrd"]}')
+    if "options" in e:
+        lines.append(f'    options "{e["options"]}"')
+    lines.append("}")
+    lines.append("")
+
+if os.path.exists("/boot/EFI/systemd/systemd-bootaa64.efi"):
+    lines.extend([
+        'menuentry "systemd-boot (Fallback)" {',
+        "    icon /EFI/refind/themes/rEFInd-minimal/icons/os_linux.png",
+        "    loader /EFI/systemd/systemd-bootaa64.efi",
+        "}",
+        "",
+    ])
+
+with open(out_path, "w", encoding="utf-8") as f:
+    f.write("\n".join(lines))
+PY
+
+      # Ensure rEFInd Boot Manager is first in UEFI BootOrder while keeping
+      # Linux Boot Manager (systemd-boot) right behind it as #2 fallback.
+      BOOT_SRC="$(${pkgs.util-linux}/bin/findmnt -n -o SOURCE /boot || true)"
+      if [ -n "$BOOT_SRC" ] && [ -e "$BOOT_SRC" ]; then
+        PART_NUM="$(${pkgs.util-linux}/bin/lsblk -no PARTN "$BOOT_SRC" 2>/dev/null | head -n1 || true)"
+        PKNAME="$(${pkgs.util-linux}/bin/lsblk -no PKNAME "$BOOT_SRC" 2>/dev/null | head -n1 || true)"
+        if [ -n "$PART_NUM" ] && [ -n "$PKNAME" ] && [ -e "/dev/$PKNAME" ]; then
+          EFIVAR_OUT="$(${pkgs.efibootmgr}/bin/efibootmgr 2>/dev/null || true)"
+          REFIND_NUM="$(echo "$EFIVAR_OUT" | ${pkgs.gnugrep}/bin/grep -i "rEFInd Boot Manager" | ${pkgs.gnused}/bin/sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\).*/\1/p' | head -n1 || true)"
+          if [ -z "$REFIND_NUM" ]; then
+            ${pkgs.efibootmgr}/bin/efibootmgr -c -d "/dev/$PKNAME" -p "$PART_NUM" -L "rEFInd Boot Manager" -l '\EFI\refind\refind_aa64.efi' >/dev/null 2>&1 || true
+            EFIVAR_OUT="$(${pkgs.efibootmgr}/bin/efibootmgr 2>/dev/null || true)"
+            REFIND_NUM="$(echo "$EFIVAR_OUT" | ${pkgs.gnugrep}/bin/grep -i "rEFInd Boot Manager" | ${pkgs.gnused}/bin/sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\).*/\1/p' | head -n1 || true)"
+          fi
+          CUR_ORDER="$(echo "$EFIVAR_OUT" | ${pkgs.gnused}/bin/sed -n 's/^BootOrder: //p' | head -n1 || true)"
+          if [ -n "$REFIND_NUM" ] && [ -n "$CUR_ORDER" ]; then
+            NEW_ORDER="$REFIND_NUM"
+            for id in $(echo "$CUR_ORDER" | tr ',' ' '); do
+              if [ "$id" != "$REFIND_NUM" ]; then
+                NEW_ORDER="$NEW_ORDER,$id"
+              fi
+            done
+            if [ "$NEW_ORDER" != "$CUR_ORDER" ]; then
+              ${pkgs.efibootmgr}/bin/efibootmgr -o "$NEW_ORDER" >/dev/null 2>&1 || true
+            fi
+          fi
+        fi
+      fi
+    '';
+    };
+  };
 
   # ------------------------------------------------------------------
   # TPM: the SLU firmware exposes a TPM2 table for EFI (bootctl: "firmware
