@@ -164,12 +164,29 @@ PY
               NEW_ORDER="$NEW_ORDER,$id"
             fi
           done
-          if [ "$NEW_ORDER" != "$CUR_ORDER" ]; then
-            ${pkgs.efibootmgr}/bin/efibootmgr -o "$NEW_ORDER" >/dev/null 2>&1 || true
-          fi
-        fi
+      if [ "$NEW_ORDER" != "$CUR_ORDER" ]; then
+        ${pkgs.efibootmgr}/bin/efibootmgr -o "$NEW_ORDER" >/dev/null 2>&1 || true
       fi
     fi
+  fi
+fi
+
+${optionalString cfg.secureBoot.enable ''
+  # Sign rEFInd, systemd-boot fallback, known-good kernel, and NixOS kernels
+  # when sbctl keys exist in /var/lib/sbctl.
+  if [ -d /var/lib/sbctl/keys ]; then
+    for efi in \
+      "$REFIND_DIR/${refindEfi}" \
+      /boot/EFI/systemd/${systemdBootEfi} \
+      /boot/EFI/known-good/kernel.efi \
+      /boot/EFI/nixos/*-Image.efi; do
+      [ -f "$efi" ] || continue
+      if ! ${pkgs.sbctl}/bin/sbctl verify "$efi" >/dev/null 2>&1; then
+        ${pkgs.sbctl}/bin/sbctl sign -s "$efi" || true
+      fi
+    done
+  fi
+''}
   '';
 in
 {
@@ -177,6 +194,7 @@ in
     enable = mkBoolOpt false "Whether to enable polished boot (rEFInd + quiet Plymouth bgrt + LUKS idle poweroff)";
     refind.enable = mkBoolOpt true "Whether to install dark rEFInd boot menu with systemd-boot fallback";
     plymouth.enable = mkBoolOpt true "Whether to enable quiet Plymouth bgrt splash";
+    secureBoot.enable = mkBoolOpt false "Whether to install sbctl and auto-sign rEFInd/systemd-boot/kernel EFIs when keys exist";
     luksPoweroff = {
       enable = mkBoolOpt false "Whether to power off if LUKS prompt sits untouched";
       device = mkOpt str defaultLuksDevice "LUKS mapper device name under /dev/mapper/";
@@ -223,6 +241,10 @@ in
           ExecStart = "${syncRefindConf}";
         };
       };
+    })
+
+    (mkIf cfg.secureBoot.enable {
+      environment.systemPackages = [ pkgs.sbctl ];
     })
 
     (mkIf cfg.luksPoweroff.enable {

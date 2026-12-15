@@ -158,6 +158,7 @@ with lib.${namespace};
       boot-polish = {
         enable = true;
         luksPoweroff.enable = true;
+        secureBoot.enable = true;
       };
     };
 

@@ -366,10 +366,22 @@ in
           EOF
         '';
       });
+      gnomeExtensionQuakeTerminal = pkgs.gnomeExtensions.quake-terminal.overrideAttrs (old: {
+        postInstall = (old.postInstall or "") + ''
+          substituteInPlace "$out/share/gnome-shell/extensions/quake-terminal@diegodario88.github.io/quake-mode.js" \
+            --replace-fail "if (source.focus_window === this.terminalWindow) {" \
+              'const focusedId = source.focus_window?.get_gtk_application_id?.() || source.focus_window?.get_wm_class?.() || "";
+    if (focusedId === "io.github.bugaevc.wl-clipboard") {
+      return;
+    }
+
+    if (source.focus_window === this.terminalWindow) {'
+        '';
+      });
       # GNOME/Mutter lacks wlr-data-control / ext-data-control, so wl-clipboard
       # spawns a tiny 1x1 window (io.github.bugaevc.wl-clipboard) to grab focus.
-      # Activate ONLY that window on window-demands-attention so wl-copy/wl-paste
-      # complete immediately without disabling focus-stealing protection globally.
+      # Activate ONLY that window on window-demands-attention and restore the
+      # previously focused window as soon as wl-clipboard exits.
       gnomeExtensionWlClipboardFocus = pkgs.stdenvNoCC.mkDerivation {
         pname = "gnome-shell-extension-wl-clipboard-focus";
         version = "1.0.0";
@@ -395,8 +407,17 @@ in
                       if (!win)
                           return;
                       const id = win.get_gtk_application_id?.() || win.get_wm_class?.() || "";
-                      if (id === 'io.github.bugaevc.wl-clipboard')
+                      if (id === 'io.github.bugaevc.wl-clipboard') {
+                          const prev = global.display.focus_window;
+                          if (prev && prev !== win) {
+                              const uId = win.connect('unmanaged', () => {
+                                  win.disconnect(uId);
+                                  if (prev.get_display?.() && !prev.is_hidden?.())
+                                      Main.activateWindow(prev);
+                              });
+                          }
                           Main.activateWindow(win);
+                      }
                   });
               }
 
@@ -418,8 +439,8 @@ in
         { package = dash-to-dock; }
         { package = gnomeExtensionPotd; }
         { package = gnomeExtensionLockscreen; }
+        { package = gnomeExtensionQuakeTerminal; }
         { package = gnomeExtensionWlClipboardFocus; }
-        { package = quake-terminal; }
         # Add { package = pop-shell; } if the tiling workflow is wanted.
       ];
     };
