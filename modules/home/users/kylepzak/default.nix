@@ -154,6 +154,139 @@ in
           hash = "sha256-I00zXSwuPYbYnFxrc1Dts+jT7qKyLEAw9sq7v1kIDJA=";
         };
         nativeBuildInputs = [ pkgs.glib ];
+        postPatch = ''
+          cat <<'EOF' > overlay.js
+          import St from 'gi://St';
+          import GLib from 'gi://GLib';
+          import Clutter from 'gi://Clutter';
+          import Pango from 'gi://Pango';
+          import * as Main from 'resource:///org/gnome/shell/ui/main.js';
+
+          const BOX_WIDTH = 450;
+          const BOX_MARGIN = 20;
+          const LABEL_WIDTH = BOX_WIDTH - 48;
+
+          export class Overlay {
+              constructor() {
+                  this._container = null;
+                  this._badge = null;
+                  this._card = null;
+                  this._idleId = 0;
+              }
+
+              show(metadata) {
+                  this.hide();
+
+                  const bgGroup = Main.layoutManager.backgroundGroup ?? Main.layoutManager._backgroundGroup;
+                  if (!bgGroup)
+                      return;
+
+                  this._container = new St.BoxLayout({
+                      vertical: true,
+                      reactive: true,
+                      track_hover: true,
+                      opacity: 0,
+                  });
+
+                  this._badge = new St.Label({
+                      text: 'i',
+                      style_class: 'potd-info-badge',
+                      x_align: Clutter.ActorAlign.START,
+                  });
+                  this._container.add_child(this._badge);
+
+                  this._card = new St.BoxLayout({
+                      vertical: true,
+                      style_class: 'potd-overlay',
+                      width: BOX_WIDTH,
+                      visible: false,
+                  });
+
+                  if (metadata.title)
+                      this._addLabel(metadata.title, 'potd-overlay-title');
+
+                  const parts = [];
+                  if (metadata.description)
+                      parts.push(metadata.description.trim());
+                  if (metadata.author)
+                      parts.push("© " + metadata.author.replace(/[©()]/g, "").trim());
+                  if (parts.length)
+                      this._addLabel(parts.join('\n'), 'potd-overlay-subtitle');
+
+                  this._container.add_child(this._card);
+
+                  this._container.connect('notify::hover', () => {
+                      if (!this._card || !this._badge)
+                          return;
+                      const hovered = this._container.hover;
+                      this._card.visible = hovered;
+                      this._badge.visible = !hovered;
+                      this._syncSize();
+                  });
+
+                  bgGroup.add_child(this._container);
+
+                  const monitor = Main.layoutManager.primaryMonitor ?? Main.layoutManager.monitors?.[0];
+                  this._container.set_position(
+                      (monitor?.x ?? 0) + BOX_MARGIN,
+                      (Main.panel ? Main.panel.y + Main.panel.height : 0) + BOX_MARGIN
+                  );
+
+                  this._idleId = GLib.idle_add(GLib.PRIORITY_DEFAULT_IDLE, () => {
+                      this._idleId = 0;
+                      this._syncSize();
+                      return GLib.SOURCE_REMOVE;
+                  });
+
+                  this._container.ease({
+                      opacity: 255,
+                      duration: 400,
+                      mode: Clutter.AnimationMode.EASE_OUT_QUAD,
+                  });
+              }
+
+              _syncSize() {
+                  if (!this._container)
+                      return;
+                  const targetW = this._card?.visible ? BOX_WIDTH : -1;
+                  const [, natWidth] = this._container.get_preferred_width(-1);
+                  const [, natHeight] = this._container.get_preferred_height(targetW);
+                  this._container.set_size(this._card?.visible ? BOX_WIDTH : natWidth, natHeight);
+              }
+
+              _addLabel(text, styleClass) {
+                  const label = new St.Label({ text, style_class: styleClass, width: LABEL_WIDTH });
+                  label.clutter_text.line_wrap = true;
+                  label.clutter_text.ellipsize = Pango.EllipsizeMode.NONE;
+                  this._card.add_child(label);
+              }
+
+              hide() {
+                  if (this._idleId) {
+                      GLib.source_remove(this._idleId);
+                      this._idleId = 0;
+                  }
+                  this._container?.destroy();
+                  this._container = null;
+                  this._badge = null;
+                  this._card = null;
+              }
+          }
+          EOF
+          cat <<'EOF' >> stylesheet.css
+
+          .potd-info-badge {
+              background-color: rgba(25, 25, 25, 0.55);
+              border: 1px solid rgba(255, 255, 255, 0.25);
+              border-radius: 999px;
+              color: rgba(255, 255, 255, 0.9);
+              font-size: 14px;
+              font-weight: bold;
+              padding: 4px 11px;
+              text-align: center;
+          }
+          EOF
+        '';
         installPhase = ''
           mkdir -p "$out/share/gnome-shell/extensions/potd@dmachard.dev"
           cp -r . "$out/share/gnome-shell/extensions/potd@dmachard.dev/"
