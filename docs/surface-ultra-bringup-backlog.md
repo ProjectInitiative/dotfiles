@@ -72,7 +72,7 @@ Track observed first-boot issues and validate fixes on the actual laptop before 
 - [ ] **~8 GiB RAM "missing"** — by design: the N1X firmware hides the GPU carveout from the EFI memory map (teo-casares ch.3: ranges 0x200000000-0x2ffffffff for EXPOSED_DISP_FRM=4 GiB + 0xa1600000-0xb7ffffff); `n1x_carveout_memmap` gives the GPU driver struct pages over them (MEMORY_DEVICE_PRIVATE) but they never become general system RAM. Windows shows the same reduced RAM. Verify on laptop: `free -h`, `nvidia-smi --query-gpu=memory.total --format=csv`, `sudo dmesg | grep -i -E "carveout|memmap"`.
 
 
-- [x] Audio output works (`mt8901soundwire` + `ALSA_CONFIG_UCM2`; pending Windows `rt1320_*.dat` extraction for full loudness/voicing).
+- [x] Audio output works (`mt8901soundwire` + `ALSA_CONFIG_UCM2`; `rt1320_*.dat` extracted into `sensitive/slu-rt1320.enc.yaml`, ready to wire on Linux).
 - [x] Built-in microphone works (`mt8901soundwire` DMIC via `rt1320-1` DP8).
 - [x] Camera works (`nvCCU.img` + `surface_ccu_boot go=1` + `surface_ultra_cam`; `0001`–`0005` patches staged).
 - [x] Terminal text overlap fixed (`alacritty.toml` updated to `"FiraCode Nerd Font Mono"`).
@@ -80,8 +80,8 @@ Track observed first-boot issues and validate fixes on the actual laptop before 
 ## Quality of life
 
 - [x] systemd-boot menu is tiny on the high-DPI display. Set `boot.loader.systemd-boot.consoleMode = "keep"` in `systems/aarch64-linux/surface-ultra/default.nix`.
-- [x] Windows Boot Manager entry codified (`sync-windows-bootmgfw` syncs `/boot/EFI/Microsoft` from `/dev/disk/by-label/SYSTEM` on hash mismatch).
+- [ ] **Remove Windows Boot Manager chainloading from `systemd-boot` (`sync-windows-bootmgfw`).** Tested on bare metal: syncing `/boot/EFI/Microsoft` onto `p5` (`system-boot`) and chainloading from `systemd-boot` triggers BitLocker recovery (repair/boot prompt, and selecting "Boot Windows 11" drops back to `systemd-boot`). Booting Windows directly from `p1` via Surface UEFI (**Volume Down** on power-on or UEFI Boot Configuration) boots cleanly with BitLocker/TPM intact. Remove `systemd.services.sync-windows-bootmgfw` from `systems/aarch64-linux/surface-ultra/default.nix` and clean up `/boot/EFI/Microsoft` on `p5`.
 
 ## Secure Boot (post-stability goal)
 
-- [ ] **Re-enable Secure Boot with owner-managed signing certificates (e.g. Lanzaboote / `sbctl`).** Once system stability and kernel/driver bring-up settle: confirm current firmware Secure Boot state and Setup/User enrollment mode, enroll custom PK/KEK/db keys while **retaining Microsoft's UEFI CA / Windows keys in `db`** so `Windows Boot Manager` (`sync-windows-bootmgfw`) and BitLocker continue to boot cleanly, and sign `systemd-boot` + NixOS UKIs/kernels (keeping recovery media and fallback plan ready before enrolling keys).
+- [ ] **Re-enable Secure Boot with owner-managed signing certificates (e.g. Lanzaboote / `sbctl`).** Once system stability and kernel/driver bring-up settle: confirm current firmware Secure Boot state and Setup/User enrollment mode, enroll custom PK/KEK/db keys while **retaining Microsoft's UEFI CA / Windows keys in `db`** so `Windows Boot Manager` on `p1` (via UEFI / Volume Down) and BitLocker continue to boot cleanly, and sign `systemd-boot` + NixOS UKIs/kernels (keeping recovery media and fallback plan ready before enrolling keys).
