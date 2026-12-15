@@ -36,9 +36,18 @@ python3 -c 'import glob, base64, yaml, os; d={os.path.basename(p): base64.b64enc
 
 ## Optional: Capture Touchpad (`MSHW0734` / `04F3:3358`) Init / Palm-Rejection Info from WSL
 
-While in WSL on Windows, you can also dump the `MSHW0734` driver INF / registry settings (and/or run an ETW HID trace) to see what `SetFeature` command Windows sends at boot:
+While in WSL on Windows, dump the `MSHW0734` driver INF / registry settings (and check `DriverStore` for the ELAN/PTP `.inf`) to see what `SetFeature` command Windows sends at boot:
 
 ```bash
 powershell.exe -Command 'Get-PnpDevice -InstanceId "*MSHW0734*" | Get-PnpDeviceProperty | Format-Table KeyName, Data -AutoSize' && reg.exe query "HKLM\SYSTEM\CurrentControlSet\Enum\ACPI\MSHW0734" /s
 ```
+
+## Optional: Idle Power & Modern Standby Reference (`sleepstudy`)
+
+In an elevated PowerShell/CMD (or via `powershell.exe`), generate a Windows Sleep Study report to see Windows' exact idle/Modern Standby watt draw and gated subsystems for comparison with Linux's ~20 W idle floor:
+
+```bash
+powershell.exe -Command 'powercfg /sleepstudy /output C:\sleepstudy-report.html' && cp /mnt/c/sleepstudy-report.html ~/dotfiles/docs/
+```
+
 
