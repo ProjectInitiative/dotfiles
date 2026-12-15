@@ -13,8 +13,32 @@ let
   isAarch64 = pkgs.stdenv.hostPlatform.isAarch64;
   refindEfi = if isAarch64 then "refind_aa64.efi" else "refind_x64.efi";
   systemdBootEfi = if isAarch64 then "systemd-bootaa64.efi" else "systemd-bootx64.efi";
+  bootLoaderEfi = if (cfg.secureBoot.enable && isAarch64) then "shimaa64.efi" else refindEfi;
   luksNames = builtins.attrNames config.boot.initrd.luks.devices;
   defaultLuksDevice = if luksNames != [ ] then builtins.head luksNames else "root";
+
+  # Microsoft-signed Debian arm64 shim + MokManager for UEFI presets that only
+  # trust Microsoft & 3rd Party CA (e.g. Surface Project Mu without Custom keys).
+  shimSignedDeb = pkgs.fetchurl {
+    url = "https://deb.debian.org/debian/pool/main/s/shim-signed/shim-signed_1.51+16.1-2_arm64.deb";
+    hash = "sha256-rYPatfAfVQNE5x3OKO+dUNAiUclmmYKMGJnG0oT1z1Q=";
+  };
+
+  shimHelpersDeb = pkgs.fetchurl {
+    url = "https://deb.debian.org/debian/pool/main/s/shim-helpers-arm64-signed/shim-helpers-arm64-signed_1+16.1+2_arm64.deb";
+    hash = "sha256-0eq0IIcf89X3zJODYnT2hz/Rlg2xcfbWIxsnb2jBzRo=";
+  };
+
+  shimAa64Pkg = pkgs.runCommand "shim-signed-aa64" {
+    nativeBuildInputs = [ pkgs.dpkg ];
+  } ''
+    mkdir -p work "$out"
+    dpkg-deb -x ${shimSignedDeb} work
+    dpkg-deb -x ${shimHelpersDeb} work
+    cp work/usr/lib/shim/shimaa64.efi.signed "$out/shimaa64.efi"
+    cp work/usr/lib/shim/mmaa64.efi.signed "$out/mmaa64.efi"
+    cp work/usr/lib/shim/fbaa64.efi.signed "$out/fbaa64.efi"
+  '';
 
   refindMinimalTheme = pkgs.fetchFromGitHub {
     owner = "evanpurkhiser";
@@ -149,11 +173,16 @@ PY
       PART_NUM="$(${pkgs.util-linux}/bin/lsblk -no PARTN "$BOOT_SRC" 2>/dev/null | head -n1 || true)"
       PKNAME="$(${pkgs.util-linux}/bin/lsblk -no PKNAME "$BOOT_SRC" 2>/dev/null | head -n1 || true)"
       if [ -n "$PART_NUM" ] && [ -n "$PKNAME" ] && [ -e "/dev/$PKNAME" ]; then
-        EFIVAR_OUT="$(${pkgs.efibootmgr}/bin/efibootmgr 2>/dev/null || true)"
-        REFIND_NUM="$(echo "$EFIVAR_OUT" | ${pkgs.gnugrep}/bin/grep -i "rEFInd Boot Manager" | ${pkgs.gnused}/bin/sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\).*/\1/p' | head -n1 || true)"
+        EFIVAR_OUT="$(${pkgs.efibootmgr}/bin/efibootmgr -v 2>/dev/null || true)"
+        REFIND_LINE="$(echo "$EFIVAR_OUT" | ${pkgs.gnugrep}/bin/grep -i "rEFInd Boot Manager" | head -n1 || true)"
+        REFIND_NUM="$(echo "$REFIND_LINE" | ${pkgs.gnused}/bin/sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\).*/\1/p' || true)"
+        if [ -n "$REFIND_NUM" ] && ! echo "$REFIND_LINE" | ${pkgs.gnugrep}/bin/grep -qi "${bootLoaderEfi}"; then
+          ${pkgs.efibootmgr}/bin/efibootmgr -b "$REFIND_NUM" -B >/dev/null 2>&1 || true
+          REFIND_NUM=""
+        fi
         if [ -z "$REFIND_NUM" ]; then
-          ${pkgs.efibootmgr}/bin/efibootmgr -c -d "/dev/$PKNAME" -p "$PART_NUM" -L "rEFInd Boot Manager" -l '\EFI\refind\${refindEfi}' >/dev/null 2>&1 || true
-          EFIVAR_OUT="$(${pkgs.efibootmgr}/bin/efibootmgr 2>/dev/null || true)"
+          ${pkgs.efibootmgr}/bin/efibootmgr -c -d "/dev/$PKNAME" -p "$PART_NUM" -L "rEFInd Boot Manager" -l '\EFI\refind\${bootLoaderEfi}' >/dev/null 2>&1 || true
+          EFIVAR_OUT="$(${pkgs.efibootmgr}/bin/efibootmgr -v 2>/dev/null || true)"
           REFIND_NUM="$(echo "$EFIVAR_OUT" | ${pkgs.gnugrep}/bin/grep -i "rEFInd Boot Manager" | ${pkgs.gnused}/bin/sed -n 's/^Boot\([0-9A-Fa-f]\{4\}\).*/\1/p' | head -n1 || true)"
         fi
         CUR_ORDER="$(echo "$EFIVAR_OUT" | ${pkgs.gnused}/bin/sed -n 's/^BootOrder: //p' | head -n1 || true)"
@@ -188,6 +217,19 @@ ${optionalString cfg.secureBoot.enable ''
       fi
     done
   fi
+  ${optionalString isAarch64 ''
+    # Install Microsoft-signed shim + MokManager (never sbctl-sign these) and
+    # stage signed rEFInd as grubaa64.efi plus MOK.cer for easy enrollment.
+    install -m 0644 ${shimAa64Pkg}/shimaa64.efi "$REFIND_DIR/shimaa64.efi"
+    install -m 0644 ${shimAa64Pkg}/mmaa64.efi "$REFIND_DIR/mmaa64.efi"
+    install -m 0644 ${shimAa64Pkg}/fbaa64.efi "$REFIND_DIR/fbaa64.efi"
+    if [ -f "$REFIND_DIR/${refindEfi}" ]; then
+      cp -f "$REFIND_DIR/${refindEfi}" "$REFIND_DIR/grubaa64.efi"
+    fi
+    if [ -f /var/lib/sbctl/keys/db/db.der ]; then
+      install -m 0644 /var/lib/sbctl/keys/db/db.der "$REFIND_DIR/MOK.cer"
+    fi
+  ''}
 ''}
   '';
 in
