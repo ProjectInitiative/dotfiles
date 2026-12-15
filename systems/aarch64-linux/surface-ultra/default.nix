@@ -37,9 +37,9 @@ with lib.${namespace};
   boot.loader.systemd-boot = {
     enable = true;
     configurationLimit = 10;
-    # Mode 0 = classic 80x25 text mode (readable on the 3270x2180 panel;
-    # "max" and "keep" both render at native 3270x2180).
-    consoleMode = "0";
+    # "0", "max", and "keep" all render at native 3270x2180 on this panel;
+    # try "auto" (and you can press 'r' in systemd-boot to cycle GOP modes live).
+    consoleMode = "auto";
   };
   boot.loader.grub.enable = false;
 

@@ -79,7 +79,7 @@ Track observed first-boot issues and validate fixes on the actual laptop before 
 
 ## Quality of life
 
-- [x] systemd-boot menu is tiny on the high-DPI display. Set `boot.loader.systemd-boot.consoleMode = "0"` (80x25 text mode) in `systems/aarch64-linux/surface-ultra/default.nix`, and `nvidia_drm.fbdev=0` to keep `simpledrm` for `fbcon` after LUKS unlock.
+- [x] systemd-boot menu is tiny on the high-DPI display. Set `boot.loader.systemd-boot.consoleMode = "auto"` in `systems/aarch64-linux/surface-ultra/default.nix` (dropped `nvidia_drm.fbdev=0` — keeping `simpledrm` alive broke GNOME Shell cursor/dialogs).
 - [x] **Removed Windows Boot Manager chainloading from `systemd-boot` (`sync-windows-bootmgfw`).** Removed `systemd.services.sync-windows-bootmgfw` and `/boot/EFI/Microsoft` on `p5`; Windows boots directly from `p1` via Surface UEFI (**Volume Down** on power-on).
 
 ## Secure Boot (post-stability goal)
