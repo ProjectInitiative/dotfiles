@@ -261,7 +261,10 @@ ${optionalString cfg.secureBoot.enable ''
     if [ -f "$REFIND_DIR/${refindEfi}" ]; then
       cp -f "$REFIND_DIR/${refindEfi}" "$REFIND_DIR/grubaa64.efi"
     fi
-    if [ -f /var/lib/sbctl/keys/db/db.der ]; then
+    if [ -f /var/lib/sbctl/keys/db/db.pem ]; then
+      ${pkgs.openssl}/bin/openssl x509 -outform DER -in /var/lib/sbctl/keys/db/db.pem -out "$REFIND_DIR/MOK.cer"
+      chmod 0644 "$REFIND_DIR/MOK.cer"
+    elif [ -f /var/lib/sbctl/keys/db/db.der ]; then
       install -m 0644 /var/lib/sbctl/keys/db/db.der "$REFIND_DIR/MOK.cer"
     fi
   ''}
