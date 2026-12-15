@@ -309,10 +309,23 @@ in
               padding: 4px 11px;
               text-align: center;
           }
+          EOF
+        '';
+        installPhase = ''
+          mkdir -p "$out/share/gnome-shell/extensions/potd@dmachard.dev"
+          cp -r . "$out/share/gnome-shell/extensions/potd@dmachard.dev/"
+          glib-compile-schemas "$out/share/gnome-shell/extensions/potd@dmachard.dev/schemas"
+        '';
+        passthru.extensionUuid = "potd@dmachard.dev";
+      };
+      gnomeExtensionLockscreen = pkgs.gnomeExtensions.lockscreen-extension.overrideAttrs (old: {
+        postInstall = (old.postInstall or "") + ''
+          cat <<'EOF' >> "$out/share/gnome-shell/extensions/lockscreen-extension@pratap.fastmail.fm/stylesheet.css"
 
-          /* High-contrast lock screen clock, username, and password entry */
+          /* High-contrast lock screen clock, username, and password entry
+             (lives here because user-only extensions unload on lock) */
           .unlock-dialog .unlock-dialog-clock {
-              background-color: rgba(15, 18, 25, 0.60);
+              background-color: rgba(15, 18, 25, 0.65);
               border: 1px solid rgba(255, 255, 255, 0.25);
               border-radius: 20px;
               padding: 16px 32px;
@@ -328,8 +341,8 @@ in
 
           .unlock-dialog .user-widget-label,
           .unlock-dialog .login-dialog-username {
-              background-color: rgba(15, 18, 25, 0.65);
-              border: 1px solid rgba(255, 255, 255, 0.22);
+              background-color: rgba(15, 18, 25, 0.70);
+              border: 1px solid rgba(255, 255, 255, 0.25);
               border-radius: 999px;
               color: #ffffff;
               padding: 4px 18px;
@@ -338,8 +351,8 @@ in
 
           .unlock-dialog StEntry,
           .unlock-dialog .login-dialog-prompt-entry {
-              background-color: rgba(15, 18, 25, 0.82);
-              border: 1.5px solid rgba(255, 255, 255, 0.7);
+              background-color: rgba(15, 18, 25, 0.85);
+              border: 1.5px solid rgba(255, 255, 255, 0.75);
               border-radius: 10px;
               color: #ffffff;
               caret-color: #ffffff;
@@ -347,25 +360,19 @@ in
 
           .unlock-dialog StEntry:focus,
           .unlock-dialog .login-dialog-prompt-entry:focus {
-              background-color: rgba(15, 18, 25, 0.92);
+              background-color: rgba(15, 18, 25, 0.94);
               border: 2px solid #7aa2f7;
           }
           EOF
         '';
-        installPhase = ''
-          mkdir -p "$out/share/gnome-shell/extensions/potd@dmachard.dev"
-          cp -r . "$out/share/gnome-shell/extensions/potd@dmachard.dev/"
-          glib-compile-schemas "$out/share/gnome-shell/extensions/potd@dmachard.dev/schemas"
-        '';
-        passthru.extensionUuid = "potd@dmachard.dev";
-      };
+      });
     in mkIf gnomeEnabled {
       enable = true;
       extensions = with pkgs.gnomeExtensions; [
         { package = appindicator; }
         { package = dash-to-dock; }
         { package = gnomeExtensionPotd; }
-        { package = lockscreen-extension; }
+        { package = gnomeExtensionLockscreen; }
         { package = quake-terminal; }
         # Add { package = pop-shell; } if the tiling workflow is wanted.
       ];
