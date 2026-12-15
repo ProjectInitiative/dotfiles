@@ -181,6 +181,9 @@ in
       source = "/etc/libcamera/configuration.yaml";
     };
 
+    # PipeWire parametric EQ / Bass Enhancer / Multiband Compressor for speaker tuning
+    services.easyeffects.enable = mkIf gnomeEnabled true;
+
     dconf.settings = mkIf gnomeEnabled {
       "org/gnome/settings-daemon/plugins/power" = {
         # The in-mutter power plugin re-delivers the power-key event that
