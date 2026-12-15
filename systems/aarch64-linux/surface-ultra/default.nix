@@ -483,6 +483,10 @@ PY
   services.pulseaudio.enable = false;
   hardware.alsa.enable = true;
 
+  # Hardware-specific PipeWire EQ / Bass Enhancer / Multiband Compressor for
+  # tuning SLU's RT1320 speakers without affecting other hosts.
+  home-manager.users.kylepzak.services.easyeffects.enable = true;
+
   # MT7925 Wi-Fi/BT firmware (in linux-firmware; make sure it's included)
   hardware.firmware = [ pkgs.linux-firmware ];
 
