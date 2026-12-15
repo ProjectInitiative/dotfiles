@@ -40,6 +40,41 @@ let
     cp work/usr/lib/shim/fbaa64.efi.signed "$out/fbaa64.efi"
   '';
 
+  # Patch IMAGE_DLLCHARACTERISTICS_NX_COMPAT (0x0100) into refind_aa64.efi so
+  # Debian shim 16.1 accepts it under UEFI NX policy (refind sections are
+  # already 4K-aligned with no W+X sections).
+  refindEfiBin =
+    if (cfg.secureBoot.enable && isAarch64) then
+      pkgs.runCommand "refind-nxcompat" { nativeBuildInputs = [ pkgs.python3 ]; } ''
+        cp ${pkgs.refind}/share/refind/${refindEfi} "$out"
+        chmod +w "$out"
+        python3 - "$out" <<'PY'
+        import struct, sys
+        path = sys.argv[1]
+        with open(path, "r+b") as f:
+            data = bytearray(f.read())
+            pe = struct.unpack_from("<I", data, 0x3c)[0]
+            dll_off = pe + 24 + 70
+            dll_chars, = struct.unpack_from("<H", data, dll_off)
+            struct.pack_into("<H", data, dll_off, dll_chars | 0x0100)
+            csum_off = pe + 24 + 64
+            struct.pack_into("<I", data, csum_off, 0)
+            if len(data) % 2:
+                data.append(0)
+            csum = 0
+            for i in range(0, len(data), 2):
+                csum += data[i] | (data[i + 1] << 8)
+                csum = (csum & 0xffff) + (csum >> 16)
+            csum = (csum & 0xffff) + (csum >> 16)
+            csum += len(data)
+            struct.pack_into("<I", data, csum_off, csum & 0xffffffff)
+            f.seek(0)
+            f.write(data)
+        PY
+      ''
+    else
+      "${pkgs.refind}/share/refind/${refindEfi}";
+
   refindMinimalTheme = pkgs.fetchFromGitHub {
     owner = "evanpurkhiser";
     repo = "rEFInd-minimal";
@@ -67,7 +102,7 @@ let
     REFIND_DIR="/boot/EFI/refind"
     mkdir -p "$REFIND_DIR/themes/rEFInd-minimal/icons" "$REFIND_DIR/fonts" "$REFIND_DIR/icons"
 
-    cp -f ${pkgs.refind}/share/refind/${refindEfi} "$REFIND_DIR/${refindEfi}"
+    install -m 0644 ${refindEfiBin} "$REFIND_DIR/${refindEfi}"
     cp -rf ${pkgs.refind}/share/refind/icons/. "$REFIND_DIR/icons/"
     cp -rf ${refindMinimalTheme}/. "$REFIND_DIR/themes/rEFInd-minimal/"
     cp -f ${pkgs.refind}/share/refind/fonts/liberation-mono-regular-24.png "$REFIND_DIR/fonts/liberation-mono-regular-24.png"
