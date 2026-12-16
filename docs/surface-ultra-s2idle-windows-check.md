@@ -88,3 +88,31 @@
    - **SW DRIPS %** and **HW DRIPS %**, plus steady-state **mW / W** drain over the 12–15 minutes.
    - Under **`FX Devices` / `Top Offenders`**, what state `\_SB.PCI2.RP0.NVME` (`Sandisk 15b7:5050`) and `\_SB.PCI2.RP0` reached, whether `WD_BLACK SN8100` actually enters HW DRIPS or blocks it (~2 W), and what PEP/blocker entries appear.
 3. *(Optional, if available)* Check if `L1SubCtl1` (`PCI-PM L1.1/L1.2` vs `ASPM L1.1/L1.2`) can be read on `10de:22ce` / `15b7:5050` in Windows.
+
+---
+
+## Windows Follow-up Results (2026-12-16 Afternoon)
+
+### 1. 23.6-Minute Unplugged `sleepstudy` (`Session 32`, `docs/sleepstudy-report.html`)
+- **Window:** `2026-12-16 14:26:56` → `14:50:32` (**1,416.26 s / 23.6 min**, `EnterReason: Transition To Sleep`, `ExitReason: Lid`, `OnAc: False`, `HasTraceSessionData: True`).
+- **Battery Drain:** `97,170 mWh` → `97,030 mWh` (**140 mWh** drained ≈ **0.356 W / 356 mW**).
+- **DRIPS Residency:**
+  - **SW DRIPS (`SwLowPowerStateTime`):** `1,389.59 s` (**98.1%**)
+  - **HW DRIPS (`HwLowPowerStateTime`):** `1,376.67 s` (**97.2%**)
+  - **`Surface Subsystem` `EC`:** **98%** (`1,390.15 s`) in `L2`, **2%** (`2.88 s`) `Active`.
+- **`FX Devices` / `TopBlockers`:**
+  - `\_SB.PCI2.RP0.NVME` (`PCI\VEN_15B7&DEV_5050...`, `stornvme`) and `\_SB.PCI2.RP0` are registered (`RegisteredDevices.60` / `61`) and had **0 blockers / 0% active time** (confirmed the `WD_BLACK SN8100` does not block HW DRIPS on Windows, even with `StorageD3Enable = 0` in `SSDT3`).
+  - Only `FX Devices` with any active time were `\_SB.CNT0` (`1.31 s`), `\_SB.PCI9.RP0` / `WLAN` (`1.23 s`), `\_SB.PCI6.RP0` / `RLTK` (`0.39 s`), `\_SB.COM3` / `MSHW0084` (`0.30 s`), and `\_SB.PCIF.RP0` / `IGPU` (`0.11 s`) — all <1%.
+
+### 2. Live PCIe Config Space (`kdARM64.exe -kl` via `MCFG` ECAM)
+- **`MCFG` Segment 2 ECAM Base:** `0x000000f320000000` (Bus `0..15`).
+- **`0002:00:00.0` (`10de:22ce` Gen5 Root Port, `0xf320000000`):**
+  - `PMCSR = 0x0008` (`D0`, `PME_En=0`)
+  - `LnkCtl = 0x0042` (**`ASPM=L1`**, `ClkPM=0`), `LnkSta = 0xf045` (`Gen5 x4`)
+  - `DevCtl2 = 0x0426` (**`LTR_En=1`** — unlike Linux's `LTR-`)
+  - `L1SubCap = 0x00280a1f` (`PCIPM_L1.2+ PCIPM_L1.1+ ASPM_L1.2+ ASPM_L1.1+`, `PortT_CommonMode=10us`)
+  - `L1SubCtl1 = 0x0000500f` (**`PCIPM_L1.2=1, PCIPM_L1.1=1, ASPM_L1.2=1, ASPM_L1.1=1`**, **`T_CommonMode=80us`**, **`LTR_L1.2_Threshold=0ns`**)
+  - `L1SubCtl2 = 0x00000041` (**`T_PwrOn=80us`** `[val=8, scale=1]`)
+- **`0002:01:00.0` (`15b7:5050` NVMe SSD, `0xf320100000`):**
+  - Bus 1 ECAM (`0xf320100000`) was not directly readable via `kdARM64 -kl` (`dd /p` / `!kext.dd` returned `????????` / `Physical memory read failed`). `pci.sys` `PciCfg` (`0xffff8784fedfb3a0`) shows `PCIe` cap at `0x70` (`len 0x34`) and `L1SS` cap at `0x238` (`len 0x18`).
+- **Key Linux Takeaway:** Windows enables **`DevCtl2.LTR_En=1`**, **`ASPM=L1`**, all 4 L1SS bits (`0x0f`), **`T_CommonMode=80us`**, **`T_PwrOn=80us`**, and **`LTR_L1.2_Threshold=0ns`** on `0002:00:00.0` (`10de:22ce`).
