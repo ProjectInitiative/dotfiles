@@ -21,3 +21,53 @@
 >    - `DevCtl2` (`LTR` enabled?), `LnkCtl` (`ASPM`, `ClockPM`), `L1SubCtl1` (`PCI-PM L1.1/L1.2`, `ASPM L1.1/L1.2`, `T_CommonMode`, `LTR1.2_Threshold`), and `L1SubCtl2` (`T_PwrOn`).
 >    - Whether Windows keeps the NVMe controller in `PS4` (`D0`/`D3hot`) or shuts it down, and whether `APST` / `D3hot` + `L1.2` is used.
 > 3. Save/note the exact register values and `sleepstudy` findings so we can mirror them in Linux (`0031-pci-n1x-nvme-l1ss.patch` / `0034-nvme-pci-slu-simple-suspend.patch`).
+
+---
+
+## Windows Findings (2026-12-16)
+
+### 1. Modern Standby & `sleepstudy`
+- **`powercfg /a`:** `Standby (S0 Low Power Idle) Network Connected` is active (S1/S2/S3 disabled).
+- **`Microsoft-Windows-Kernel-Power` (System Event Log, IDs `506`/`507`):** Clean Modern Standby entries/exits on `Lid` and `Idle Timeout` (e.g., 21-min sleep on `2026-12-08 09:44:25` → `10:05:29`).
+- **`powercfg /sleepstudy` (`C:\Users\KyleP\sleepstudy.html`, `Session 30`):**
+  - `2026-12-16 10:47:54` → `10:50:17` (**143.15 s**, `EnterReason: Transition To Sleep`, `ExitReason: Lid`, `OnAc: False`).
+  - Battery: `92,570 mWh` → `92,490 mWh` (**80 mWh** drained ≈ **2.01 W**, vs 15–20 W hot sleep on Linux).
+  - `HasTraceSessionData: False` (2.4-min sleep is below SleepStudy's ~10-min ETW trace threshold, so `FX Devices` / `DRIPS` / `PEP` per-device residency was not attached).
+
+### 2. Active Power Plan & Driver/Registry Configuration
+- **Devices:**
+  - `PCI\VEN_15B7&DEV_5050&SUBSYS_505015B7&REV_00\4&128A67A&0&0000` (`\_SB.PCI2.RP0.NVME`, `Sandisk Optimus GX Pro 8100 4TB`, FW `830ZRR0A`, `stornvme.sys` `10.0.28000.3779`)
+  - `PCI\VEN_10DE&DEV_22CE&SUBSYS_00000000&REV_01\3&36CB97A3&0&00` (`\_SB.PCI2.RP0`, `pci.sys` `10.0.28000.3779`)
+- **Active Power Plan (`Balanced`, `powercfg /q`):**
+  - `SUB_PCIEXPRESS` → `ASPM`: **AC = `2`, DC = `2`** (`Maximum power savings`).
+  - `SUB_DISK` → `DISKIDLE`: **AC = `0x1e` (30 s), DC = `0x1e` (30 s)**.
+- **PnP Properties (`Get-PnpDeviceProperty`):**
+  - Both devices report `DEVPKEY_PciDevice_SupportedLinkSubState = 15` (`0x0F`: PCI-PM L1.1/L1.2 and ASPM L1.1/L1.2 all supported).
+  - NVMe reports `DEVPKEY_PciDevice_D3ColdSupport = 258` (`0x102`), `DEVPKEY_PciDevice_S0WakeupSupported = True`, `CurrentLinkSpeed = 5` (Gen5), `CurrentLinkWidth = 4`, `CurrentPayloadSize = 2` (512 B).
+  - `DEVPKEY_Device_PowerData`: NVMe `Caps = 0x00000009` (`D0 | D3`), Root Port `Caps = 0x00000099` (`D0 | D3 | WakeFromD0 | WakeFromD3`).
+- **Registry (`...\VEN_15B7&DEV_5050...\Device Parameters\e5b3b5ac-9725-4f78-963f-03dfb1d828c7`):**
+  - **`ForceSBR = 1`** (Secondary Bus Reset).
+
+### 3. ACPI DSDT (`HKLM:\HARDWARE\ACPI\DSDT`, `\_SB.PCI2.RP0_`)
+- **`_PR0` / `_PR2` / `_PR3` / `_PRR`:** All reference `PowerResource (R6RR, 5, 0)`.
+  - Note: `R6RR` has `_STA` returning `1` and **empty** `_ON`, `_OFF`, and `_RST` methods in AML (power gating / link reset is handled by `PEPD`/firmware or SBR, not AML GPIOs).
+- **`_S0W`:** `4` (`D3cold`).
+- **`_DSD` properties:**
+  - **`StorageD3Enable = 1`** (GUID `5025030f-842f-4ab4-a561-99a5189762d0`) — instructs Windows `stornvme` + `pci.sys` to transition the NVMe SSD into **`D3cold`** during Modern Standby.
+  - **`FundamentalDeviceResetTriggeredOnD3ToD0 = 1`** (GUID `fdf06fad-f744-4451-bb64-ecd792215b10`).
+  - **`HotPlugSupportInD3 = 1`** (GUID `6211e2c0-58a3-4af3-90e1-927a4e0c55a4`).
+- **`_DSM` (`e5c937d0-3553-4d7a-9117-ea4d19c3434d`):**
+  - Function 8 returns `1`.
+  - Function 9 (LTR) returns `{ 0xFFFFFFFF, 0xFFFFFFFF, 0xFFFFFFFF, 0, 0xFFFFFFFF }` (no platform LTR override — OS/driver must enable `DevCtl2.LTR` directly).
+
+### 4. Actionable Linux Implementation Plan (When Switching Back)
+1. **Path A — Test `D3cold` / `StorageD3Enable` (mirroring Windows):**
+   - Test **without** `NVME_QUIRK_SIMPLE_SUSPEND` (`0034-nvme-pci-slu-simple-suspend.patch` / `nvme.quirks=15b7:5050:simple_suspend`).
+   - Verify whether Linux `nvme` + `pcieport` honor `StorageD3Enable = 1` + `_PR3` (`R6RR`) + `_S0W = 4` (`D3cold`) and recover cleanly on resume (matching `FundamentalDeviceResetTriggeredOnD3ToD0 = 1` / `ForceSBR = 1`).
+2. **Path B — If staying on `NVME_QUIRK_SIMPLE_SUSPEND` (`D0` / APST `PS4`):**
+   - Keeping the NVMe in `D0` (`PS4`) requires **LTR** + **ASPM L1.2** so the PCIe link/SoC PHY can enter L1.2.
+   - Fix `DevCtl2: LTR+` on both `0002:00:00.0` (`10de:22ce`) and `0002:01:00.0` (`15b7:5050`) and align L1SS timing (`T_CommonMode` / `LTR1.2_Threshold` / `T_PwrOn`) in `0031-pci-n1x-nvme-l1ss.patch` so L1.2 engages without hanging.
+
+### 5. Remaining Optional Windows Capture (Not Yet Collected)
+- **Live PCIe config space registers in Windows D0** (`DevCtl2.LTR`, `LnkCtl`, `L1SubCtl1`, `L1SubCtl2`) — requires a kernel-mode reader (e.g., WinDbg local kernel debug `!pci` or `RWEverything`), none of which are currently installed.
+- **≥10-minute `sleepstudy` trace** — only needed if we want `HasTraceSessionData: True` to confirm `\_SB.PCI2.RP0.NVME` 100% `D3cold` / `DRIPS` residency in SleepStudy.
