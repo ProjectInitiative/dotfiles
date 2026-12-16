@@ -95,6 +95,9 @@ with lib.${namespace};
     # Flap debug service disabled now that suspend loop is resolved.
     enableFlapDebug = false;
 
+    # Disable automatic ALS backlight scaling (manual brightness keys only).
+    useAutoBacklight = false;
+
     # Stock SSAM drivers + ikegam's out-of-tree helper modules (update-resilient;
     # nothing in-tree replaced).
     useSsamHelperModules = true;
