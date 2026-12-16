@@ -71,3 +71,20 @@
 ### 5. Remaining Optional Windows Capture (Not Yet Collected)
 - **Live PCIe config space registers in Windows D0** (`DevCtl2.LTR`, `LnkCtl`, `L1SubCtl1`, `L1SubCtl2`) — requires a kernel-mode reader (e.g., WinDbg local kernel debug `!pci` or `RWEverything`), none of which are currently installed.
 - **≥10-minute `sleepstudy` trace** — only needed if we want `HasTraceSessionData: True` to confirm `\_SB.PCI2.RP0.NVME` 100% `D3cold` / `DRIPS` residency in SleepStudy.
+
+---
+
+## Follow-up Prompt for Windows Session (2026-12-16 Afternoon)
+
+### Updated Linux Findings
+- `SSDT3` confirmed `\_SB.PCI2.RP0.NVME` genuinely has `StorageD3Enable = 0` in firmware (`StorageD3Enable = 1` is on `\_SB.PCI6.RP0` SD card reader), and `P2RR._ON/_OFF` are empty in AML (`mtk_pwrap` does not bind `PCI2`).
+- `pm_test=platform` passes 100% cleanly with `PCI-PM L1.1` and `PCI-PM L1.2` enabled on `0002:01:00.0` (`WD_BLACK SN8100 4TB`).
+- **However, real `s2idle_enter()` wedges hard** (never wakes, `pstore` empty) whenever `PCI-PM L1.1` or `L1.2` is enabled on `0002:01:00.0` in `D3hot` — tested with both `0034` (`CC.EN=0`) and `0037` (`PS4 + D3hot`), and even with `LPI-6` (`state6`) disabled.
+- Without `L1.1/L1.2` (`powersave` / `default` with `L1.1=0, L1.2=0`), `s2idle` never crashes but bounces every `0.526s`.
+
+### What We Need from Windows Now
+1. **Run a 12–15 minute unplugged Modern Standby sleep** (lid closed, AC unplugged) so `powercfg /sleepstudy` captures `HasTraceSessionData: True`.
+2. Record from that `sleepstudy` session:
+   - **SW DRIPS %** and **HW DRIPS %**, plus steady-state **mW / W** drain over the 12–15 minutes.
+   - Under **`FX Devices` / `Top Offenders`**, what state `\_SB.PCI2.RP0.NVME` (`Sandisk 15b7:5050`) and `\_SB.PCI2.RP0` reached, whether `WD_BLACK SN8100` actually enters HW DRIPS or blocks it (~2 W), and what PEP/blocker entries appear.
+3. *(Optional, if available)* Check if `L1SubCtl1` (`PCI-PM L1.1/L1.2` vs `ASPM L1.1/L1.2`) can be read on `10de:22ce` / `15b7:5050` in Windows.

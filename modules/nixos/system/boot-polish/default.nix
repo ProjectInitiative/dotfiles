@@ -301,6 +301,10 @@ in
     })
 
     (mkIf cfg.refind.enable {
+      boot.loader.systemd-boot.extraInstallCommands = mkIf config.boot.loader.systemd-boot.enable ''
+        ${syncRefindConf} || echo "warning: extraInstallCommands syncRefindConf failed" >&2
+      '';
+
       system.activationScripts.installRefind = {
         deps = [ "specialfs" ];
         text = ''
@@ -317,7 +321,10 @@ in
       systemd.services.sync-refind = {
         description = "Sync rEFInd menuentries from systemd-boot entries";
         wantedBy = [ "multi-user.target" ];
-        unitConfig.ConditionPathExists = "/boot/loader/entries";
+        unitConfig = {
+          ConditionPathExists = "/boot/loader/entries";
+          StartLimitIntervalSec = 0;
+        };
         serviceConfig = {
           Type = "oneshot";
           ExecStart = "${syncRefindConf}";
