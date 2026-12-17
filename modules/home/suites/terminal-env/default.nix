@@ -35,6 +35,7 @@ in
         zellij = enabled;
         herdr = {
           enable = true;
+          integrations = [ "pi" ];
           plugins = {
             mirror = {
               enable = true;

@@ -13,6 +13,7 @@ let
   cfg = config.${namespace}.cli-apps.herdr;
 
   hasPlugins = cfg.plugins != { };
+  hasIntegrations = cfg.integrations != [ ];
 
   # Script that installs any missing plugins
   pluginsScript = pkgs.writeShellScriptBin "herdr-plugins" ''
@@ -26,6 +27,19 @@ let
           herdr plugin install ${cfg.plugins.${name}.repo} --yes
         fi
       '') (attrNames cfg.plugins)
+    )}
+  '';
+
+  integrationsScript = pkgs.writeShellScriptBin "herdr-integrations" ''
+    set -euo pipefail
+    status_out="$(${pkgs.herdr}/bin/herdr integration status 2>/dev/null || true)"
+    ${lib.concatStringsSep "\n" (
+      map (name: ''
+        if echo "$status_out" | grep -qE "^${name}: (not installed|outdated)"; then
+          echo "herdr: installing integration ${name}..."
+          ${pkgs.herdr}/bin/herdr integration install ${name}
+        fi
+      '') cfg.integrations
     )}
   '';
 in
@@ -59,6 +73,15 @@ in
         ```
       '';
     };
+
+    integrations = mkOption {
+      type = types.listOf types.str;
+      default = [ ];
+      description = ''
+        Herdr agent integrations to keep installed/up-to-date via `herdr integration install`.
+        Example: `[ "pi" ]`
+      '';
+    };
   };
 
   config = mkIf cfg.enable {
@@ -68,7 +91,8 @@ in
       [
         herdr
       ]
-      ++ optional hasPlugins pluginsScript;
+      ++ optional hasPlugins pluginsScript
+      ++ optional hasIntegrations integrationsScript;
 
     home.file.".config/herdr/config.toml" = {
       source = "${inputs.self}/homes/dotfiles/herdr/config.toml";
@@ -85,6 +109,22 @@ in
       Service = {
         Type = "oneshot";
         ExecStart = "${pluginsScript}/bin/herdr-plugins";
+        RemainAfterExit = true;
+      };
+
+      Install = {
+        WantedBy = [ "default.target" ];
+      };
+    };
+
+    systemd.user.services.herdr-integrations = mkIf hasIntegrations {
+      Unit = {
+        Description = "Herdr agent integration auto-installer";
+      };
+
+      Service = {
+        Type = "oneshot";
+        ExecStart = "${integrationsScript}/bin/herdr-integrations";
         RemainAfterExit = true;
       };
 
