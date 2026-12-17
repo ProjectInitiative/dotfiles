@@ -74,7 +74,8 @@ Track observed first-boot issues and validate fixes on the actual laptop before 
 
 - [x] Audio output works (`mt8901soundwire` + `ALSA_CONFIG_UCM2`; `slu-rt1320.enc.yaml` + `surface-ultra-speaker-amp` wired for full `-1.5 dB` DSP loudness & RAE voicing, pending switch + reboot).
 - [x] Built-in microphone works (`mt8901soundwire` DMIC via `rt1320-1` DP8).
-- [x] Camera works (`nvCCU.img` + `surface_ccu_boot go=1` + `surface_ultra_cam`; `0001`–`0005` patches staged).
+- [x] Camera works (`nvCCU.img` + `surface_ccu_boot go=1` + `surface_ultra_cam`; `0001`–`0005` patches staged; Firefox enabled via `media.webrtc.camera.allow-pipewire`).
+- [ ] **Camera image quality / ISP parity (`ov02c10`).** Currently using `libcamera 0.7.0` `DebayerCpu` (`ipa_soft_simple`) which lacks edge-aware demosaic, sharpening, hardware denoising, and local tone mapping (and has a mild `6500K` green tint + missing `CameraSensorHelper` for `ov02c10`). Future work: write/port our own ISP/driver pipeline (or `libcamera` `gpuisp` / `DebayerEGL` + custom denoise/sharpen/tone-mapping shaders) and tune `ov02c10.yaml`.
 - [x] Terminal text overlap fixed (`alacritty.toml` updated to `"FiraCode Nerd Font Mono"`).
 
 ## Quality of life
