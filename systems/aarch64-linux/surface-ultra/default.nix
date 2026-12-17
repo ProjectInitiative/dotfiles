@@ -278,6 +278,9 @@ with lib.${namespace};
       liveness.enable = false;
     };
 
+  # Skip startup warmup frames so visage-resume.service doesn't flash the IR LED on wake.
+  systemd.services.visaged.environment.VISAGE_WARMUP_FRAMES = "0";
+
   security.pam.services = {
     gdm-password.enableGnomeKeyring = true;
     gnome-shell.rules.auth.visage = {
