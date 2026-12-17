@@ -207,9 +207,7 @@ in
               show(metadata) {
                   this.hide();
 
-                  const bgGroup = Main.sessionMode.currentMode === 'unlock-dialog'
-                      ? Main.layoutManager.uiGroup
-                      : (Main.layoutManager.backgroundGroup ?? Main.layoutManager._backgroundGroup);
+                  const bgGroup = Main.layoutManager.backgroundGroup ?? Main.layoutManager._backgroundGroup;
                   if (!bgGroup)
                       return;
 
@@ -458,9 +456,7 @@ in
         cat <<'EOF' > "$ext/extension.js"
         import Clutter from 'gi://Clutter';
         import St from 'gi://St';
-        import * as Main from 'resource:///org/gnome/shell/ui/main.js';
         import { AuthPrompt } from 'resource:///org/gnome/shell/gdm/authPrompt.js';
-        import { UnlockDialog } from 'resource:///org/gnome/shell/ui/unlockDialog.js';
         import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensions/extension.js';
 
         export default class VisageHelloExtension extends Extension {
@@ -507,54 +503,18 @@ in
                     });
                 };
 
-                this._inj.overrideMethod(UnlockDialog.prototype, '_ensureAuthPrompt', original => {
-                    return function (...args) {
-                        original.apply(this, args);
-                        try {
-                            if (this._authPrompt)
-                                this._authPrompt._visageDialog = this;
-                        } catch {}
-                    };
-                });
-
                 this._inj.overrideMethod(AuthPrompt.prototype, 'begin', original => {
                     return function (...args) {
-                        const startAnim = () => {
-                            try {
-                                const box = ensureBadge(this);
-                                box._visageDone = false;
-                                box.visible = true;
-                                box.style = 'padding: 12px; border-radius: 999px; background-color: rgba(96, 165, 250, 0.16); border: 2px solid rgba(96, 165, 250, 0.75); margin-bottom: 10px;';
-                                this._visageIcon.icon_name = 'face-smile-symbolic';
-                                this._visageIcon.style = 'color: #60a5fa;';
-                                this._visageIcon.opacity = 255;
-                                pulse(box);
-                            } catch {}
-                        };
-                        try {
-                            const dlg = this._visageDialog ?? Main.screenShield?._dialog;
-                            if (dlg && dlg._clock && dlg._activePage === dlg._clock) {
-                                dlg._visageDeferredBegin = () => {
-                                    original.apply(this, args);
-                                    startAnim();
-                                };
-                                return;
-                            }
-                        } catch {}
-                        original.apply(this, args);
-                        startAnim();
-                    };
-                });
-
-                this._inj.overrideMethod(UnlockDialog.prototype, '_showPrompt', original => {
-                    return function (...args) {
                         original.apply(this, args);
                         try {
-                            if (this._visageDeferredBegin) {
-                                const fn = this._visageDeferredBegin;
-                                this._visageDeferredBegin = null;
-                                fn();
-                            }
+                            const box = ensureBadge(this);
+                            box._visageDone = false;
+                            box.visible = true;
+                            box.style = 'padding: 12px; border-radius: 999px; background-color: rgba(96, 165, 250, 0.16); border: 2px solid rgba(96, 165, 250, 0.75); margin-bottom: 10px;';
+                            this._visageIcon.icon_name = 'face-smile-symbolic';
+                            this._visageIcon.style = 'color: #60a5fa;';
+                            this._visageIcon.opacity = 255;
+                            pulse(box);
                         } catch {}
                     };
                 });
