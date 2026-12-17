@@ -610,8 +610,8 @@ in
 
                 this._inj.overrideMethod(AuthPrompt.prototype, 'reset', original => {
                     return function (...args) {
-                        original.apply(this, args);
                         try { stopPulse(this); } catch {}
+                        original.apply(this, args);
                     };
                 });
             }
