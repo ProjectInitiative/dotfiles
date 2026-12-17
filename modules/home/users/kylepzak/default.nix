@@ -208,7 +208,7 @@ in
                   this.hide();
 
                   const bgGroup = Main.sessionMode.currentMode === 'unlock-dialog'
-                      ? (Main.screenShield?._lockDialogGroup ?? Main.layoutManager.backgroundGroup ?? Main.layoutManager._backgroundGroup)
+                      ? Main.layoutManager.uiGroup
                       : (Main.layoutManager.backgroundGroup ?? Main.layoutManager._backgroundGroup);
                   if (!bgGroup)
                       return;
@@ -480,34 +480,42 @@ in
                         style: 'padding: 12px; border-radius: 999px; background-color: rgba(96, 165, 250, 0.16); border: 2px solid rgba(96, 165, 250, 0.75); margin-bottom: 10px;',
                     });
                     box.set_pivot_point(0.5, 0.5);
+                    box._visageIconRef = icon;
                     prompt.insert_child_at_index(box, 0);
                     prompt._visageBadge = box;
                     prompt._visageIcon = icon;
                     return box;
                 };
                 const pulse = (box) => {
-                    if (!box.visible || box._visageDone)
+                    const icon = box._visageIconRef;
+                    if (!icon || !box.visible || box._visageDone)
                         return;
-                    box.ease({
-                        scale_x: 1.12,
-                        scale_y: 1.12,
-                        opacity: 255,
-                        duration: 550,
+                    icon.ease({
+                        opacity: 80,
+                        duration: 450,
                         mode: Clutter.AnimationMode.EASE_IN_OUT_SINE,
                         onComplete: () => {
                             if (!box.visible || box._visageDone)
                                 return;
-                            box.ease({
-                                scale_x: 0.96,
-                                scale_y: 0.96,
-                                opacity: 175,
-                                duration: 550,
+                            icon.ease({
+                                opacity: 255,
+                                duration: 450,
                                 mode: Clutter.AnimationMode.EASE_IN_OUT_SINE,
                                 onComplete: () => pulse(box),
                             });
                         },
                     });
                 };
+
+                this._inj.overrideMethod(UnlockDialog.prototype, '_ensureAuthPrompt', original => {
+                    return function (...args) {
+                        original.apply(this, args);
+                        try {
+                            if (this._authPrompt)
+                                this._authPrompt._visageDialog = this;
+                        } catch {}
+                    };
+                });
 
                 this._inj.overrideMethod(AuthPrompt.prototype, 'begin', original => {
                     return function (...args) {
@@ -519,11 +527,12 @@ in
                                 box.style = 'padding: 12px; border-radius: 999px; background-color: rgba(96, 165, 250, 0.16); border: 2px solid rgba(96, 165, 250, 0.75); margin-bottom: 10px;';
                                 this._visageIcon.icon_name = 'face-smile-symbolic';
                                 this._visageIcon.style = 'color: #60a5fa;';
+                                this._visageIcon.opacity = 255;
                                 pulse(box);
                             } catch {}
                         };
                         try {
-                            const dlg = Main.screenShield?._dialog;
+                            const dlg = this._visageDialog ?? Main.screenShield?._dialog;
                             if (dlg && dlg._clock && dlg._activePage === dlg._clock) {
                                 dlg._visageDeferredBegin = () => {
                                     original.apply(this, args);

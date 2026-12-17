@@ -273,10 +273,26 @@ with lib.${namespace};
         ORT_LIB_LOCATION = ortAarch64;
       });
       camera = "/dev/video1";
-      pam.enable = true;
+      # Keep /etc/pam.d/login (and therefore gdm-password) password-only so
+      # pam_gnome_keyring unlocks the keyring automatically at login; Visage
+      # runs on the lock screen (gnome-shell) below.
+      pam.enable = false;
       pam.timeoutSeconds = 6;
       liveness.enable = false;
     };
+
+  # Tune ELAN 04F3:3358 palm pressure threshold directly instead of
+  # INPUT_PROP_PRESSUREPAD (which disables libinput's pressure palm detector).
+  # Finger touches measured ~42-59; palm rests reach ~112-188.
+  environment.etc."libinput/local-overrides.quirks".text = mkForce ''
+    [Surface Laptop Ultra Touchpad]
+    MatchUdevType=touchpad
+    MatchBus=i2c
+    MatchVendor=0x04F3
+    MatchProduct=0x3358
+    AttrPressureRange=15:8
+    AttrPalmPressureThreshold=70
+  '';
 
   security.pam.services = {
     gdm-password.enableGnomeKeyring = true;
