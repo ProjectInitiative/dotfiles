@@ -160,9 +160,9 @@ lines = [
     "selection_big themes/rEFInd-minimal/sel-big.png",
     "selection_small themes/rEFInd-minimal/sel-small.png",
     "showtools shutdown,reboot",
-    "big_icon_size 256",
-    "small_icon_size 96",
-    "font fonts/liberation-mono-regular-24.png",
+    "big_icon_size ${if cfg.refind.hidpi then "256" else "128"}",
+    "small_icon_size ${if cfg.refind.hidpi then "96" else "48"}",
+    ${optionalString cfg.refind.hidpi ''"font fonts/liberation-mono-regular-24.png",''}
     "",
 ]
 
@@ -274,7 +274,10 @@ in
 {
   options.${namespace}.system.boot-polish = with types; {
     enable = mkBoolOpt false "Whether to enable polished boot (rEFInd + quiet Plymouth bgrt + LUKS idle poweroff)";
-    refind.enable = mkBoolOpt true "Whether to install dark rEFInd boot menu with systemd-boot fallback";
+    refind = {
+      enable = mkBoolOpt true "Whether to install dark rEFInd boot menu with systemd-boot fallback";
+      hidpi = mkBoolOpt true "Use HiDPI rEFInd icon and font sizes (256/96/24pt vs 128/48 native)";
+    };
     plymouth.enable = mkBoolOpt true "Whether to enable quiet Plymouth bgrt splash";
     secureBoot.enable = mkBoolOpt false "Whether to install sbctl and auto-sign rEFInd/systemd-boot/kernel EFIs when keys exist";
     luksPoweroff = {
