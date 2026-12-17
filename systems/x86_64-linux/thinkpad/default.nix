@@ -270,6 +270,7 @@ in
       nix-config = enabled;
       boot-polish = {
         enable = true;
+        refind.hidpi = false;
         luksPoweroff.enable = true;
       };
 
@@ -518,6 +519,9 @@ in
     # passing spoof test.
     liveness.enable = false;
   };
+
+  # Skip startup warmup frames so visage-resume.service doesn't flash the IR LED on wake.
+  systemd.services.visaged.environment.VISAGE_WARMUP_FRAMES = "0";
 
   # GNOME's own PAM services don't derive from `login`, so wire face auth
   # into them explicitly (same rule shape the visage module uses for
