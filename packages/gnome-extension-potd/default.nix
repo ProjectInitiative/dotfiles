@@ -35,6 +35,10 @@ pkgs.stdenvNoCC.mkDerivation {
                 this._bgSettings.set_string('picture-options', 'zoom');
                 this._bgSettings.set_string('picture-uri', _uri);
                 this._bgSettings.set_string('picture-uri-dark', _uri);
+                if (Main.screenShield?._lockDialogGroup) {
+                    Main.screenShield._lockDialogGroup.style =
+                        \"background-image: url('\" + _uri + \"'); background-size: cover; background-position: center;\";
+                }
             }
             if (GLib.file_test(_sharedState, GLib.FileTest.EXISTS)) {
                 try {
@@ -42,11 +46,23 @@ pkgs.stdenvNoCC.mkDerivation {
                     const _saved = JSON.parse(new TextDecoder().decode(_raw));
                     if (_saved?.metadata) {
                         this._lastMetadata = _saved.metadata;
-                        this._gdmTimerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 250, () => {
-                            this._gdmTimerId = 0;
-                            if (this._overlay && this._lastMetadata)
+                        let _tries = 0;
+                        this._gdmTimerId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
+                            _tries++;
+                            if (Main.screenShield?._lockDialogGroup && GLib.file_test(_sharedWall, GLib.FileTest.EXISTS)) {
+                                Main.screenShield._lockDialogGroup.style =
+                                    \"background-image: url('file://\" + _sharedWall + \"'); background-size: cover; background-position: center;\";
+                            }
+                            if (Main.screenShield?._dialog && this._overlay && this._lastMetadata) {
                                 this._overlay.show(this._lastMetadata);
-                            return GLib.SOURCE_REMOVE;
+                                this._gdmTimerId = 0;
+                                return GLib.SOURCE_REMOVE;
+                            }
+                            if (_tries >= 20) {
+                                this._gdmTimerId = 0;
+                                return GLib.SOURCE_REMOVE;
+                            }
+                            return GLib.SOURCE_CONTINUE;
                         });
                     }
                 } catch {}

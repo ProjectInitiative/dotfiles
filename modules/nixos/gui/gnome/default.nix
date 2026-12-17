@@ -107,10 +107,12 @@ in
 
     programs.dconf.profiles.gdm.databases = [
       {
-        settings."org/gnome/desktop/background" = {
-          picture-options = "zoom";
-          picture-uri = "file:///var/cache/potd/wallpaper.jpg";
-          picture-uri-dark = "file:///var/cache/potd/wallpaper.jpg";
+        settings."org/gnome/shell" = {
+          disable-user-extensions = false;
+          enabled-extensions = [
+            "visage-hello@projectinitiative.dev"
+            "potd@dmachard.dev"
+          ];
         };
       }
     ];

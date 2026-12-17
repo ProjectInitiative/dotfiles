@@ -10,13 +10,14 @@ pkgs.runCommand "gnome-shell-extension-visage-hello" {
     "name": "Visage Lock Screen Animation",
     "description": "Hardware-accelerated Clutter face-scan animation on the GNOME lock screen during Visage PAM verification.",
     "shell-version": ["48", "49", "50", "51"],
-    "session-modes": ["user", "unlock-dialog"]
+    "session-modes": ["user", "unlock-dialog", "gdm"]
   }
   EOF
   cat <<'EOF' > "$ext/extension.js"
   import Clutter from 'gi://Clutter';
   import GLib from 'gi://GLib';
   import St from 'gi://St';
+  import * as Main from 'resource:///org/gnome/shell/ui/main.js';
   import { AuthPrompt } from 'resource:///org/gnome/shell/gdm/authPrompt.js';
   import { UnlockDialog } from 'resource:///org/gnome/shell/ui/unlockDialog.js';
   import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensions/extension.js';
@@ -133,25 +134,27 @@ pkgs.runCommand "gnome-shell-extension-visage-hello" {
               wrap._visagePulseId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 620, tick);
           };
 
-          this._inj.overrideMethod(UnlockDialog.prototype, '_onReset', original => {
-              return function (authPrompt, beginRequest) {
-                  if (this._activePage === this._clock) {
-                      this._visageDeferredReset = true;
-                      return;
-                  }
-                  original.apply(this, arguments);
-              };
-          });
+          if (Main.sessionMode.currentMode !== 'gdm') {
+              this._inj.overrideMethod(UnlockDialog.prototype, '_onReset', original => {
+                  return function (authPrompt, beginRequest) {
+                      if (this._activePage === this._clock) {
+                          this._visageDeferredReset = true;
+                          return;
+                      }
+                      original.apply(this, arguments);
+                  };
+              });
 
-          this._inj.overrideMethod(UnlockDialog.prototype, '_showPrompt', original => {
-              return function (...args) {
-                  original.apply(this, args);
-                  if (this._visageDeferredReset) {
-                      this._visageDeferredReset = false;
-                      this._authPrompt?.reset();
-                  }
-              };
-          });
+              this._inj.overrideMethod(UnlockDialog.prototype, '_showPrompt', original => {
+                  return function (...args) {
+                      original.apply(this, args);
+                      if (this._visageDeferredReset) {
+                          this._visageDeferredReset = false;
+                          this._authPrompt?.reset();
+                      }
+                  };
+              });
+          }
 
           this._inj.overrideMethod(AuthPrompt.prototype, 'begin', original => {
               return function (...args) {
