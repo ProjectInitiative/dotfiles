@@ -95,9 +95,26 @@ in
         gnomeExtensions.dash-to-dock
         gnomeExtensions.pop-shell
         gnomeExtensions.quake-terminal
+        (pkgs.callPackage ../../../../packages/gnome-extension-potd { })
+        (pkgs.callPackage ../../../../packages/gnome-extension-visage-hello { })
       ];
 
     };
+
+    systemd.tmpfiles.rules = [
+      "d /var/cache/potd 0775 root users -"
+    ];
+
+    programs.dconf.profiles.gdm.databases = [
+      {
+        settings."org/gnome/shell" = {
+          enabled-extensions = [
+            "visage-hello@projectinitiative.dev"
+            "potd@dmachard.dev"
+          ];
+        };
+      }
+    ];
 
   };
 
