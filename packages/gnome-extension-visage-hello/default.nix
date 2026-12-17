@@ -45,16 +45,17 @@ pkgs.runCommand "gnome-shell-extension-visage-hello" {
                   return prompt._visageBadge;
 
               const wrap = new St.Widget({
-                  width: 76,
-                  height: 76,
+                  width: 88,
+                  height: 88,
                   x_align: Clutter.ActorAlign.CENTER,
                   style: 'margin-bottom: 12px;',
-                  clip_to_allocation: true,
               });
 
               const ring = new St.Bin({
                   width: 76,
                   height: 76,
+                  x: 6,
+                  y: 6,
                   style: 'border-radius: 999px; background-color: rgba(96, 165, 250, 0.14); border: 2px solid rgba(96, 165, 250, 0.85);',
               });
               ring.set_pivot_point(0.5, 0.5);
@@ -64,16 +65,16 @@ pkgs.runCommand "gnome-shell-extension-visage-hello" {
                   icon_name: 'avatar-default-symbolic',
                   icon_size: 38,
                   style: 'color: rgba(226, 238, 255, 0.92);',
-                  x: 19,
-                  y: 19,
+                  x: 25,
+                  y: 25,
               });
               wrap.add_child(icon);
 
               const bar = new St.Widget({
                   width: 52,
                   height: 3,
-                  x: 12,
-                  y: 16,
+                  x: 18,
+                  y: 22,
                   style: 'border-radius: 2px; background-color: rgba(147, 197, 253, 0.95);',
               });
               wrap.add_child(bar);
