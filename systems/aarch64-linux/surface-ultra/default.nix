@@ -30,6 +30,9 @@ with lib.${namespace};
 
     # All SLU kernel patches, out-of-tree modules, daemons, quirks, services.
     inputs.nixos-on-arm.nixosModules.surface-laptop-ultra
+
+    # Visage IR face auth (vd55g1 exposes standard V4L2 GREY on /dev/video1).
+    inputs.visage.nixosModules.default
   ];
 
   # Keep systemd-boot on Linux p5 as the underlying entry generator AND as the
@@ -242,9 +245,45 @@ with lib.${namespace};
     v4l-utils
   ];
 
-  # Visage face auth: the SLU IR camera (VD55G1) is NOT a UVC node — it needs
-  # the camera stack. TODO(hardware): evaluate visage-on-libcamera after the
-  # camera firmware is in place; until then password/fingerprint only.
+  # Visage IR face auth (lock screen only so GDM stays password-only and
+  # unlocks GNOME Keyring once at login without a second prompt).
+  # Work around visage's hardcoded x86_64 onnxruntime prebuilt on aarch64.
+  services.visage =
+    let
+      ortAarch64 = pkgs.stdenvNoCC.mkDerivation {
+        pname = "onnxruntime-static-for-ort-sys";
+        version = "1.23.2";
+        src = pkgs.fetchurl {
+          url = "https://cdn.pyke.io/0/pyke:ort-rs/ms@1.23.2/aarch64-unknown-linux-gnu.tar.lzma2";
+          hash = "sha256-wlJIwy2E8ii51YS4SzHhV35IENRr614wTp+jQMAAF2w=";
+        };
+        dontUnpack = true;
+        nativeBuildInputs = [ pkgs.xz ];
+        installPhase = ''
+          mkdir -p "$out/lib"
+          xz --format=raw --lzma2=dict=64MiB -dc "$src" | tar xf - -C "$out/lib"
+          test -f "$out/lib/libonnxruntime.a"
+          ln -s "$out/lib/libonnxruntime.a" "$out/libonnxruntime.a"
+        '';
+      };
+    in
+    {
+      enable = true;
+      package = inputs.visage.packages.${pkgs.stdenv.hostPlatform.system}.visage.overrideAttrs (_: {
+        ORT_LIB_LOCATION = ortAarch64;
+      });
+      camera = "/dev/video1";
+      pam.enable = true;
+      pam.timeoutSeconds = 6;
+      liveness.enable = false;
+    };
+
+  security.pam.services.gnome-shell.rules.auth.visage = {
+    order = 900;
+    control = "[success=done default=ignore]";
+    modulePath = "${config.services.visage.package}/lib/security/pam_visage.so";
+    settings.timeout = 6;
+  };
 
   # Fingerprint reader: TODO(hardware) — identify the device on first boot
   # (likely Goodix I2C); enable services.fprintd once known.
