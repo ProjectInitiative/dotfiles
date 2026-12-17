@@ -95,9 +95,6 @@ with lib.${namespace};
     # Flap debug service disabled now that suspend loop is resolved.
     enableFlapDebug = false;
 
-    # Enable _SB.SAPD _DSM so Surface Subsystem EC enters L2 in s2idle (like Windows).
-    enableSapdLps0 = true;
-
     # Disable automatic ALS backlight scaling (manual brightness keys only).
     useAutoBacklight = false;
 

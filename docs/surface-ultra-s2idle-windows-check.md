@@ -116,3 +116,24 @@
 - **`0002:01:00.0` (`15b7:5050` NVMe SSD, `0xf320100000`):**
   - Bus 1 ECAM (`0xf320100000`) was not directly readable via `kdARM64 -kl` (`dd /p` / `!kext.dd` returned `????????` / `Physical memory read failed`). `pci.sys` `PciCfg` (`0xffff8784fedfb3a0`) shows `PCIe` cap at `0x70` (`len 0x34`) and `L1SS` cap at `0x238` (`len 0x18`).
 - **Key Linux Takeaway:** Windows enables **`DevCtl2.LTR_En=1`**, **`ASPM=L1`**, all 4 L1SS bits (`0x0f`), **`T_CommonMode=80us`**, **`T_PwrOn=80us`**, and **`LTR_L1.2_Threshold=0ns`** on `0002:00:00.0` (`10de:22ce`).
+
+## Linux `s2idle` Resolution & Remaining Power Gap (2026-12-16)
+- **Root causes fixed:**
+  1. `pcie_aspm.policy=powersave` in `kernelParams` stripped `PCI-PM L1.1/L1.2` from `0002:01:00.0` (`WD_BLACK SN8100`), causing the `0.526s` bounce. Switching to `pcie_aspm.policy=default` + `0031` (`ASPM L1` on `RTS525A`/`MT7925` + `PCI-PM L1.1/L1.2` on NVMe) eliminated all bounces (`Timekeeping suspended for 7200.740s` continuous).
+  2. `0020` unmasked EINT `46` (`n1x-power-button`) and `95` (`ACPI:Event` / `LID0`) in `mt8901_eint_event_unmask` so SPM wakes `state5`/`state6` (`Standby-DRIPS`). Without this, `state6` slept cleanly (only `n1x_wake_timer` could wake it) and looked wedged on power button press.
+  3. `0038` intercepts `EINT 95` (`pol=0`, lid-open -> lid-close) inside `mtk_eint_irq_handler()` while suspended, flips polarity to `ActiveHigh` (`pol_set`), acks it, and skips `generic_handle_domain_irq()` so `s2idle_loop()` stays asleep with zero screen flash while still waking on lid-open.
+- **NVMe suspend options (`0034` vs `0037`, both with `PCI-PM L1.1/L1.2`):**
+  - **`0034` (`NVME_QUIRK_SIMPLE_SUSPEND`, active):** Sets `CC.EN=0` (full NVMe controller shutdown) before putting `0002:01:00.0` into `D3hot` + `PCI-PM L1.1/L1.2`. On resume, the kernel re-initializes the NVMe controller from scratch (`reset_work` / queue setup).
+    - *Pros:* Lower measured draw (**`1.48 W`** over `4634s` / 77 min), simpler controller state during sleep (controller firmware is off), matches upstream `ikegam` / `nixos-on-arm` approach.
+    - *Cons:* Slightly longer NVMe resume (~few hundred ms controller re-init).
+  - **`0037` (`PS4 + D3hot`, disabled in `slu-patches.nix`):** Leaves `CC.EN=1` and transitions the drive to NVMe non-operational power state `PS4` before `D3hot` + `PCI-PM L1.1/L1.2` (mirroring Windows `stornvme` behavior).
+    - *Pros:* Skips full controller re-init on resume.
+    - *Cons:* Slightly higher measured draw (**`1.59 W`** over `1021s` / 17 min) and keeps controller state alive across `s2idle`.
+- **Measured `state6` (`Standby-DRIPS`) power:**
+  - `state4` (package idle only): `~8.28 W` (`400 mWh / 174s`).
+  - `0037` (`PS4 + D3hot` + `n1x_sapd_lps0`): `1.59 W` (`450 mWh / 1021s`).
+  - `0034` (`CC.EN=0` simple suspend): **`1.48 W`** (`1900 mWh / 4634s` / 77 min, zero bounces).
+  - `0034` with `mt7925e` + `btusb` unloaded: `1.62 W` (`240 mWh / 533s`).
+- **Remaining `~1.12 W` gap vs Windows (`1.48 W` vs `0.356 W`):**
+  - Ruled out: NVMe (`0034` vs `0037`), Wi-Fi/BT (`mt7925e`/`btusb`), USB root hubs (`usb1..usb8` all `auto suspended`), `pci-mtk-pwrap` D3 (`PCI6`/`PCI9`/`PCIB..D` all enter `mtk_pwrap_dev_suspend`), and duplicate `n1x_sapd_lps0` (`0032` already sends `0x3f8`).
+  - Next suspect for future investigation: `nvidia-open 620.85.02` (`GB20B` iGPU rail-gating / `S0ix` in GSP/RM vs Windows driver).
