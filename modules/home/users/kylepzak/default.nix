@@ -162,6 +162,23 @@ in
           with open("metadata.json", "w") as f: json.dump(d, f, indent=2)
           '
           substituteInPlace extension.js \
+            --replace-fail "this._refresh();" \
+              "this._refresh();
+              this._sessionModeId = Main.sessionMode.connect('updated', () => {
+                  if (!this._lastMetadata)
+                      return;
+                  GLib.timeout_add(GLib.PRIORITY_DEFAULT, 150, () => {
+                      if (this._overlay && this._lastMetadata)
+                          this._overlay.show(this._lastMetadata);
+                      return GLib.SOURCE_REMOVE;
+                  });
+              });" \
+            --replace-fail "this._overlay?.hide();" \
+              "if (this._sessionModeId) {
+                  Main.sessionMode.disconnect(this._sessionModeId);
+                  this._sessionModeId = null;
+              }
+              this._overlay?.hide();" \
             --replace-fail "if (this._lastSuccessKey === sliceKey)" \
               "const _cacheFile = GLib.build_filenamev([GLib.get_user_cache_dir(), \"potd-last-state.json\"]);
               if (!this._lastSuccessKey && GLib.file_test(_cacheFile, GLib.FileTest.EXISTS)) {
@@ -199,6 +216,7 @@ in
           export class Overlay {
               constructor() {
                   this._container = null;
+                  this._containerDestroyId = 0;
                   this._badge = null;
                   this._card = null;
                   this._idleId = 0;
@@ -207,7 +225,10 @@ in
               show(metadata) {
                   this.hide();
 
-                  const bgGroup = Main.layoutManager.backgroundGroup ?? Main.layoutManager._backgroundGroup;
+                  const lockDialog = Main.sessionMode.currentMode === 'unlock-dialog'
+                      ? Main.screenShield?._dialog
+                      : null;
+                  const bgGroup = lockDialog ?? Main.layoutManager.backgroundGroup ?? Main.layoutManager._backgroundGroup;
                   if (!bgGroup)
                       return;
 
@@ -216,6 +237,12 @@ in
                       reactive: true,
                       track_hover: true,
                       opacity: 0,
+                  });
+                  this._containerDestroyId = this._container.connect('destroy', () => {
+                      this._containerDestroyId = 0;
+                      this._container = null;
+                      this._badge = null;
+                      this._card = null;
                   });
 
                   this._badge = new St.Label({
@@ -455,13 +482,27 @@ in
         EOF
         cat <<'EOF' > "$ext/extension.js"
         import Clutter from 'gi://Clutter';
+        import GLib from 'gi://GLib';
         import St from 'gi://St';
         import { AuthPrompt } from 'resource:///org/gnome/shell/gdm/authPrompt.js';
+        import { UnlockDialog } from 'resource:///org/gnome/shell/ui/unlockDialog.js';
         import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensions/extension.js';
 
         export default class VisageHelloExtension extends Extension {
             enable() {
                 this._inj = new InjectionManager();
+                const stopPulse = (prompt) => {
+                    const box = prompt._visageBadge;
+                    if (!box)
+                        return;
+                    box._visageDone = true;
+                    if (box._visagePulseId) {
+                        GLib.source_remove(box._visagePulseId);
+                        box._visagePulseId = 0;
+                    }
+                    box._visageIconRef?.remove_all_transitions();
+                    box.visible = false;
+                };
                 const ensureBadge = (prompt) => {
                     if (prompt._visageBadge)
                         return prompt._visageBadge;
@@ -477,31 +518,66 @@ in
                     });
                     box.set_pivot_point(0.5, 0.5);
                     box._visageIconRef = icon;
+                    box._visagePulseId = 0;
+                    box.connect('destroy', () => {
+                        if (box._visagePulseId) {
+                            GLib.source_remove(box._visagePulseId);
+                            box._visagePulseId = 0;
+                        }
+                        prompt._visageBadge = null;
+                        prompt._visageIcon = null;
+                    });
                     prompt.insert_child_at_index(box, 0);
                     prompt._visageBadge = box;
                     prompt._visageIcon = icon;
                     return box;
                 };
-                const pulse = (box) => {
-                    const icon = box._visageIconRef;
-                    if (!icon || !box.visible || box._visageDone)
-                        return;
-                    icon.ease({
-                        opacity: 80,
-                        duration: 450,
-                        mode: Clutter.AnimationMode.EASE_IN_OUT_SINE,
-                        onComplete: () => {
-                            if (!box.visible || box._visageDone)
-                                return;
-                            icon.ease({
-                                opacity: 255,
-                                duration: 450,
-                                mode: Clutter.AnimationMode.EASE_IN_OUT_SINE,
-                                onComplete: () => pulse(box),
-                            });
-                        },
-                    });
+                const startPulse = (box) => {
+                    if (box._visagePulseId) {
+                        GLib.source_remove(box._visagePulseId);
+                        box._visagePulseId = 0;
+                    }
+                    let dim = true;
+                    const step = () => {
+                        const icon = box._visageIconRef;
+                        if (!icon || !box.visible || box._visageDone) {
+                            box._visagePulseId = 0;
+                            return GLib.SOURCE_REMOVE;
+                        }
+                        icon.ease({
+                            opacity: dim ? 70 : 255,
+                            duration: 420,
+                            mode: Clutter.AnimationMode.EASE_IN_OUT_SINE,
+                        });
+                        box.style = dim
+                            ? 'padding: 12px; border-radius: 999px; background-color: rgba(96, 165, 250, 0.08); border: 2px solid rgba(96, 165, 250, 0.35); margin-bottom: 10px;'
+                            : 'padding: 12px; border-radius: 999px; background-color: rgba(96, 165, 250, 0.24); border: 2px solid rgba(96, 165, 250, 0.95); margin-bottom: 10px;';
+                        dim = !dim;
+                        return GLib.SOURCE_CONTINUE;
+                    };
+                    step();
+                    box._visagePulseId = GLib.timeout_add(GLib.PRIORITY_DEFAULT, 450, step);
                 };
+
+                this._inj.overrideMethod(UnlockDialog.prototype, '_onReset', original => {
+                    return function (authPrompt, beginRequest) {
+                        if (this._activePage === this._clock) {
+                            this._visageDeferredReset = true;
+                            return;
+                        }
+                        original.apply(this, arguments);
+                    };
+                });
+
+                this._inj.overrideMethod(UnlockDialog.prototype, '_showPrompt', original => {
+                    return function (...args) {
+                        original.apply(this, args);
+                        if (this._visageDeferredReset) {
+                            this._visageDeferredReset = false;
+                            this._authPrompt?.reset();
+                        }
+                    };
+                });
 
                 this._inj.overrideMethod(AuthPrompt.prototype, 'begin', original => {
                     return function (...args) {
@@ -510,11 +586,10 @@ in
                             const box = ensureBadge(this);
                             box._visageDone = false;
                             box.visible = true;
-                            box.style = 'padding: 12px; border-radius: 999px; background-color: rgba(96, 165, 250, 0.16); border: 2px solid rgba(96, 165, 250, 0.75); margin-bottom: 10px;';
                             this._visageIcon.icon_name = 'face-smile-symbolic';
                             this._visageIcon.style = 'color: #60a5fa;';
                             this._visageIcon.opacity = 255;
-                            pulse(box);
+                            startPulse(box);
                         } catch {}
                     };
                 });
@@ -522,39 +597,21 @@ in
                 this._inj.overrideMethod(AuthPrompt.prototype, 'setQuestion', original => {
                     return function (...args) {
                         original.apply(this, args);
-                        try {
-                            if (this._visageBadge) {
-                                this._visageBadge._visageDone = true;
-                                this._visageBadge.remove_all_transitions();
-                                this._visageBadge.visible = false;
-                            }
-                        } catch {}
+                        try { stopPulse(this); } catch {}
                     };
                 });
 
                 this._inj.overrideMethod(AuthPrompt.prototype, 'verificationFailed', original => {
                     return function (...args) {
                         original.apply(this, args);
-                        try {
-                            if (this._visageBadge) {
-                                this._visageBadge._visageDone = true;
-                                this._visageBadge.remove_all_transitions();
-                                this._visageBadge.visible = false;
-                            }
-                        } catch {}
+                        try { stopPulse(this); } catch {}
                     };
                 });
 
                 this._inj.overrideMethod(AuthPrompt.prototype, 'reset', original => {
                     return function (...args) {
                         original.apply(this, args);
-                        try {
-                            if (this._visageBadge) {
-                                this._visageBadge._visageDone = true;
-                                this._visageBadge.remove_all_transitions();
-                                this._visageBadge.visible = false;
-                            }
-                        } catch {}
+                        try { stopPulse(this); } catch {}
                     };
                 });
             }
