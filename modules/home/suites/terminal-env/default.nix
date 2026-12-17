@@ -35,7 +35,7 @@ in
         zellij = enabled;
         herdr = {
           enable = true;
-          integrations = [ "pi" ];
+          integrations = [ "pi" "antigravity-cli" ];
           plugins = {
             mirror = {
               enable = true;
