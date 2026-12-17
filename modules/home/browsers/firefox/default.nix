@@ -22,8 +22,17 @@ in
   config = mkIf (cfg.enable && isGraphical) {
 
     home = {
-      packages = with pkgs; [
-        firefox
+      packages = [
+        (pkgs.firefox.override {
+          extraPolicies = {
+            Preferences = {
+              "media.webrtc.camera.allow-pipewire" = {
+                Value = true;
+                Status = "default";
+              };
+            };
+          };
+        })
       ];
 
       # programs.firefox = {
