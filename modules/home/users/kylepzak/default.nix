@@ -153,8 +153,14 @@ in
           rev = "main";
           hash = "sha256-I00zXSwuPYbYnFxrc1Dts+jT7qKyLEAw9sq7v1kIDJA=";
         };
-        nativeBuildInputs = [ pkgs.glib ];
+        nativeBuildInputs = [ pkgs.glib pkgs.python3 ];
         postPatch = ''
+          python3 -c '
+          import json
+          with open("metadata.json") as f: d = json.load(f)
+          d["session-modes"] = ["user", "unlock-dialog"]
+          with open("metadata.json", "w") as f: json.dump(d, f, indent=2)
+          '
           substituteInPlace extension.js \
             --replace-fail "if (this._lastSuccessKey === sliceKey)" \
               "const _cacheFile = GLib.build_filenamev([GLib.get_user_cache_dir(), \"potd-last-state.json\"]);
@@ -201,7 +207,9 @@ in
               show(metadata) {
                   this.hide();
 
-                  const bgGroup = Main.layoutManager.backgroundGroup ?? Main.layoutManager._backgroundGroup;
+                  const bgGroup = Main.sessionMode.currentMode === 'unlock-dialog'
+                      ? (Main.screenShield?._lockDialogGroup ?? Main.layoutManager.backgroundGroup ?? Main.layoutManager._backgroundGroup)
+                      : (Main.layoutManager.backgroundGroup ?? Main.layoutManager._backgroundGroup);
                   if (!bgGroup)
                       return;
 
@@ -450,7 +458,9 @@ in
         cat <<'EOF' > "$ext/extension.js"
         import Clutter from 'gi://Clutter';
         import St from 'gi://St';
+        import * as Main from 'resource:///org/gnome/shell/ui/main.js';
         import { AuthPrompt } from 'resource:///org/gnome/shell/gdm/authPrompt.js';
+        import { UnlockDialog } from 'resource:///org/gnome/shell/ui/unlockDialog.js';
         import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensions/extension.js';
 
         export default class VisageHelloExtension extends Extension {
@@ -499,17 +509,56 @@ in
                     });
                 };
 
-                this._inj.overrideMethod(AuthPrompt.prototype, 'startSpinning', original => {
+                this._inj.overrideMethod(AuthPrompt.prototype, 'begin', original => {
+                    return function (...args) {
+                        const startAnim = () => {
+                            try {
+                                const box = ensureBadge(this);
+                                box._visageDone = false;
+                                box.visible = true;
+                                box.style = 'padding: 12px; border-radius: 999px; background-color: rgba(96, 165, 250, 0.16); border: 2px solid rgba(96, 165, 250, 0.75); margin-bottom: 10px;';
+                                this._visageIcon.icon_name = 'face-smile-symbolic';
+                                this._visageIcon.style = 'color: #60a5fa;';
+                                pulse(box);
+                            } catch {}
+                        };
+                        try {
+                            const dlg = Main.screenShield?._dialog;
+                            if (dlg && dlg._clock && dlg._activePage === dlg._clock) {
+                                dlg._visageDeferredBegin = () => {
+                                    original.apply(this, args);
+                                    startAnim();
+                                };
+                                return;
+                            }
+                        } catch {}
+                        original.apply(this, args);
+                        startAnim();
+                    };
+                });
+
+                this._inj.overrideMethod(UnlockDialog.prototype, '_showPrompt', original => {
                     return function (...args) {
                         original.apply(this, args);
                         try {
-                            const box = ensureBadge(this);
-                            box._visageDone = false;
-                            box.visible = true;
-                            box.style = 'padding: 12px; border-radius: 999px; background-color: rgba(96, 165, 250, 0.16); border: 2px solid rgba(96, 165, 250, 0.75); margin-bottom: 10px;';
-                            this._visageIcon.icon_name = 'face-smile-symbolic';
-                            this._visageIcon.style = 'color: #60a5fa;';
-                            pulse(box);
+                            if (this._visageDeferredBegin) {
+                                const fn = this._visageDeferredBegin;
+                                this._visageDeferredBegin = null;
+                                fn();
+                            }
+                        } catch {}
+                    };
+                });
+
+                this._inj.overrideMethod(AuthPrompt.prototype, 'setQuestion', original => {
+                    return function (...args) {
+                        original.apply(this, args);
+                        try {
+                            if (this._visageBadge) {
+                                this._visageBadge._visageDone = true;
+                                this._visageBadge.remove_all_transitions();
+                                this._visageBadge.visible = false;
+                            }
                         } catch {}
                     };
                 });

@@ -278,11 +278,14 @@ with lib.${namespace};
       liveness.enable = false;
     };
 
-  security.pam.services.gnome-shell.rules.auth.visage = {
-    order = 900;
-    control = "[success=done default=ignore]";
-    modulePath = "${config.services.visage.package}/lib/security/pam_visage.so";
-    settings.timeout = 6;
+  security.pam.services = {
+    gdm-password.enableGnomeKeyring = true;
+    gnome-shell.rules.auth.visage = {
+      order = 900;
+      control = "[success=done default=ignore]";
+      modulePath = "${config.services.visage.package}/lib/security/pam_visage.so";
+      settings.timeout = 6;
+    };
   };
 
   # Fingerprint reader: TODO(hardware) — identify the device on first boot
