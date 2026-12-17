@@ -113,8 +113,9 @@ pkgs.stdenvNoCC.mkDerivation {
                         if (_curUri.startsWith('file://')) {
                             const _srcPath = decodeURIComponent(_curUri.slice(7));
                             if (GLib.file_test(_srcPath, GLib.FileTest.EXISTS)) {
-                                const [, _img] = GLib.file_get_contents(_srcPath);
-                                GLib.file_set_contents('/var/cache/potd/wallpaper.jpg', _img);
+                                Gio.File.new_for_path(_srcPath).copy(
+                                    Gio.File.new_for_path('/var/cache/potd/wallpaper.jpg'),
+                                    Gio.FileCopyFlags.OVERWRITE, null, null);
                                 GLib.chmod('/var/cache/potd/wallpaper.jpg', 0o644);
                             }
                         }
@@ -140,8 +141,9 @@ pkgs.stdenvNoCC.mkDerivation {
         "this._bgSettings.set_string('picture-uri-dark', uri);
             try {
                 if (GLib.file_test('/var/cache/potd', GLib.FileTest.IS_DIR)) {
-                    const [, _img] = GLib.file_get_contents(destPath);
-                    GLib.file_set_contents('/var/cache/potd/wallpaper.jpg', _img);
+                    Gio.File.new_for_path(destPath).copy(
+                        Gio.File.new_for_path('/var/cache/potd/wallpaper.jpg'),
+                        Gio.FileCopyFlags.OVERWRITE, null, null);
                     GLib.chmod('/var/cache/potd/wallpaper.jpg', 0o644);
                 }
             } catch {}"

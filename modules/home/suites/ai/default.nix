@@ -73,6 +73,39 @@ let
   };
 
   generatedMcpConfig = jsonFormat.generate "mcp.json" mcpPiConfig;
+
+  # Antigravity (agy) MCP config (~/.gemini/config/mcp_config.json).
+  # agy supports stdio and Streamable HTTP (`url`), not legacy HTTP+SSE (/sse).
+  # Bridge `"remote"` (/sse) servers via mcp-remote over stdio.
+  mcpAgyJson = builtins.mapAttrs (
+    name: server:
+    if server.type == "streamable-http" then
+      { url = server.url; }
+    else if server.type == "remote" then
+      {
+        command = "${pkgs.nodejs}/bin/npx";
+        args = [
+          "-y"
+          "mcp-remote"
+          server.url
+          "--transport"
+          "sse-only"
+        ]
+        ++ lib.optional (lib.hasPrefix "http://" server.url) "--allow-http";
+      }
+    else
+      {
+        command = server.command;
+        args = server.args;
+      }
+      // lib.optionalAttrs (server.env != { }) { env = server.env; }
+  ) enabledServers;
+
+  mcpAgyConfig = {
+    mcpServers = mcpAgyJson;
+  };
+
+  generatedAgyMcpConfig = jsonFormat.generate "mcp_config.json" mcpAgyConfig;
 in
 {
   options.${namespace}.suites.ai = with types; {
@@ -190,11 +223,17 @@ in
         ".pi/web-search.json".text = builtins.toJSON { workflow = "auto-summary"; };
       };
     })
+    (mkIf (cfg.enable && cfg.mcp.enable && cfg.agent.antigravity.enable) {
+      home.file.".gemini/config/mcp_config.json".source = generatedAgyMcpConfig;
+    })
     (mkIf cfg.enable {
 
       home.packages =
         with pkgs;
-        (optional cfg.agent.antigravity.enable antigravity-cli)
+        (optionals cfg.agent.antigravity.enable [
+          antigravity-cli
+          bubblewrap
+        ])
         ++ (optional cfg.agent.claude.enable claude-code)
         ++ [ pkgs.${namespace}.ketch ]
         ++ [ pkgs.${namespace}."fifo-proxy" ]
