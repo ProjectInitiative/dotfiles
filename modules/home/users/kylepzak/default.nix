@@ -432,6 +432,124 @@ in
         '';
         passthru.extensionUuid = "wl-clipboard-focus@projectinitiative.dev";
       };
+
+      gnomeExtensionVisageHello = pkgs.runCommand "gnome-shell-extension-visage-hello" {
+        passthru.extensionUuid = "visage-hello@projectinitiative.dev";
+      } ''
+        ext="$out/share/gnome-shell/extensions/visage-hello@projectinitiative.dev"
+        mkdir -p "$ext"
+        cat <<'EOF' > "$ext/metadata.json"
+        {
+          "uuid": "visage-hello@projectinitiative.dev",
+          "name": "Visage Lock Screen Animation",
+          "description": "Windows Hello style pulsing face-scan animation on the GNOME lock screen during Visage PAM verification.",
+          "shell-version": ["48", "49", "50", "51"],
+          "session-modes": ["user", "unlock-dialog"]
+        }
+        EOF
+        cat <<'EOF' > "$ext/extension.js"
+        import Clutter from 'gi://Clutter';
+        import St from 'gi://St';
+        import { AuthPrompt } from 'resource:///org/gnome/shell/gdm/authPrompt.js';
+        import { Extension, InjectionManager } from 'resource:///org/gnome/shell/extensions/extension.js';
+
+        export default class VisageHelloExtension extends Extension {
+            enable() {
+                this._inj = new InjectionManager();
+                const ensureBadge = (prompt) => {
+                    if (prompt._visageBadge)
+                        return prompt._visageBadge;
+                    const icon = new St.Icon({
+                        icon_name: 'face-smile-symbolic',
+                        icon_size: 40,
+                        style: 'color: #60a5fa;',
+                    });
+                    const box = new St.Bin({
+                        child: icon,
+                        x_align: Clutter.ActorAlign.CENTER,
+                        style: 'padding: 12px; border-radius: 999px; background-color: rgba(96, 165, 250, 0.16); border: 2px solid rgba(96, 165, 250, 0.75); margin-bottom: 10px;',
+                    });
+                    box.set_pivot_point(0.5, 0.5);
+                    prompt.insert_child_at_index(box, 0);
+                    prompt._visageBadge = box;
+                    prompt._visageIcon = icon;
+                    return box;
+                };
+                const pulse = (box) => {
+                    if (!box.visible || box._visageDone)
+                        return;
+                    box.ease({
+                        scale_x: 1.12,
+                        scale_y: 1.12,
+                        opacity: 255,
+                        duration: 550,
+                        mode: Clutter.AnimationMode.EASE_IN_OUT_SINE,
+                        onComplete: () => {
+                            if (!box.visible || box._visageDone)
+                                return;
+                            box.ease({
+                                scale_x: 0.96,
+                                scale_y: 0.96,
+                                opacity: 175,
+                                duration: 550,
+                                mode: Clutter.AnimationMode.EASE_IN_OUT_SINE,
+                                onComplete: () => pulse(box),
+                            });
+                        },
+                    });
+                };
+
+                this._inj.overrideMethod(AuthPrompt.prototype, 'startSpinning', original => {
+                    return function (...args) {
+                        original.apply(this, args);
+                        try {
+                            const box = ensureBadge(this);
+                            box._visageDone = false;
+                            box.visible = true;
+                            box.style = 'padding: 12px; border-radius: 999px; background-color: rgba(96, 165, 250, 0.16); border: 2px solid rgba(96, 165, 250, 0.75); margin-bottom: 10px;';
+                            this._visageIcon.icon_name = 'face-smile-symbolic';
+                            this._visageIcon.style = 'color: #60a5fa;';
+                            pulse(box);
+                        } catch {}
+                    };
+                });
+
+                this._inj.overrideMethod(AuthPrompt.prototype, 'verificationFailed', original => {
+                    return function (...args) {
+                        original.apply(this, args);
+                        try {
+                            if (this._visageBadge) {
+                                this._visageBadge._visageDone = true;
+                                this._visageBadge.remove_all_transitions();
+                                this._visageBadge.visible = false;
+                            }
+                        } catch {}
+                    };
+                });
+
+                this._inj.overrideMethod(AuthPrompt.prototype, 'reset', original => {
+                    return function (...args) {
+                        original.apply(this, args);
+                        try {
+                            if (this._visageBadge) {
+                                this._visageBadge._visageDone = true;
+                                this._visageBadge.remove_all_transitions();
+                                this._visageBadge.visible = false;
+                            }
+                        } catch {}
+                    };
+                });
+            }
+
+            disable() {
+                if (this._inj) {
+                    this._inj.clear();
+                    this._inj = null;
+                }
+            }
+        }
+        EOF
+      '';
     in mkIf gnomeEnabled {
       enable = true;
       extensions = with pkgs.gnomeExtensions; [
@@ -441,6 +559,7 @@ in
         { package = gnomeExtensionLockscreen; }
         { package = gnomeExtensionQuakeTerminal; }
         { package = gnomeExtensionWlClipboardFocus; }
+        { package = gnomeExtensionVisageHello; }
         # Add { package = pop-shell; } if the tiling workflow is wanted.
       ];
     };
