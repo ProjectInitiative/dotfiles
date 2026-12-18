@@ -77,6 +77,18 @@ reg query "HKLM\SYSTEM\CurrentControlSet\Services\nvpep\Parameters" /s > C:\slu-
 
 ### 4. Live registers via `kdARM64.exe -kl` (this already worked for the NVMe capture)
 
+**Prerequisites — local kernel debugging must be enabled:**
+
+- `kdARM64.exe` from the **ARM64 Windows SDK Debugging Tools** on PATH (run from an
+  **elevated** prompt).
+- `bcdedit /debug on` **and a reboot** — `-kl` (local kernel debug) refuses to attach
+  without it. Check the current state with
+  `bcdedit /enum "{current}" | findstr /i debug` (expect `debug Yes`); enable with
+  `bcdedit /debug on` (elevated), then reboot.
+- If you enabled it for the earlier NVMe capture and never turned it off, it is still on —
+  just verify. Turn it back off afterwards with `bcdedit /debug off` + reboot.
+- Local `-kl` needs no serial/network debug transport.
+
 The SSPM window is `0x1C8B0000` (len `0x20000`); the SCPSYS/SPM block from the PEPD `_DSM`
 is `0x1C87B000`. Read them **while the lid is closed / after the GPU is idle in D3**, and
 again in D0 for comparison:
