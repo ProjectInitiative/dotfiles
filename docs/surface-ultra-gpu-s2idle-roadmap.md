@@ -1,5 +1,16 @@
 # Surface Laptop Ultra (`N1X` / `GB10Y` / `0x2e03`) — Sub-1W `s2idle` GPU Rail-Gating Roadmap
 
+> **Status (2026-12-18):** investigation of both options is done — see
+> `docs/surface-ultra-gpu-rail-findings.md` for the results and
+> `docs/surface-ultra-windows-gpu-rail-extract.md` for the remaining Windows captures.
+> Key corrections to the plan below: `nv_pci_tegra_pm_init()` in `nvidia-open` is **not**
+> stubbed (the closed tree is); the blockers are `supports_tegra_igpu_rg` never being set
+> and the absence of a power domain to attach to (the ACPI `PFRR` `_ON`/`_OFF` are empty).
+> The GPU rail is an **MTK SCPSYS domain** driven by `nvpep.sys` over the SSPM/SCMI
+> mailbox (`NVDA8400`, `0x1C8B0000`). `n1x_carveout_memmap` does not exist in any searched
+> artifact. Windows reference binaries (`nvlddmkm.sys` 616.00 ARM64 for `10de:2e03`,
+> `nvpep.sys`) were obtained from public downloads — no reboot needed.
+
 **Goal:** Eliminate the remaining `~0.94 W`–`1.12 W` standby gap vs Windows (`1.48 W` Linux `Standby-DRIPS` vs `0.356 W` Windows `sleepstudy`) so `s2idle` drops below `1 W` (cold backpack sleep).
 
 ## Established Baseline & Evidence

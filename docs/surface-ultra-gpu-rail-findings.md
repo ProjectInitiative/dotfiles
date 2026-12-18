@@ -1,0 +1,193 @@
+# Surface Laptop Ultra — GPU Rail-Gating Investigation Findings (2026-12-18)
+
+Follow-up to `docs/surface-ultra-gpu-s2idle-roadmap.md` (Options 1 and 2).
+All work was read-only w.r.t. the running system; scratch workspace was `/tmp/slu-gpu-ws`
+(not committed). Companion runbook for the remaining Windows captures:
+`docs/surface-ultra-windows-gpu-rail-extract.md`.
+
+## 1. Executive summary
+
+The roadmap's premise was slightly off in a way that **helps**: the `nvidia-open` C code
+for Tegra iGPU rail-gating is **not** stubbed out — it is fully present and compiled into
+the running module. Two small things stop it from engaging, and one genuinely new piece
+(a ~200-line rail driver) is needed to actually cut the rail.
+
+| | Option 1 (`nvidia-open` 620.85.02) | Option 2 (`nvdriver`, Rust) |
+|---|---|---|
+| Status | **Path of least resistance** — 2 small C patches + 1 new small driver | Phase 1 (device profile) is ~50-90 lines; Phase 2+ is a large bring-up |
+| Blockers | (a) `supports_tegra_igpu_rg` never set; (b) no power domain to attach to | GSP-RM bring-up on `0x2e03` never attempted; `n1x_carveout_memmap` does not exist |
+| Unknowns | SSPM/SCMI command words + doorbell offset (runtime) | real `PMC_BOOT_0` for `2e03` |
+
+**Is the goal (sub-1 W `s2idle`) achievable?** Yes, and the evidence is strong:
+Windows reaches 0.356 W on this exact hardware, and its sleepstudy shows
+`\_SB.PCIF.RP0/IGPU` gated 99.9% of the time (0.11 s active). The GPU's ~0.94 W idle draw
+is the bulk of the 1.12 W Linux gap. The mechanism Windows uses is now identified
+(NVIDIA PEP driver → SCMI mailbox on the MTK SSPM device, gating MTK SCPSYS power domains).
+What remains is implementation, not discovery — with one caveat: the last two constants
+(SCMI command IDs, doorbell offset) live in runtime data and need either a Windows register
+dump or a longer RE session.
+
+## 2. Option 1 — what is actually missing
+
+### 2.1 The C implementation is complete and compiled in
+
+Built `nvidia.ko` (nix store `1sm6a3vy…-nvidia-open-620.85.02-7.3.8`) imports
+`dev_pm_domain_attach`, `dev_pm_genpd_suspend`, `dev_pm_genpd_resume`,
+`pm_runtime_forbid`, `pm_runtime_enable`, `of_property_read_u32`. Kernel config has
+`CONFIG_PM_DEVFREQ=y`, `CONFIG_PM_GENERIC_DOMAINS=y`, `CONFIG_PM_GENERIC_DOMAINS_OF=y`.
+
+Call chain in `kernel-open/`:
+
+| step | site |
+|---|---|
+| probe → RM init | `nvidia/nv-pci.c:1217` `rm_init_private_state()` (RM sets `is_tegra_pci_igpu`) |
+| dynamic PM init | `nvidia/nv-pci.c:1383` `rm_init_tegra_dynamic_power_management()` |
+| RM gate | blob `.text+0xcfadc0`: requires `(pr3_acpi_method_present \| supports_tegra_igpu_rg)`; with `DynamicPowerManagement==3` requires `supports_tegra_igpu_rg` |
+| pm init | `nvidia/nv.c:6225 nv_pci_tegra_pm_init()` — **real implementation** (the closed tree `kernel/nvidia/nv.c:5962` is the stub) |
+| power-domain attach | `nvidia/nv.c:6189 nv_pci_tegra_register_power_domain()` — needs `of_node` + DT `power-domains` |
+| success | `is_tegra_pci_igpu_rg_enabled = 1`; `/proc/driver/nvidia/gpus/*/power` flips to `Enabled` |
+| suspend / resume | `nvidia/nv.c:4818` `dev_pm_genpd_suspend()`, `:4926` `dev_pm_genpd_resume()` |
+| clock guard | `nvidia/nv-clk.c:511-517` |
+
+### 2.2 Blocker A — `supports_tegra_igpu_rg` is never set in open C
+
+Grep: only `common/inc/nv.h:498` (declaration), `nvidia/nv-pci.c:878` (read) and the RM blob.
+The RM sets it from the GC6/GCOff capability report, which GB10Y reports as unsupported
+(`/proc/driver/nvidia/gpus/*/power`: `Video Memory Self Refresh: Not Supported`,
+`Video Memory Off: Not Supported`).
+
+Fix: force it for `0x2e03` right after `rm_init_private_state()` (`nv-pci.c:1217`), i.e.
+before `rm_init_tegra_dynamic_power_management()` at `nv-pci.c:1383` (the RM consults the
+flag inside that call). Hazard: `nv_init_tegra_gpu_pg_mask()` (`nv-pci.c:870`) does
+`of_property_read_u32(pci_dev->dev.of_node, …)` → NULL deref on an ACPI platform; needs an
+`if (np)` guard.
+
+### 2.3 Blocker B — no power domain to attach to, and no ACPI rail
+
+- `\_SB.PCIF.RP0.IGPU` (the GPU ACPI node, `SSDT3.dsl:2159`) has no `_PR0/_PR3` of its own.
+  Its parent `\_SB.PCIF.RP0` (`SSDT3.dsl:2143`) points `_PR0/_PR3/_PRR` at
+  `PowerResource (PFRR)` — whose **`_ON` and `_OFF` are empty** (`SSDT3.dsl:282`).
+  So ACPI has nothing to gate; `dev_pm_domain_attach()` would find at best a no-op domain.
+- `\_SB.PEPD` (`NVDA6210` / `PNP0D80`, `DSDT.dsl:6801`) is the Windows PEP device. Its `_DSM`
+  has 4 UUIDs; the Microsoft Modern Standby one (`11e00d56-…`) functions 3..9 are pure
+  `Notify(PEPD, 0xC3..0xC9)` shims — the work is in the PEP driver.
+- `\_SB.SSPM` (`NVDA8400`, `DSDT.dsl:15745`) is the SoC power/mailbox device:
+  `Memory32Fixed(0x1C8B0000, 0x20000)` + GSIs `0x3B4/0x3B6` (Linux IRQ 39/40), no methods.
+- Linux has **no driver** for either `NVDA6210` or `NVDA8400`.
+
+### 2.4 The PEPD `_DSM` payloads decode to the MTK SCPSYS domain tables
+
+Evaluated offline with ACPICA `acpiexec` (they are static AML packages):
+
+| UUID `596ff91f-…` func | content |
+|---|---|
+| 1 | `"Tumaz"` (MT8901 codename), `0x01AD`, `0x07`, MMIO list: `0x1C800000`, `0x1C87B000`, `0x1C87B004`, `0x26`, `0xA9`, `0x0F`, `0x3C`, `0x09`, `0x1C874004`, `0x1C874040`, `0x1C87B008` |
+| 2 | 7 hardware rails: `HW01-02.DDREN` 0x50/0x40/0x4F, `HW03.APSRC` 0x90/0x38/0x09, `HW04.EMI` 0xC8/0x39/0x0A, `HW05.BUSPLL` 0x0174/0x39/0x0B, `HW06.INFRA` 0x0101/0x3B/0x0C, `HW07.SRCCLKENA/26M` 0x15/0x3A/0x0D, `HW08.VCORE` 0x013C/0x38/0x0F |
+| 3 | SCPSYS domain list #1 (0x81 entries): `HFRP_DISP`=2, `HFRP_DLA`=3, `HFRP_HDA`=4, **`HFRP_IGPU`=5**, `SSPM`=0x10, `SCPSYS`=0x11, `IGPU`=0x15, `MM_PROC`=0x0D, … |
+| 4 | SCPSYS domain list #2 (0x73 entries): `IGPU`=10, `SCPSYS`=6, `SSPM`=5, `IMGSYS`=1, `CAMSYS`=2, … |
+| 5 | `0x1000`, `0x1004`, `0x1008` |
+
+UUID `516bb664-…` f1 = the DPMT device list (78 entries), including
+`\_SB.PCIF.RP0.IGPU`, `\_SB.PCIF.RP0`, all 6 CPU clusters, USB/UBF/I2C/SPI/DLA/DSP/ISP.
+
+`GDSC(device-path)` fills the `SRTP` standby-constraint package but has branches only for
+USB/UBF/PCI/RP0/DSP/I2C — not for the IGPU (it takes the default path).
+
+⇒ **The GPU rail is an MTK SCPSYS power domain** (`HFRP_IGPU` / `IGPU`), driven on Windows by
+`nvpep.sys` over the SSPM/SCMI mailbox. Linux mainline `mtk-pm-domains` does not know
+MT8901/"Tumaz", and this box boots ACPI (no DT node), so the rail driver must be an
+ACPI-bound driver / genpd provider.
+
+### 2.5 What `nvpep.sys` does (static RE + headless Ghidra)
+
+`nvpep.sys` (NVIDIA PEP, ARM64, 0.48 MB, sha256 `94422848…a4ccd500`) links NVIDIA's DMF
+modules **DMF_Mailbox** + **DMF_Scmi** — SCMI over shared memory:
+
+- doorbell/status = 32-bit MMIO pointer at mailbox ctx `+0x10`, written with `1<<channel`
+  (`FUN_1400481c8`), read at `FUN_1400482d8`;
+- shared-memory base at ctx `+0x30`, per-channel stride at PEP ctx `+0x48` — confirmed by
+  decompiling `FUN_1400485b8`: `slot = shmem_base + stride * channel`;
+- 0x38-byte SCMI message, 6 command words at `+0x20..+0x37` (`FUN_1400470c0`);
+  3 response words; ISR frees the slot (`FUN_1400479c8` → `FUN_140048fd8`);
+- `PoFxRegisterPlugin` callbacks at `0x14000cf50 / 0x14000cf60 / 0x14000d0a0`;
+- 10 ACPI method handlers matching PEPD's methods (`PLID, PSHI, PSLI, PSSR, GWPD/GWPS, GSFA,
+  GSIN, CKSR, GDSC, ELST`) via the `AeiB/AeiC/AeiI/AeiS` target paths, plus `_DSM` helper
+  `ATMo.AeiC._DSM` at `0x140074bc8`;
+- per-device 0xa8-byte table (ptr `[PEP+0x238]`, count `[PEP+0x234]`), populated from a TLV
+  buffer by `FUN_140004da8` (tag dispatch: `140003ef8`/`1400040c8`/`140004928`/`140004298`);
+- registry knobs: `SSPMCMFLOW`, `SspmCmdTimeout`, `SspmBusyCmdTimeout`, `SkipScmiFlag`,
+  `SleepstudyFlags`, `DisablePCIeWakeSource`, `StandbyConstraintSettings`, `DVFSRC`,
+  `CpuIdle\SuspendMode`, `Wps*`/`EffRank`/`PerfRank`, `HibernateSettings`.
+
+**Still unresolved (runtime data, not static):** the numeric SCMI command words for the GPU
+rail transition (no static immediates) and the doorbell register offset inside `0x1C8B0000`
+(set through DMF vtable indirection).
+
+## 3. Option 2 — `nvdriver` GB20B/GB10Y (10de:2e03)
+
+- `2e03` appears nowhere in nvdriver. Add it via the hand-maintained `CMP_UNLOCK_PRODUCTS`
+  slice (`src/nvidia/src/hardware.rs:42-165`) — avoids churning the 580.178.04-pinned
+  fixtures (`abi/hardware/product-matrix.json` digest-pinned in `provenance.json`, with
+  `PRODUCTS.len()==1129` guards in `hardware.rs:477` and `tools/generate_hardware.py:13-14`).
+- Name override needed (`hardware.rs:179`), since the 580 oracle table returns "Unknown".
+- HAL/firmware side already knows GB10Y: `GspFirmwareChipFamily::Gb10y = 11`
+  (`src/nvidia/src/gpu/gsp_boot.rs:1701`) selected for `(Blackwell1, impl 0xb)`;
+  `CHIPS[63]` admits the tuple; `TEGRA_SOC_PROFILES` T264/GB20B has `supports_railgating=true`.
+- Inferred identity: GB10Y = Blackwell1 impl 0xb ⇒ `PMC_BOOT_0 = 0x1ab000a1`
+  (GB20B is Blackwell2 `0x1bb000a1`) — **unverified on hardware**.
+- `n1x_carveout_memmap` (named in the roadmap) **does not exist** in nvdriver, its git
+  history, 620.85.02 Linux/Windows sources or binaries, or the Windows artifacts. Only
+  `nv_get_carveout_info`/`disp_scanout_carveout` and `N1xGpuPpsOverride` exist.
+- `EnableS0ixPowerManagement = 0` confirmed at `kernel-open/nvidia/procfs_params.h:78`.
+
+Phase 1 patch list (~50-90 lines, 2-4 files) is in the scratch notes
+(`/tmp/slu-gpu-ws/notes/agent-nvdriver.md`); summary: `hardware.rs` override + name override
++ tests, `chip_arch.rs`/`gsp_boot.rs` test pins, `docs/50-series-notes.md` row.
+
+## 4. Windows reference artifacts (obtained without booting Windows)
+
+| artifact | source | notes |
+|---|---|---|
+| `SurfaceLaptopUltra_Win11_28000_26.121.12892.0.msi` (1.65 GB) | Microsoft Download Center id=108884 | contains `nvpep.sys`, `nvadsp/nvCCU/nvSCP/nvCmdq/nvsrootmbx/nvgpio/nvPda/nvpcf.sys`, Surface ACPI/platform drivers. **No `nvlddmkm.sys`** |
+| `616.00_DeveloperPreview_win11_arm64_International.exe` (739 MB) | developer.download.nvidia.com | contains `Display.Driver/nvlddmkm.sys` (122.8 MB ARM64), `nv_surface_woa.inf`, `gsp_ga10x.bin`, `NVPCF/nvpcf.sys` |
+
+`nv_surface_woa.inf` lists **our exact device**:
+`PCI\VEN_10DE&DEV_2E03&SUBSYS_01091414` = "NVIDIA RTX Spark N1X (6144-core Blackwell RTX GPU)"
+(plus `2E06`, `2E13`).
+
+For `2e03` the INF sets: `EnableRuntimePowerManagement=1`, `PCIEPowerControl=0x35`,
+`R590WOA_5680621/5830762/6194194/6265715=1`, and **deletes** `RMUseAggressiveGC6`.
+`nvlddmkm.sys` carries `AllowHWGC6`, `RMGC6Feature/Parameters/Stats`, `RMGCOffFeature`,
+`EnableGC6InDisplayOffState`, `GC6Threshold`, `RequestCorePowerRail`, `PWR_RAIL_MISMATCH`,
+`UNLOAD_DRIVER_VOLTAGE_RAIL_0..4`, `RMSkipTegraClkInit`, `RMTegraClkConfig`.
+
+## 5. Recommended next steps
+
+1. **Windows capture** (runbook: `docs/surface-ultra-windows-gpu-rail-extract.md`):
+   `kdARM64` dumps of the SSPM window `0x1C8B0000` and SCPSYS block `0x1C87B000` in D0 vs D3,
+   `nvpep` parameters, installed driver build, GPU PnP power caps.
+2. **Option 1 harness patch** (testable immediately, no rail cut yet): force
+   `supports_tegra_igpu_rg` for `0x2e03` after `rm_init_private_state()`, guard
+   `nv_init_tegra_gpu_pg_mask()`, add a non-DT attach path in
+   `nv_pci_tegra_register_power_domain()`. Expected observable:
+   `/proc/driver/nvidia/gpus/*/power` → `Tegra iGPU Rail-Gating: Enabled`, and
+   `000f:01:00.0/power/runtime_status` reaching `suspended`.
+3. **Rail driver** (genpd provider bound to `NVDA8400`, or direct hook replacing
+   `dev_pm_genpd_suspend/resume` at `nv.c:4818/4926`) implementing the Windows sequence.
+   Validate with `sudo ~/slu-sleep-watts.sh` (target < 0.6 W).
+4. **Option 2 Phase 1** patch on a branch in `~/development/nvdriver`, then confirm the real
+   `PMC_BOOT_0` on hardware.
+5. Optional: add `GHIDRA_INSTALL_DIR = "${pkgs.ghidra}/lib/ghidra";` to the `rea` env block
+   in `modules/home/suites/ai/default.nix` so REA's decompiler works (Ghidra 12.0.4 is
+   already in the nix store; headless decompilation via
+   `ghidra-analyzeHeadless … -postScript Decomp.java <addr>` works today).
+
+## 6. Open questions
+
+1. Actual `PMC_BOOT_0`/`PMC_BOOT_42` for `10de:2e03` (inferred `0x1ab000a1` / `0x1aba1000`).
+2. SCMI protocol/message IDs for the GPU rail transition (runtime TLV → 0xa8 table).
+3. SSPM doorbell register offset inside `0x1C8B0000`.
+4. Source of the roadmap's `n1x_carveout_memmap` name (absent everywhere searched).
+5. Whether `2e03` allows PCIe FLR like other Blackwell1 (nvdriver currently allows it).
+6. Whether the RM sets `is_tegra_pci_igpu` for `2e03` (affects BAR validation skip and the
+   `nv-clk.c:511` guard).
