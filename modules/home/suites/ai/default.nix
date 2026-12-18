@@ -355,6 +355,14 @@ in
             text = builtins.readFile "${inputs.self}/modules/home/cli-apps/pi-coding-agent/extensions/workflow-ux.ts";
           };
 
+          # Antigravity-style one-line activity: collapses thinking blocks to a
+          # summary line and drives the working loader with live activity
+          # (/think toggles collapsed vs full thinking).
+          extensions.activity-summary = {
+            enable = true;
+            text = builtins.readFile "${inputs.self}/modules/home/cli-apps/pi-coding-agent/extensions/activity-summary.ts";
+          };
+
           # Pi packages from npm — pinned versions, auto-installed on startup
           packages = {
             pi-subagents = {
