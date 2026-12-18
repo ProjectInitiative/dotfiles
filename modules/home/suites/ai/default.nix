@@ -14,6 +14,20 @@ let
 
   jsonFormat = pkgs.formats.json { };
 
+  # REA's Ghidra provider requires a Ghidra 12.1.x install (verified build
+  # 12.1.4); nixpkgs still pins 12.0.4, which REA rejects with
+  # `unsupported_version` (GHIDRA_INSTALL_DIR is otherwise correct).
+  # Use ghidra-bin (the prebuilt release) — `pkgs.ghidra` is the from-source
+  # build whose nix patches do not apply to 12.1.4.
+  reaGhidra = pkgs.ghidra-bin.overrideAttrs (old: {
+    version = "12.1.4";
+    versiondate = "20260921";
+    src = pkgs.fetchzip {
+      url = "https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.1.4_build/ghidra_12.1.4_PUBLIC_20260921.zip";
+      hash = "sha256-ZD4Vs1i7BMvrneAbAiOc7F9iBj64Rbom+PaVO//TzK8=";
+    };
+  });
+
   # TensorFold GLM accepts per-request reasoning_effort. Its native levels are
   # low, high, and max; minimal aliases low and medium aliases high.
   glmReasoningOverride = {
@@ -205,7 +219,7 @@ in
               # this every analysis tool returns provider_unavailable (only
               # open_binary works). Nixpkgs' ghidra wrapper puts the install
               # tree under lib/ghidra (the dir containing support/, Ghidra/).
-              GHIDRA_INSTALL_DIR = "${pkgs.ghidra}/lib/ghidra";
+              GHIDRA_INSTALL_DIR = "${reaGhidra}/lib/ghidra";
             };
           };
         };
