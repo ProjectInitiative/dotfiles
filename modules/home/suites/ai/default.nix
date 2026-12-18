@@ -19,7 +19,7 @@ let
   # `unsupported_version` (GHIDRA_INSTALL_DIR is otherwise correct).
   # Use ghidra-bin (the prebuilt release) — `pkgs.ghidra` is the from-source
   # build whose nix patches do not apply to 12.1.4.
-  reaGhidra = pkgs.ghidra-bin.overrideAttrs (old: {
+  reaGhidraSrc = pkgs.ghidra-bin.overrideAttrs (old: {
     version = "12.1.4";
     versiondate = "20260921";
     src = pkgs.fetchzip {
@@ -27,6 +27,47 @@ let
       hash = "sha256-ZD4Vs1i7BMvrneAbAiOc7F9iBj64Rbom+PaVO//TzK8=";
     };
   });
+
+  # ghidra-bin 12.1.4 ships only linux_x86_64/win_x86_64 native decompiler
+  # binaries. On aarch64 REA needs os/linux_arm_64/{decompile,sleigh}, so build
+  # them from the release's own bundled C++ sources.
+  reaGhidraDecompiler = pkgs.stdenv.mkDerivation {
+    pname = "ghidra-decompiler";
+    version = "12.1.4";
+    src = "${reaGhidraSrc}/lib/ghidra/Ghidra/Features/Decompiler/src/decompile/cpp";
+    nativeBuildInputs = with pkgs; [
+      gnumake
+      bison
+      flex
+    ];
+    buildInputs = [ pkgs.zlib ];
+    buildPhase = ''
+      runHook preBuild
+      mkdir -p ghi_opt sla_opt
+      make -j$NIX_BUILD_CORES ghidra_opt sleigh_opt \
+        ARCH_TYPE= OSDIR=linux_arm_64 \
+        ADDITIONAL_FLAGS="-I${pkgs.zlib.dev}/include" \
+        LNK="-lz -L${pkgs.zlib}/lib"
+      runHook postBuild
+    '';
+    installPhase = ''
+      runHook preInstall
+      install -Dm755 ghidra_opt $out/bin/decompile
+      install -Dm755 sleigh_opt $out/bin/sleigh
+      runHook postInstall
+    '';
+  };
+
+  reaGhidra = pkgs.runCommand "ghidra-12.1.4-arm64" { } ''
+    mkdir -p $out/lib
+    cp -a ${reaGhidraSrc}/lib/ghidra $out/lib/ghidra
+    chmod -R u+w $out/lib/ghidra
+    d=$out/lib/ghidra/Ghidra/Features/Decompiler/os/linux_arm_64
+    mkdir -p $d
+    cp ${reaGhidraDecompiler}/bin/decompile $d/decompile
+    cp ${reaGhidraDecompiler}/bin/sleigh $d/sleigh
+    chmod +x $d/decompile $d/sleigh
+  '';
 
   # TensorFold GLM accepts per-request reasoning_effort. Its native levels are
   # low, high, and max; minimal aliases low and medium aliases high.
