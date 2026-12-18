@@ -7,8 +7,8 @@
 > stubbed (the closed tree is); the blockers are `supports_tegra_igpu_rg` never being set
 > and the absence of a power domain to attach to (the ACPI `PFRR` `_ON`/`_OFF` are empty).
 > The GPU rail is an **MTK SCPSYS domain** driven by `nvpep.sys` over the SSPM/SCMI
-> mailbox (`NVDA8400`, `0x1C8B0000`). `n1x_carveout_memmap` does not exist in any searched
-> artifact. Windows reference binaries (`nvlddmkm.sys` 616.00 ARM64 for `10de:2e03`,
+> mailbox (`NVDA8400`, `0x1C8B0000`). (`n1x_carveout_memmap` is the nixos-on-arm `n1x-carveout`
+> kernel module, not an nvdriver symbol.) Windows reference binaries (`nvlddmkm.sys` 616.00 ARM64 for `10de:2e03`,
 > `nvpep.sys`) were obtained from public downloads — no reboot needed.
 
 **Goal:** Eliminate the remaining `~0.94 W`–`1.12 W` standby gap vs Windows (`1.48 W` Linux `Standby-DRIPS` vs `0.356 W` Windows `sleepstudy`) so `s2idle` drops below `1 W` (cold backpack sleep).

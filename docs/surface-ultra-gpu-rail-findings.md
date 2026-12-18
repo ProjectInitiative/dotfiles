@@ -15,7 +15,7 @@ the running module. Two small things stop it from engaging, and one genuinely ne
 | | Option 1 (`nvidia-open` 620.85.02) | Option 2 (`nvdriver`, Rust) |
 |---|---|---|
 | Status | **Path of least resistance** — 2 small C patches + 1 new small driver | Phase 1 (device profile) is ~50-90 lines; Phase 2+ is a large bring-up |
-| Blockers | (a) `supports_tegra_igpu_rg` never set; (b) no power domain to attach to | GSP-RM bring-up on `0x2e03` never attempted; `n1x_carveout_memmap` does not exist |
+| Blockers | (a) `supports_tegra_igpu_rg` never set; (b) no power domain to attach to | GSP-RM bring-up on `0x2e03` never attempted; `n1x_carveout_memmap` lives in nixos-on-arm, not nvdriver |
 | Unknowns | SSPM/SCMI command words + doorbell offset (runtime) | real `PMC_BOOT_0` for `2e03` |
 
 **Is the goal (sub-1 W `s2idle`) achievable?** Yes, and the evidence is strong:
@@ -135,9 +135,13 @@ rail transition (no static immediates) and the doorbell register offset inside `
   `CHIPS[63]` admits the tuple; `TEGRA_SOC_PROFILES` T264/GB20B has `supports_railgating=true`.
 - Inferred identity: GB10Y = Blackwell1 impl 0xb ⇒ `PMC_BOOT_0 = 0x1ab000a1`
   (GB20B is Blackwell2 `0x1bb000a1`) — **unverified on hardware**.
-- `n1x_carveout_memmap` (named in the roadmap) **does not exist** in nvdriver, its git
-  history, 620.85.02 Linux/Windows sources or binaries, or the Windows artifacts. Only
-  `nv_get_carveout_info`/`disp_scanout_carveout` and `N1xGpuPpsOverride` exist.
+- `n1x_carveout_memmap` (named in the roadmap) is **not an nvdriver symbol**: it is the
+  nixos-on-arm kernel module `nixos-on-arm/packages/surface-ultra/n1x-carveout`
+  (`softdep nvidia pre: n1x_carveout_memmap`, `modules/surface-laptop-ultra/default.nix`),
+  which calls `memremap_pages(MEMORY_DEVICE_PRIVATE)` over the firmware-hidden GPU carveout
+  ranges so stock nvidia-open works. In nvdriver the closest code is
+  `gpu/gsp_boot.rs:589-616` (`calculate_wpr_carveout_size`) and `:332-343`
+  (`init_wpr_meta_gb10b`); in nvidia-open it is `nv-os-carveout-memory.c`.
 - `EnableS0ixPowerManagement = 0` confirmed at `kernel-open/nvidia/procfs_params.h:78`.
 
 Phase 1 patch list (~50-90 lines, 2-4 files) is in the scratch notes
@@ -187,7 +191,36 @@ For `2e03` the INF sets: `EnableRuntimePowerManagement=1`, `PCIEPowerControl=0x3
 1. Actual `PMC_BOOT_0`/`PMC_BOOT_42` for `10de:2e03` (inferred `0x1ab000a1` / `0x1aba1000`).
 2. SCMI protocol/message IDs for the GPU rail transition (runtime TLV → 0xa8 table).
 3. SSPM doorbell register offset inside `0x1C8B0000`.
-4. Source of the roadmap's `n1x_carveout_memmap` name (absent everywhere searched).
+4. ~~Source of the roadmap's `n1x_carveout_memmap` name~~ — resolved: it is the nixos-on-arm
+   `n1x-carveout` kernel module (see §3).
 5. Whether `2e03` allows PCIe FLR like other Blackwell1 (nvdriver currently allows it).
 6. Whether the RM sets `is_tegra_pci_igpu` for `2e03` (affects BAR validation skip and the
    `nv-clk.c:511` guard).
+
+## 7. Implementation progress (2026-12-18, second pass)
+
+Done and switched into the running system (`nh os switch`):
+
+- **REA Ghidra provider** — added `GHIDRA_INSTALL_DIR = "${pkgs.ghidra}/lib/ghidra";` to
+  the `rea` env block in `modules/home/suites/ai/default.nix`; `nh os switch` regenerated
+  `~/.pi/agent/mcp-adapter.json`. The REA MCP server needs a pi restart to pick up the new
+  env (the running server still reports `GHIDRA_INSTALL_DIR is not set`).
+- **nvidia-open harness patch** — `nixos-on-arm` commit `6afb28d`:
+  `packages/surface-ultra/nvidia-patches/0013-n1x-rail-gating-harness.patch`, wired into
+  `patchesOpen` in `nvidia-n1x.nix`, with `NVreg_EnableTegraIgpuRailGating=1` in the
+  `extraModprobeConfig` (`modules/surface-laptop-ultra/default.nix`). The patched module
+  built (`+11.6 KiB`) and is in the new generation — **a reboot is required** for it to load.
+  - After reboot check: `cat /proc/driver/nvidia/gpus/*/power` should show
+    `Tegra iGPU Rail-Gating: Enabled`; `dmesg | grep -i 'NVRM'` should show
+    `forcing supports_tegra_igpu_rg for GB10Y (10de:2e03)` and
+    `continuing without a power domain (harness mode)`;
+    `/sys/bus/pci/devices/000f:01:00.0/power/runtime_status`.
+  - Revert without rebuilding: set `NVreg_EnableTegraIgpuRailGating=0` in the modprobe
+    config (or boot the previous generation).
+  - The harness does **not** cut the rail (no genpd/SSPM provider) — it only makes
+    `is_tegra_pci_igpu_rg_enabled` true so the rest of the path can be exercised.
+- **pi activity-summary** — thinking blocks no longer scroll (marquee): the one-line summary
+  now anchors on the opening sentence instead of the streaming tail, and the working loader
+  shows the opening clause + a word counter.
+- **`n1x_carveout_memmap`** — corrected: it is the nixos-on-arm `n1x-carveout` kernel module
+  (`softdep nvidia pre: n1x_carveout_memmap`), not an nvdriver symbol.

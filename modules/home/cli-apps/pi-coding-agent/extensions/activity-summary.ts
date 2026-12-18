@@ -13,7 +13,7 @@
  */
 
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { sliceByColumn, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
+import { truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
 
 const THINK_PREFIX = "💭 ";
 const WORKING_THROTTLE_MS = 120;
@@ -37,23 +37,14 @@ function firstSentence(text: string): string {
   return m ? m[1] : text.slice(0, SUMMARY_MAX);
 }
 
-function tailSnippet(text: string, max = SUMMARY_MAX): string {
-  const total = visibleWidth(text);
-  if (total <= max) return text;
-  const keep = Math.max(1, max - 1);
-  return "…" + sliceByColumn(text, Math.max(0, total - keep), keep);
-}
-
-function summarizeThinking(
-  markdown: string,
-  streaming: boolean,
-  width: number,
-): string {
+function summarizeThinking(markdown: string, width: number): string {
   const cleaned = cleanThinking(markdown);
   if (!cleaned) return "";
   const avail = Math.max(8, width - visibleWidth(THINK_PREFIX));
-  // Live: keep the newest reasoning (tail) visible. Complete: opening sentence.
-  if (streaming) return THINK_PREFIX + tailSnippet(cleaned, avail);
+  // Always anchor on the opening sentence. The previous "streaming tail"
+  // scrolled left on every token (marquee) because the newest reasoning was
+  // re-rendered each delta; the opening sentence is stable once the first
+  // clause arrives, so the line sits still while the model thinks.
   return THINK_PREFIX + truncateToWidth(firstSentence(cleaned), avail, "…");
 }
 
@@ -102,10 +93,10 @@ export default function (pi: ExtensionAPI) {
 
   // ── Collapse thinking blocks to one line ──────────────────────────────────
   pi.registerMarkdownTransformer(
-    (markdown, { messageType, isStreaming, availableWidth }) => {
+    (markdown, { messageType, availableWidth }) => {
       if (messageType !== "assistant-thinking") return markdown;
       if (thinkingExpanded) return markdown;
-      return summarizeThinking(markdown, isStreaming, availableWidth) || markdown;
+      return summarizeThinking(markdown, availableWidth) || markdown;
     },
     { messageTypes: ["assistant-thinking"] },
   );
@@ -137,9 +128,13 @@ export default function (pi: ExtensionAPI) {
       thinkBuf += ev.delta ?? "";
       const cleaned = cleanThinking(thinkBuf);
       if (cleaned) {
+        // Stable opening clause (no tail marquee) + a word counter so the
+        // loader still shows progress while the sentence itself sits still.
+        const words = cleaned.split(/\s+/).length;
         setWorking(
           ctx,
-          THINK_PREFIX + tailSnippet(cleaned, WORKING_SNIPPET_MAX),
+          THINK_PREFIX + firstSentence(cleaned).slice(0, WORKING_SNIPPET_MAX) +
+            ` (${words}w)`,
         );
       }
       return;

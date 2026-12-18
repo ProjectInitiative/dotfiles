@@ -201,6 +201,11 @@ in
                 pkgs.${namespace}.jadx-headless-mcp
               }/share/java/jadx-headless-mcp-0.7.1-all.jar";
               JAVA_HOME = "${pkgs.jdk}";
+              # Ghidra provider: REA's native-binary decompiler backend. Without
+              # this every analysis tool returns provider_unavailable (only
+              # open_binary works). Nixpkgs' ghidra wrapper puts the install
+              # tree under lib/ghidra (the dir containing support/, Ghidra/).
+              GHIDRA_INSTALL_DIR = "${pkgs.ghidra}/lib/ghidra";
             };
           };
         };
