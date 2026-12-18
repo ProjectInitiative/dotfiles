@@ -224,3 +224,67 @@ Done and switched into the running system (`nh os switch`):
   shows the opening clause + a word counter.
 - **`n1x_carveout_memmap`** — corrected: it is the nixos-on-arm `n1x-carveout` kernel module
   (`softdep nvidia pre: n1x_carveout_memmap`), not an nvdriver symbol.
+
+## 8. Harness boot failure (2026-12-18) — patch 0013 Oopses at module load
+
+**Status: harness FORCED OFF (`NVreg_EnableTegraIgpuRailGating=0`). Do not re-enable
+until `nv_pci_tegra_pm_init()` guards a NULL platform device.**
+
+First reboot with the §7 harness (gen 97, Dec 18 10:43, nixos-on-arm `6afb28d`) never
+reached a usable system. Two boots were attempted; both died in the `nvidia` module load.
+Symptom as seen on the console: module loading appears to fail with a memory error, then
+`Failed to mount /boot`. Last known good generation = **96** (Dec 18 10:39, unpatched
+`nvidia-open` `v77zv2fa…`); first bad = **97** (`wg59x0s6…` + the modprobe option).
+
+### Evidence (journald, boot `-1` 12:04 and `-2` 12:00; both logs still in the journal)
+
+```
+Internal error: Oops: 0000000096000004 [#1]  SMP
+CPU: 8 UID: 0 PID: 1588 Comm: nv-probe-000f:0 Tainted: G  O  7.3.8 #1-NixOS PREEMPTLAZY
+pc : _raw_spin_lock_irqsave+0x2c/0x90
+lr : pm_runtime_enable+0x24/0x110
+Call trace:
+ nv_pci_tegra_pm_init+0x80/0xd0 [nvidia]
+ rm_init_dynamic_power_management+0x230/0x2e0 [nvidia]
+ nv_pm_init_dynamic+0x54/0x90 [nvidia]
+ nv_pci_probe_body.isra.0+0x9e4/0x1330 [nvidia]
+ nv_pci_probe_deferred_worker+0x1c/0x40 [nvidia]
+ kthread+0x134/0x150
+x0 : 00000000000000ec          <-- NULL-derived pointer
+note: nv-probe-000f:0[1588] exited with irqs disabled
+note: nv-probe-000f:0[1588] exited with preempt_count 1
+```
+
+~90 s later, the collateral damage (this is the "failed to mount /boot"):
+
+```
+systemd-modules-load.service: start operation timed out. Terminating.
+boot.mount: Failed with result 'timeout'.
+Failed to mount /boot.
+FAT-fs (nvme0n1p5): IO charset iso8859-1 not found
+Dependency failed for Watch /boot/loader/entries for NixOS generation updates.
+```
+
+`nls_iso8859-1.ko.xz` is present and listed in `modules.dep` in both gens — the
+"IO charset not found" is **not** a missing module. The Oops left CPU 8 wedged with IRQs
+disabled, so `request_module("nls_iso8859-1")` never returned and vfat gave up. In the
+12:04 boot the machine died ~1 s after the Oops.
+
+### Cause
+
+Patch 0013 forces `nv->supports_tegra_igpu_rg = NV_TRUE` for `10de:2e03`, so
+`nv_pci_tegra_pm_init()` actually runs on this ACPI platform. That path ends in
+`pm_runtime_enable(&plat_dev->dev)` where `plat_dev` comes from a device-tree node
+(`of_find_device_by_node`) — NULL here, so `&plat_dev->dev` = `0xec` and
+`_raw_spin_lock_irqsave` faults on it. The patch guards the DT *property* reads
+(`nv_pci_tegra_register_power_domain()`, `nv_init_tegra_gpu_pg_mask()`) but not the
+platform device used for `pm_runtime_enable()` / `pm_vt_switch_required()`.
+
+### Revert applied / fix still needed
+
+- Applied: `options nvidia NVreg_EnableTegraIgpuRailGating=0` in
+  `nixos-on-arm/modules/surface-laptop-ultra/default.nix`. Patch 0013 stays applied (all
+  its new branches are gated on that parameter), so no nvidia rebuild is needed.
+- Fix for the patch: return `NV_FALSE` from `nv_pci_tegra_pm_init()` when
+  `nvl->dev->of_node` (or the looked-up platform device) is NULL, before
+  `pm_runtime_enable()`.
