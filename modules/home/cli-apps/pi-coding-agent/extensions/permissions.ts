@@ -5,7 +5,7 @@
  *   /gate              - Show current gate level and status
  *   /gate off          - No gates (pure pi default behavior)
  *   /gate audit        - Log all tool calls, never block
- *   /gate normal       - Confirm dangerous commands, block protected paths (default)
+ *   /gate normal       - Confirm dangerous commands, block protected paths
  *   /gate paranoid     - Confirm ALL tool calls
  *   /gate yolo         - Let everything through (same as off, but loud)
  *   /gate yolo <secs>  - Let everything through for N seconds with countdown
@@ -31,7 +31,7 @@ import {
 
 type TrustLevel = "off" | "audit" | "normal" | "paranoid" | "yolo";
 
-let currentLevel: TrustLevel = "normal";
+let currentLevel: TrustLevel = "off";
 let yoloUntil = 0; // epoch ms when yolo timer expires (0 = no timer)
 let yoloTimer: ReturnType<typeof setInterval> | null = null;
 let toolCallCount = 0;
@@ -699,8 +699,7 @@ export default function (pi: ExtensionAPI) {
 
   // ── Session start: set initial status ──────────────────────────────────────
   pi.on("session_start", async (_event, ctx) => {
-    const t = ctx.ui.theme;
-    ctx.ui.setStatus("gate", t.fg("success", "🛡 normal"));
+    updateStatus(ctx as any);
   });
 
   // ── Update YOLO countdown in status bar on each turn end ──────────────────

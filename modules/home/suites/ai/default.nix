@@ -264,6 +264,9 @@ in
 
           # Default settings managed by Nix
           settings = {
+            # Start new sessions on the local DGX Spark gateway.
+            defaultProvider = "ai";
+            defaultModel = "dgx-spark";
             # Always show thinking blocks — no hiding/collapsing.
             hideThinkingBlock = false;
             # pi-mcp-adapter replaces Pi's built-in MCP implementation. Disable
