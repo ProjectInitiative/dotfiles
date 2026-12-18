@@ -136,4 +136,7 @@
   - `0034` with `mt7925e` + `btusb` unloaded: `1.62 W` (`240 mWh / 533s`).
 - **Remaining `~1.12 W` gap vs Windows (`1.48 W` vs `0.356 W`):**
   - Ruled out: NVMe (`0034` vs `0037`), Wi-Fi/BT (`mt7925e`/`btusb`), USB root hubs (`usb1..usb8` all `auto suspended`), `pci-mtk-pwrap` D3 (`PCI6`/`PCI9`/`PCIB..D` all enter `mtk_pwrap_dev_suspend`), and duplicate `n1x_sapd_lps0` (`0032` already sends `0x3f8`).
-  - Next suspect for future investigation: `nvidia-open 620.85.02` (`GB20B` iGPU rail-gating / `S0ix` in GSP/RM vs Windows driver).
+  - **Confirmed root cause (`nvidia-open 620.85.02`):** `/proc/driver/nvidia/gpus/*/power` reports `Tegra iGPU Rail-Gating: Disabled`, `S0ix Power Management: Platform Support: Supported / Status: Disabled`, and `nvidia-smi` shows the GPU idling at **`P8, 0.94 W`** (`000f:01:00.0` in `D0`). Disassembly of `nv-kernel.o_binary` (`rm_init_dynamic_power_management` at `0xcfadc0`, `_nv000682rm` at `0xcfbee0`) + `nvidia/nv.c:5962-5968` confirms:
+    1. RM's `S0ix` path (`[x23, #577]`) requires `GC6`/`GCOff` (`[x20, #2916]`), which `GB20B`/`GB10Y` iGPU reports as `Not Supported`.
+    2. The `GB10Y` iGPU rail-gating path (`is_tegra_pci_igpu_rg_enabled` in `nv-clk.c:511` / `nv.c:6305`) calls `nv_pci_tegra_pm_init()`, which is **stubbed out to `return NV_FALSE;`** in `nvidia-open 620.85.02` (`nvidia/nv.c:5962-5968`).
+    - Until NVIDIA implements `nv_pci_tegra_pm_init` / `GB10Y` iGPU rail-gating (or `nvdriver` / `suspend-then-hibernate`), that `~0.94 W` GPU rail accounts for almost the entire `~1.12 W` gap vs Windows (`1.48 W - 0.94 W = 0.54 W`).
