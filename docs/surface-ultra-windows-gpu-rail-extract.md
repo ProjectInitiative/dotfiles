@@ -36,6 +36,12 @@ Everything below is **read-only** — no installs, no driver changes.
 
 ## Commands (each is a single line, run in an **elevated** PowerShell unless noted)
 
+> **Scripted form:** `scripts/windows/slu-gpu-extract.ps1` runs all of the below in order
+> (preflight, driver build/hashes/copy-out, PnP power caps, `nvpep` params, D0 + Modern-Standby
+> D3 `kd` dumps, PCIe config space, `MSPower_DeviceEnable`) and packs `C:\slu-gpu.zip`:
+> `powershell -NoProfile -ExecutionPolicy Bypass -File .\scripts\windows\slu-gpu-extract.ps1`
+> Flags: `-SkipD3` (no lid-close scheduled task), `-SkipKd` (skip all `kdARM64` steps).
+
 ### 1. Installed driver build + hashes
 
 ```powershell
