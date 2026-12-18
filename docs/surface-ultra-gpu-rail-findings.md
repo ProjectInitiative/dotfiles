@@ -438,3 +438,17 @@ Status after the harness work:
   `NEVER`; the actual rail cut still needs a genpd/SSPM provider.
 - The 6.5 s sleep is too short for a watts number; a 2–5 min
   `sudo ~/slu-sleep-watts.sh` run gives the "before rail driver" baseline.
+
+### §12 addendum — 455 s sleep with the harness on: 1.74 W, no regression
+
+`sudo ~/slu-sleep-watts.sh` → `wall=455s  energy_delta=220mWh  avg=1.74W`.
+Journal: `Timekeeping suspended for 449.690 seconds`, `PM: resume of devices
+complete after 1595.516 msecs`, wake from IRQ 93 (power button), no errors.
+
+1.74 W is **not** a regression — it's the short-sleep overhead:
+`wall - suspended = 5.3 s` of awake time (suspend entry 0.5 s + resume 1.6 s +
+shell/script) at ~15–20 W ≈ 20–30 mWh, i.e. ~0.23 W spread over 455 s.
+`1.74 - 0.23 ≈ 1.51 W`, matching the 1.48 W baseline. (The 1.48 W figure came
+from a 4634 s sleep where the same 5 s is negligible.) Wi-Fi
+(`wlP9p1s0 up`, tailscale up) also adds ~0.14 W per the earlier `mt7925e`
+measurement. For a clean comparison use a ≥30 min sleep.
