@@ -288,3 +288,43 @@ platform device used for `pm_runtime_enable()` / `pm_vt_switch_required()`.
 - Fix for the patch: return `NV_FALSE` from `nv_pci_tegra_pm_init()` when
   `nvl->dev->of_node` (or the looked-up platform device) is NULL, before
   `pm_runtime_enable()`.
+
+## 9. Patch 0013 fix — NULL PCIe controller (2026-12-18, second attempt)
+
+The §8 Oops is `pm_runtime_enable(NULL)` reached from `nv_pci_tegra_pm_init()`:
+
+```c
+while (bus->parent) bus = bus->parent;
+bridge = to_pci_host_bridge(bus->bridge);
+ctrl = bridge->dev.parent;          /* NULL on this platform */
+pm_runtime_enable(ctrl);            /* faults in _raw_spin_lock_irqsave() */
+```
+
+On this ACPI platform the PCI host bridge device (`pci000f:00`, parent of
+`000f:00:00.0`) has **no parent device** (`/sys/devices/pci000f:00/..` →
+`/sys/devices`), so `ctrl == NULL` and `dev->power.lock` sits at offset `0xec`
+— exactly the fault address in the gen 97-99 Oops. (The earlier note about
+`of_find_device_by_node` / a DT platform device was wrong: there is no such
+call on this path.)
+
+Fix applied to `0013-n1x-rail-gating-harness.patch` (nixos-on-arm `2fd26af`):
+
+- `nv_pci_tegra_pm_init()`: guard `bus->bridge`/`bridge`/`bridge->dev.parent`;
+  call `pm_runtime_enable(ctrl)` only when `ctrl != NULL`, otherwise log
+  `NVRM: no PCIe controller device; skipping pm_runtime_enable`. The GPU-side
+  autosuspend-delay setup and `return NV_TRUE` are unchanged.
+- `nv_pci_tegra_pm_deinit()`: same guard before `pm_runtime_disable(ctrl)`.
+
+`NVreg_EnableTegraIgpuRailGating=1` is back on in
+`modules/surface-laptop-ultra/default.nix`; the patched module
+(`hp8p1kcr…-nvidia-open-620.85.02-7.3.8`) contains the new strings and is in
+the new generation. A reboot is required to load it.
+
+Expected after reboot:
+- `dmesg | grep -i NVRM` → `forcing supports_tegra_igpu_rg for GB10Y (10de:2e03)`,
+  `no dt node; continuing without a power domain (harness mode)`,
+  `no PCIe controller device; skipping pm_runtime_enable`
+- `/proc/driver/nvidia/gpus/*/power` → `Tegra iGPU Rail-Gating: Enabled`
+- still **no** rail cut (no genpd/SSPM provider); watch for `runtime suspend`
+  errors (`rm_transition_dynamic_power` may return NOT_SUPPORTED → -EIO).
+- revert: `NVreg_EnableTegraIgpuRailGating=0` or boot the previous generation.
