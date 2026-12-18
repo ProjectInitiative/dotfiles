@@ -328,3 +328,46 @@ Expected after reboot:
 - still **no** rail cut (no genpd/SSPM provider); watch for `runtime suspend`
   errors (`rm_transition_dynamic_power` may return NOT_SUPPORTED → -EIO).
 - revert: `NVreg_EnableTegraIgpuRailGating=0` or boot the previous generation.
+
+## 10. Harness result — gen with guarded patch 0013 boots clean, Rail-Gating Enabled
+
+Booted `rnbi5mrl…-nixos-system-surface-ultra` (nixos-on-arm `2fd26af`,
+`NVreg_EnableTegraIgpuRailGating=1`) — clean boot, no Oops.
+
+```
+/proc/driver/nvidia/gpus/*/power:
+  Runtime D3 status:          Disabled by default
+  Tegra iGPU Rail-Gating:     Enabled          <-- was "Disabled"
+  Video Memory:               Active
+  Video Memory Self Refresh:  Not Supported
+  Video Memory Off:           Not Supported
+  S0ix Power Management:      Platform Support: Supported / Status: Disabled
+
+/sys/bus/pci/devices/000f:01:00.0/power:
+  control=auto  runtime_enabled=enabled  runtime_status=active
+  runtime_usage=1 (compositor holds it)  autosuspend_delay_ms=500
+  runtime_suspended_time=223 ms (suspended briefly at boot)
+  runtime_active_time=~148 s
+```
+
+What it proves:
+
+- The C-side gate chain now executes end-to-end on `10de:2e03`:
+  forced `supports_tegra_igpu_rg` → `nv_pci_tegra_pm_init()` (guarded) →
+  `is_tegra_pci_igpu_rg_enabled = 1` → `/proc/.../power` reports Enabled.
+- The 500 ms autosuspend delay from `nv_pci_tegra_pm_init()` is live, and the
+  device *did* runtime-suspend once (223 ms) — the guarded path is benign.
+- No `NVRM` runtime-PM errors in dmesg.
+
+What it does NOT prove / next gate:
+
+- `Runtime D3 status: Disabled by default` — the RM's dynamic power mode is
+  still `NV_DYNAMIC_PM_NEVER` (`src/nvidia/arch/nvalloc/unix/src/dynamic-power.c:2983-2991`:
+  mode NEVER + default regkey → "Disabled by default"), i.e. the RM-side
+  runtime-D3 machinery is not engaged (it decides from GC6/GCOff support).
+  The Tegra rail-gating path uses `dev_pm_genpd_suspend()` at system suspend
+  (`nvidia/nv.c:4818`), so a genpd provider is still the missing piece for the
+  actual rail cut; whether RM `FINE` mode is also required is the next question.
+- Still no rail cut → no watt change expected. Pending: one suspend/resume
+  cycle with the harness on (to confirm `nv.c:4818/4926` + `nv-clk.c:511`
+  branches are benign) and `sudo ~/slu-sleep-watts.sh`.
