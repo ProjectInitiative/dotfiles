@@ -100,15 +100,23 @@ is `0x1C87B000`. Read them **while the lid is closed / after the GPU is idle in 
 again in D0 for comparison:
 
 ```powershell
-kdARM64.exe -kl -c "dd 0x1C87B000 L0x40; dd 0x1C8B0000 L0x40; q"
+kdARM64.exe -kl -c "!dd 0x1C87B000; !dd 0x1C8B0000; q"
 ```
 
 ```powershell
-kdARM64.exe -kl -c "dd 0x1C87B000 L0x40; dd 0x1C8B1000 L0x40; dd 0x1C8B2000 L0x40; q"
+kdARM64.exe -kl -c "!dd 0x1C87B000; !dd 0x1C8B1000; !dd 0x1C8B2000; q"
 ```
 
-If `dd` on those physical addresses fails (as it did for bus 1 ECAM), try the `!dd` /
-`!kext.dd` forms already used in the NVMe session, or read via `RWEverything` if present.
+**Use `!dd`, not `dd`.** Plain `dd` returns `????????` for physical addresses on this
+platform (that is what made the earlier NVMe capture look impossible). The `!dd` extension
+reads physical memory fine. Length syntax is `!dd <addr> L<dwords>` (a bare number is
+ignored; default 0x80 bytes). `!pcitree` needs symbols we do not have offline and
+`!pci` reads **segment 0 only**, so neither is a substitute.
+
+Captured D0 values (2026-12-18, driver 621.24) for comparison: SCPSYS `0x1C87B000` has only
+`+0x00=0x00074000`, `+0x04=0x0007403c`, `+0x14=0x2`, `+0x18=0x2` non-zero; SSPM `0x1C8B0000`
+is a repeating 0x80-byte record (`+0x04=1`, `+0x10=1`, `+0x14=8`, `+0x18=0x00020003`,
+`+0x20=0x0d`, `+0x24=0x20`, `+0x28=0x02010000`).
 
 ### 5. PCIe config space of `0002:01:00.0` (carried over)
 
@@ -118,8 +126,13 @@ the root port already showed `DevCtl2=0x0426` (`LTR_En=1`), `L1SubCtl1=0x0000500
 `L1SubCtl2=0x00000041`.
 
 ```powershell
-kdARM64.exe -kl -c "dd 0xf320100000 L0x60; dd 0xf320100238 L0x20; q"
+kdARM64.exe -kl -c "!dd 0xF320100000; q"
 ```
+
+Note (2026-12-18): segment 2 **bus 0** (`0xf320000000`, root port) reads fine with `!dd`,
+but **bus 1** (`0xf320100000`, the NVMe) still returns `Physical memory read failed`. The
+root port's L1SS capability is at config offset **`0x1F8`** (L1SubCap `0x1FC=0x00280a1f`,
+L1SubCtl1 `0x200=0x0000500f`, L1SubCtl2 `0x204=0x00000041`) — not `0x238`.
 
 ### 6. Optional: confirm the GPU's D-state during Modern Standby
 

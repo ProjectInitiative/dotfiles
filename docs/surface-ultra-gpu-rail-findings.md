@@ -452,3 +452,117 @@ shell/script) at ~15–20 W ≈ 20–30 mWh, i.e. ~0.23 W spread over 455 s.
 from a 4634 s sleep where the same 5 s is negligible.) Wi-Fi
 (`wlP9p1s0 up`, tailscale up) also adds ~0.14 W per the earlier `mt7925e`
 measurement. For a clean comparison use a ≥30 min sleep.
+
+## §13 Windows capture rounds 1–3 (2026-12-18, `scripts/windows/slu-gpu-*.ps1`)
+
+Three elevated-PowerShell rounds against the live Windows install. Raw captures in
+`/tmp/slu-gpu-ws/win/` (round 1 zip) and `C:\slu-gpu\` on the Windows partition.
+
+### §13.1 The `!dd` correction — physical memory *is* readable
+
+`dd <addr>` returns `????????` on this platform, which is what the earlier NVMe session
+concluded was fatal. **`!dd <addr>` works** and returns real physical memory:
+
+```
+dd  0x1C87B000  ->  ????????
+!dd 0x1C87B000  ->  00074000 0007403c 00000000 00000000
+                    00000000 00000002 00000002 00000000
+```
+
+Length syntax is `!dd <addr> L<dwords>` (a bare number is ignored; default is 0x80 bytes).
+`!pcitree` needs symbols that are unavailable offline (`Error retrieving address of
+PciFdoExtensionListHead`) and `!pci 1 0 0` reads **segment 0 only** (`ffff:ffff bogus`).
+
+### §13.2 Installed driver build (Windows Update, newer than the RE target)
+
+| Component | Package | Version | Store folder |
+|---|---|---|---|
+| GPU (`10de:2e03`) | `oem195.inf` (`nv_surface_woa.inf`, class **Display**, *Declarative*) | **32.0.16.2124 = 621.24** | `nv_surface_woa.inf_arm64_85c9c14592c8187d` |
+| `nvpep` (active) | `oem28.inf` | **2.30.0.0** | `nvpep.inf_arm64_4185d26e42bb7b29` |
+| `nvpep` (stale) | `oem149.inf` | 2.27.0.0 | `nvpep.inf_arm64_976cdbc0d1cb3eeb` |
+| `nvpcf` | `oem135.inf` | 32.0.16.1679 = 616.79 | — |
+
+The static RE in §1–§12 was done against **616.00**; the running driver is **621.24**, and
+`nvpcf` (platform) is 616.79. Any offset-level patch to `nvlddmkm` must be re-derived.
+
+### §13.3 `nvpep\Parameters` — the registry block (and what is *not* in it)
+
+Full dump in `03-nvpep-params.txt`. Real content:
+
+- `CpuIdle\SuspendMode`: `Value=0x4f5349` ("OSI"), **`Offset=0x12ff00`**, len 4
+- `DVFSRC`: `Value=0x1`, **`Offset=0x12fc00`**, len 4
+- `SSPMCMFLOW`: `SspmCmdTimeout=0xea60` (60 s), `SspmBusyCmdTimeout=0x1f4` (500 ms)
+- `HibernateSettings\SkipScmiFlag=1`
+- `Wps\WpsSupport=1`, `WpsLlcContainmentSupport=1`, per-CPU `EffRank`/`PerfRank` tables (CLU0/CLU1)
+- `SleepstudyFlags\EnableDebugInfo=1`, `DisablePCIeWakeSource=0`
+- `Enum\0 = ACPI\NVDA6210\0` (count 1)
+
+**There is no GPU-rail-gating knob in `nvpep\Parameters`** — no `EnableRuntimePowerManagement`,
+no iGPU/GPU subkey. The runbook's "nvpep parameter block" item is closed: Windows gates the
+rail via `nvlddmkm` runtime PM (`EnableRuntimePowerManagement=1` in the INF), not an nvpep
+registry setting to mirror.
+
+The two `Offset=` values do **not** resolve against either known base: `0x1C8B0000+0x12FF00 =
+0x1C9DFF00`, `0x1C87B000+0x12FF00 = 0x1C9AAF00` — all four candidate addresses return
+`Physical memory read failed`. The real base is still unknown.
+
+### §13.4 Register windows read with `!dd` (D0)
+
+- **SCPSYS `0x1C87B000`** (0x200 B): only four non-zero words — `+0x00=0x00074000`,
+  `+0x04=0x0007403c`, `+0x14=0x2`, `+0x18=0x2`. Static in D0.
+- **SSPM `0x1C8B0000`** (0x400 B): repeating 0x80-byte records, each
+  `+0x04=1`, `+0x10=1`, `+0x14=8`, `+0x18=0x00020003`, `+0x20=0x0d`, `+0x24=0x20`,
+  `+0x28=0x02010000`. Coarse 0x1000-stride sweep over the 0x20000 window: content only at
+  `0x1C8B0000`, `0x1C8B1000` and `0x1C8C0000` (the latter only `+0x04=1`); all other pages zero.
+- **ECAM segment 2 bus 0** `0xf320000000` reads fine; **bus 1** `0xf320100000` returns
+  `Physical memory read failed`, so the NVMe config space is *still* uncaptured.
+
+Root port `0002:00:00.0` (`10de:22ce`) full config space captured — the L1SS capability is at
+**`0x1F8`**, not `0x238` as the earlier pci.sys-derived note said:
+
+| reg | offset | value |
+|---|---|---|
+| L1SubCap | `0x1FC` | `0x00280a1f` |
+| L1SubCtl1 | `0x200` | `0x0000500f` (PCIPM_L1.1/L1.2 + ASPM_L1.1/L1.2, T_CommonMode=80 µs, LTR_L1.2_Threshold=0) |
+| L1SubCtl2 | `0x204` | `0x00000041` (T_PwrOn=80 µs) |
+| LinkCap | `0x07C` | `0x0079dc45` (Gen5 x4) |
+| LinkCtl | `0x080` | low16 `0x0042` (ASPM=L1 + common clock) |
+| DevCtl2 | `0x098` | `0x00000426` (LTR_En=1) |
+| LinkCtl2 | `0x0A0` | `0xd21e0042` |
+
+Values match the earlier Linux-vs-Windows comparison; only the offset attribution was wrong.
+
+### §13.5 PnP power caps — GPU is unremarkable, but its PCIe link is not
+
+`CM_POWER_DATA` (56 B) fully decoded:
+
+| device | caps | D1/D2/D3 latency | deepest sys wake |
+|---|---|---|---|
+| GPU `10de:2e03` | `0x09` = D0\|D3 | 0/0/0 | 0 |
+| NVMe `15b7:5050` | `0x09` = D0\|D3 | 0/0/0 | 0 |
+| RP `10de:22ce` | `0x99` = D0\|D3\|WAKE_FROM_D0\|WAKE_FROM_D3 | 0/2/100 | 5 |
+
+The GPU and NVMe blobs are **byte-identical** — nothing in PowerData distinguishes them.
+
+But: `DEVPKEY_PciDevice_SupportedLinkSubState` is **0 for the GPU**, 15 for the NVMe and
+the root port; and the GPU link reports `CurrentLinkSpeed=1, CurrentLinkWidth=1`
+(Gen1 **x1**, max x16) while the NVMe is Gen5 x4. Windows is aggressively power-managing
+the GPU's PCIe link independently of the rail — a second knob worth chasing.
+
+`MSPower_DeviceEnable` has 73 entries, **zero** of them PCI (all ACPI) — the GPU is not
+PoFx-registered, so there is no D-state hint to read there.
+
+### §13.6 Windows has no `NVDA8400` ACPI node
+
+132 `ACPI\*` devices enumerated; the only NVIDIA PEP node is `ACPI\NVDA6210\0`. There is no
+`NVDA8400`/SSPM device on the Windows side (also `NVDA8600` CCU, `NVDA8601`, `NVDA9221` GPIO
+are present). SSPM is reached by `nvpep` directly, not as its own PnP device.
+
+### §13.7 Still open
+
+1. SSPM/SCPSYS **D3** state — the lid-close scheduled-task capture produced no file on two
+   attempts (Windows defers the task out of Modern Standby). Needs a different trigger.
+2. The real base for `nvpep`'s `0x12FC00` / `0x12FF00` offsets.
+3. NVMe (`0002:01:00.0`) config space — ECAM bus 1 is unreadable.
+4. GPU (`000f:01:00.0`) config space — segment `0x0f` ECAM base not yet known.
+5. What `0x1C8B0000`'s repeating 0x80-byte records are (SCMI channel table?).
