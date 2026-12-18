@@ -566,3 +566,83 @@ are present). SSPM is reached by `nvpep` directly, not as its own PnP device.
 3. NVMe (`0002:01:00.0`) config space — ECAM bus 1 is unreadable.
 4. GPU (`000f:01:00.0`) config space — segment `0x0f` ECAM base not yet known.
 5. What `0x1C8B0000`'s repeating 0x80-byte records are (SCMI channel table?).
+
+## §14 Windows capture round 4 (readability map + deep dumps + D3 sampler)
+
+### §14.1 The readable physical window is *only* the two ACPI-declared ranges
+
+256-probe readability map over `0x1C000000..0x1D000000` (0x10000 stride, `!dd` L1):
+
+```
+readable  0x1C870000..0x1C87FFFF   (SCPSYS, 64 KiB)
+readable  0x1C8B0000..0x1C8CFFFF   (SSPM,   128 KiB)
+unreadable: 253 of 256 probes
+```
+
+That is exactly the `_CRS` footprint already known from DSDT (`SSPM` =
+`Memory32Fixed(0x1C8B0000, 0x20000)`), and it **rules out every candidate base** for
+`nvpep`'s `0x12FC00`/`0x12FF00` registry offsets inside this 16 MiB window — including
+`0x1C800000` (the first entry of the PEPD `_DSM` UUID `596ff91f` func 1 MMIO list), which
+would have put them at `0x1C92FC00`/`0x1C92FF00`. Those pages are not mapped.
+
+`nvpep.sys` 2.30.0.0 contains **no** hardcoded `0x1C8B0000` / `0x1C87B000` / `0x1C9DFF00`
+constant (searched the 475 KB image for LE dwords), so the base is taken from a device
+resource at runtime — consistent with the DMF mailbox vtable indirection noted in §2.5.
+The offsets are therefore relative to an unknown mapping (likely the SCMI shared-memory
+base at PEP ctx `+0x30`, not the mailbox MMIO).
+
+### §14.2 The SSPM window *is* the SCMI shared memory (64 × 0x80-byte channel slots)
+
+`!dd 0x1C8B0000 L0x1000` (0x2000 bytes) decodes to **64 identical 0x80-byte records**:
+
+```
++0x04 = 0x00000001     +0x10 = 0x00000001     +0x14 = 0x00000008
++0x18 = 0x00020003     +0x20 = 0x0000000d     +0x24 = 0x0000001d
++0x28 = 0x02040100
+```
+
+`+0x20` onwards is the **0x38-byte SCMI message** described in §2.5 (6 command words at
+`+0x20..+0x37`), which is the confirmation that this window is the *shared-memory slot
+array*, not the mailbox register block. The same layout repeats on the `0x1C8B1000` page
+(`+0x24 = 0x26` there). Values are **live** — `+0x24` read `0x20` (16:49), `0x1d` (17:03),
+`0x26` (17:04) — so this is a firmware-updated status/message area, not static config.
+
+The doorbell is **not** in this window: per §2.5 it is a 32-bit MMIO pointer at mailbox ctx
+`+0x10` written with `1 << channel`. The SCPSYS block `0x1C87B000` (0x1000 B) has only six
+non-zero dwords:
+
+```
++0x0000 = 0x00074000   +0x0004 = 0x0007403c   +0x0014 = 0x00000003
++0x0018 = 0x00000003   +0x0C08 = 0x0000c810   +0x0C10 = 0x51e69774
+```
+
+`+0x14`/`+0x18` moved 2→3 between rounds 3 and 4, so they are live too. `+0x0C10`
+(`0x51e69774`) reads like a free-running counter/timestamp.
+
+### §14.3 D3 still uncollected
+
+The round-4 sampler (12 × ~9 s, hidden PowerShell) captured **2 samples**: the pre-sleep
+D0 state and an empty second sample — the process was frozen when the lid closed and the
+script's `Read-Host` returned on resume. So no D0→D3 register diff exists yet.
+
+Three approaches have now failed for D3 (scheduled task ×2, CPU-waking sampler ×1). The
+remaining options are ETW/sleepstudy-based (`SleepstudyFlags\EnableDebugInfo=1` is set in
+`nvpep\Parameters`, so nvpep already emits debug telemetry), or accepting that the rail
+gate is only observable from the *Linux* side once a genpd provider exists.
+
+### §14.4 Net effect on the roadmap
+
+The two live unknowns in §2.5 are unchanged and are not reachable by further register
+polling:
+
+1. **SCMI command words** for the `HFRP_IGPU` / `IGPU` rail transition — no static
+   immediates in `nvpep.sys`; must come from either a dynamic trace (ETW on nvpep) or from
+   the MT8901 SCMI protocol definition.
+2. **Doorbell offset** inside the mailbox register block — set through DMF vtable
+   indirection, so it is a runtime value; the shared-memory slot array is now identified
+   (§14.2), which removes one of the two unknowns in the *layout*.
+
+Everything else in the Windows capture list is either closed or unreachable: driver build
+(621.24 / nvpep 2.30.0.0), `nvpep` registry block, PnP power caps, root-port L1SS, D0
+register baseline. ECAM bus 1 (NVMe) and segment `0x0f` (GPU) config space remain
+unreadable — `!dd` works for segment 2 bus 0 only.
