@@ -411,3 +411,30 @@ the guarded sites (6262/6271/6274, 6320/6322/6325) and the new guard at 4934.
 
 Harness stays enabled (`NVreg_EnableTegraIgpuRailGating=1`) so the next reboot
 can retry the suspend/resume test.
+
+## 12. Harness validated: clean s2idle suspend/resume with the flag on
+
+Booted `yaanbmwk…` (nixos-on-arm `4042791`, `NVreg_EnableTegraIgpuRailGating=1`).
+One s2idle cycle completed cleanly:
+
+```
+15:52:27 PM: suspend entry (s2idle)
+15:52:36 PM: suspend of devices complete after 512.528 msecs
+         PM: suspend-to-idle
+         Timekeeping suspended for 6.532 seconds
+         PM: resume from suspend-to-idle
+15:52:36 PM: resume of devices complete after 1634.550 msecs
+15:52:37 PM: suspend exit
+```
+
+No Oops, no NVRM errors; `/proc/driver/nvidia/gpus/*/power` still reports
+`Tegra iGPU Rail-Gating: Enabled` after resume. The `nv_pmops_resume()` NULL-`ctrl`
+guard (§11) is correct.
+
+Status after the harness work:
+- C-side gate chain validated end-to-end (flag → `nv_pci_tegra_pm_init()` →
+  `is_tegra_pci_igpu_rg_enabled` → procfs Enabled; suspend/resume benign).
+- `Runtime D3 status: Disabled by default` — RM dynamic power mode still
+  `NEVER`; the actual rail cut still needs a genpd/SSPM provider.
+- The 6.5 s sleep is too short for a watts number; a 2–5 min
+  `sudo ~/slu-sleep-watts.sh` run gives the "before rail driver" baseline.
