@@ -107,18 +107,32 @@ function DdCmds([uint64]$start, [int]$bytes) {
 
 # ================================================================ H1. readability map
 
-Section 'H1' 'Readable-page map: 0x1C000000..0x1D000000 at 0x10000 stride (256 probes)'
+Section 'H1' 'Readable-page map: 0x1C000000..0x1D000000 at 0x10000 stride (256 probes, chunked)'
 
 if ($SkipMap) {
     Warn 'skipped (-SkipMap)'
 } else {
-    $probes = @()
-    for ($a = 0x1C000000; $a -lt 0x1D000000; $a += 0x10000) {
-        $probes += ('!dd 0x{0:X} L1' -f $a)
-    }
-    Invoke-Kd ($probes -join '; ') 'H1-readmap.txt' -Quiet
-
+    # kd's -c buffer is ~4096 chars: 256 probes x ~18 chars = 4.8k -> truncates and hangs.
+    # Chunk into 32 probes (~600 chars) per kd invocation, one line of progress each.
+    $ChunkSize = 32
+    $all = @()
+    for ($a = 0x1C000000; $a -lt 0x1D000000; $a += 0x10000) { $all += [uint64]$a }
     $mapPath = Join-Path $OutDir 'H1-readmap.txt'
+    if (Test-Path $mapPath) { Remove-Item $mapPath -Force }
+
+    $chunkNo = 0
+    $total   = [Math]::Ceiling($all.Count / $ChunkSize)
+    for ($i = 0; $i -lt $all.Count; $i += $ChunkSize) {
+        $chunkNo++
+        $slice = $all[$i..([Math]::Min($i + $ChunkSize - 1, $all.Count - 1))]
+        $cmds = ($slice | ForEach-Object { '!dd 0x{0:X} L1' -f $_ }) -join '; '
+        Say ('chunk {0}/{1}: 0x{2:X}..0x{3:X} ({4} probes, {5} chars)' -f $chunkNo, $total, $slice[0], $slice[-1], $slice.Count, $cmds.Length)
+        & $Kd -kl -c ($cmds + '; q') 2>&1 |
+            Where-Object { $_ -match '^#[0-9a-f]+ ' -or $_ -match 'Physical memory read at [0-9a-f]+ failed' } |
+            Out-File -FilePath $mapPath -Encoding utf8 -Append
+        Say ('  -> {0} bytes so far' -f (Get-Item $mapPath).Length)
+    }
+
     $ok = @(); $bad = @()
     foreach ($line in Get-Content $mapPath) {
         if ($line -match '^#([0-9a-f]+)\s+') {
