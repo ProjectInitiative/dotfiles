@@ -646,3 +646,37 @@ Everything else in the Windows capture list is either closed or unreachable: dri
 (621.24 / nvpep 2.30.0.0), `nvpep` registry block, PnP power caps, root-port L1SS, D0
 register baseline. ECAM bus 1 (NVMe) and segment `0x0f` (GPU) config space remain
 unreadable — `!dd` works for segment 2 bus 0 only.
+
+## §15 (a) — SCMI command words are firmware data, not driver code (REA/Ghidra 12.1.4, 2026-12-18)
+
+REA's Ghidra provider now works on this arm64 host (12.1.4 + a locally built arm64
+decompiler; see the `modules/home/suites/ai/default.nix` `reaGhidra*` derivations).
+Analysis of the **installed** `nvpep.sys` 2.30.0.0 (`94422848…`) traced the SCMI send path:
+
+- `FUN_1400470c0` — queues one SCMI command: writes **6 dwords** (`param_2..param_6`) into a
+  0x38-byte-stride slot array (offsets `+0x24c..` / `+0x6ac..`), then signals the mailbox.
+- `FUN_140017fc0` — thin wrapper forwarding the same 6 dwords.
+- **7 callers**, and every one reads the 6 words from a **per-device struct**, e.g.
+  `FUN_140021220`: `FUN_140017fc0(*(int*)(p+0x1c), *(u32*)(p+0x20), *(int*)(p+0x24), *(u32*)(p+0x28), *(u32*)(p+0x2c), *(u32*)(p+0x30))`.
+  No literal protocol/message IDs anywhere on the call path — confirming §2.5's
+  "no static immediates".
+
+Where the table comes from:
+
+- `FUN_1400052c0` parses a **TLV blob** into an array of **0xa8-byte entries** (count at `+4`,
+  pointer at `+8`) — the per-device table (`[PEP+0x238]`, count `[PEP+0x234]`).
+- The blob is fetched with `FUN_140075d60(..., tag 0x41504550)` — ASCII **"PEPA"** —
+  which wraps `FUN_1400754b8` → `FUN_140074bc8` (the ACPI **`_DSM`** helper) and
+  `FUN_140074e48` (tag filter).
+- So the 6 SCMI words per device live in an **ACPI `_DSM` payload tagged "PEPA"**, i.e. in
+  firmware/ACPI data — not in the driver and not in the registry.
+
+**Consequence:** the remaining unknown in §2.5 is now bounded to *one* blob. To read it we
+need the Surface's ACPI tables or the firmware dump:
+
+- bare-metal Linux `/sys/firmware/acpi/tables` (or the earlier decompiled DSDT/SSDT, which
+  were in `/tmp/slu-gpu-ws/acpi` and are gone);
+- or `sensitive/slu-firmware.enc.yaml` — **cannot be decrypted on this WSL guest**
+  (`~/.config/sops/age/keys.txt` is 0 bytes; no age key here).
+
+Nothing in this finding requires Windows: it is a bare-metal-Linux (or key-holder) step.
