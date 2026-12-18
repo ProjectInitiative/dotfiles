@@ -33,8 +33,15 @@ import {
   type BashToolDetails,
   type ExtensionAPI,
   type ExtensionContext,
+  type Theme,
 } from "@earendil-works/pi-coding-agent";
-import { Text } from "@earendil-works/pi-tui";
+import {
+  replaceControlCharacters,
+  stripTerminalSequences,
+  Text,
+  truncateToWidth,
+  visibleWidth,
+} from "@earendil-works/pi-tui";
 import { Type } from "typebox";
 
 // ─── Types & State ───────────────────────────────────────────────────────────
@@ -73,6 +80,15 @@ const DEFAULT_AUTO_BG_SECONDS = 30;
 const MAX_WAIT_TOOL_SECONDS = 30;
 const UPDATE_THROTTLE_MS = 150;
 
+// Ephemeral /tasks panel: compact, colored, and auto-dismissing instead of
+// dumping a permanent block into the chat history via ctx.ui.notify().
+const TASK_PANEL_KEY = "tasks-panel";
+const TASK_PANEL_LIST_TTL_MS = 15_000;
+const TASK_PANEL_LOG_TTL_MS = 30_000;
+const TASK_PANEL_MAX_TASKS = 6;
+const TASK_PANEL_MAX_LOG_LINES = 12;
+const TASK_PANEL_MAX_LINE_CHARS = 4096;
+
 export default function (pi: ExtensionAPI) {
   let taskCounter = 0;
   let autoBgSeconds = DEFAULT_AUTO_BG_SECONDS;
@@ -83,6 +99,8 @@ export default function (pi: ExtensionAPI) {
   let lastTurnHadToolError = false;
   let latestCtx: ExtensionContext | null = null;
   let shuttingDown = false;
+  let taskPanelTimer: ReturnType<typeof setTimeout> | null = null;
+  let taskPanelVisible = false;
 
   const tasks = new Map<string, BackgroundTask>();
   const activeForegroundIds = new Set<string>();
@@ -185,6 +203,135 @@ export default function (pi: ExtensionAPI) {
       }
       return new Text(rendered.join("\n"), 0, 0);
     });
+  }
+
+  function getTaskList(): BackgroundTask[] {
+    return Array.from(tasks.values()).filter((t) => t.isBackground || t.status === "running");
+  }
+
+  function taskStatusParts(task: BackgroundTask, theme: Theme): { icon: string; label: string } {
+    if (task.status === "running") {
+      return { icon: theme.fg("warning", "●"), label: theme.fg("warning", "running") };
+    }
+    if (task.status === "killed") {
+      const sig = task.signal ? ` ${task.signal}` : "";
+      return { icon: theme.fg("error", "■"), label: theme.fg("error", `killed${sig}`) };
+    }
+    const code = task.exitCode ?? 0;
+    if (code === 0) {
+      return { icon: theme.fg("success", "✓"), label: theme.fg("success", "done") };
+    }
+    return { icon: theme.fg("error", "✗"), label: theme.fg("error", `exit ${code}`) };
+  }
+
+  function formatTaskPanelLine(task: BackgroundTask, theme: Theme, width: number): string {
+    const { icon, label } = taskStatusParts(task, theme);
+    const elapsed = formatDuration((task.finishedAt ?? Date.now()) - task.startedAt);
+    const id = theme.fg("accent", task.id.padEnd(8));
+    const status = label + " ".repeat(Math.max(1, 10 - visibleWidth(label)));
+    const elapsedText = theme.fg("muted", elapsed.padStart(7));
+    const prefix = `  ${icon} ${id} ${status} ${elapsedText} `;
+    const command = task.command.replace(/\s+/g, " ").trim();
+    const commandWidth = Math.max(8, width - visibleWidth(prefix) - 1);
+    const color = task.status === "running" ? "text" : "dim";
+    return prefix + theme.fg(color, truncateToWidth(command, commandWidth, "…"));
+  }
+
+  function buildTaskListLines(theme: Theme, width: number, ttlMs: number): string[] {
+    const list = getTaskList();
+    const running = list.filter((t) => t.status === "running").length;
+    const finished = list.length - running;
+    const title = theme.fg("accent", theme.bold("Background tasks"));
+    const summary = theme.fg("muted", `${running} running · ${finished} finished`);
+    const hint = theme.fg("dim", `auto-closes in ${Math.round(ttlMs / 1000)}s · /tasks hide`);
+    const lines = [`${title} ${theme.fg("dim", "·")} ${summary} ${theme.fg("dim", "·")} ${hint}`];
+
+    if (list.length === 0) {
+      lines.push(theme.fg("dim", "  No background tasks."));
+      return lines;
+    }
+
+    for (const task of list.slice(0, TASK_PANEL_MAX_TASKS)) {
+      lines.push(formatTaskPanelLine(task, theme, width));
+    }
+    if (list.length > TASK_PANEL_MAX_TASKS) {
+      lines.push(theme.fg("dim", `  … and ${list.length - TASK_PANEL_MAX_TASKS} more`));
+    }
+    return lines;
+  }
+
+  function buildTaskLogLines(task: BackgroundTask, theme: Theme, ttlMs: number): string[] {
+    const { label } = taskStatusParts(task, theme);
+    const elapsed = formatDuration((task.finishedAt ?? Date.now()) - task.startedAt);
+    const command = task.command.replace(/\s+/g, " ").trim();
+    const header = `${theme.fg("accent", theme.bold(task.id))} ${label} ${theme.fg("muted", elapsed)} ${theme.fg("dim", "·")} ${theme.fg("dim", command)}`;
+
+    const cleaned = stripTerminalSequences(task.memBuffer).replace(/\r/g, "");
+    const allLines = cleaned.split("\n").map((line) => replaceControlCharacters(line));
+    while (allLines.length > 0 && allLines[allLines.length - 1].trim() === "") allLines.pop();
+    const tail = allLines.slice(-TASK_PANEL_MAX_LOG_LINES);
+    const body =
+      tail.length > 0
+        ? tail.map((line) => `  ${theme.fg("dim", line.slice(0, TASK_PANEL_MAX_LINE_CHARS))}`)
+        : [`  ${theme.fg("dim", "(no output)")}`];
+    const hint = theme.fg(
+      "dim",
+      `last ${tail.length} line(s) · auto-closes in ${Math.round(ttlMs / 1000)}s · /tasks hide`,
+    );
+    return [header, ...body, hint];
+  }
+
+  function clearTaskPanel(ctx?: ExtensionContext | null) {
+    if (taskPanelTimer) {
+      clearTimeout(taskPanelTimer);
+      taskPanelTimer = null;
+    }
+    if (!taskPanelVisible) return;
+    taskPanelVisible = false;
+    try {
+      const current = ctx ?? latestCtx;
+      if (current?.hasUI) current.ui.setWidget(TASK_PANEL_KEY, undefined);
+    } catch {
+      // Session may be closing
+    }
+  }
+
+  function showTaskPanel(
+    ctx: ExtensionContext,
+    buildLines: (theme: Theme, width: number) => string[],
+    ttlMs: number,
+  ) {
+    if (!ctx.hasUI) return;
+    latestCtx = ctx;
+    if (taskPanelTimer) {
+      clearTimeout(taskPanelTimer);
+      taskPanelTimer = null;
+    }
+    taskPanelVisible = true;
+
+    try {
+      ctx.ui.setWidget(TASK_PANEL_KEY, (_tui, theme) => ({
+        render(width: number): string[] {
+          const safeWidth = Math.max(1, width);
+          return buildLines(theme, safeWidth).map((line) => truncateToWidth(line, safeWidth, "…"));
+        },
+        invalidate() {},
+      }));
+    } catch {
+      taskPanelVisible = false;
+      return;
+    }
+
+    taskPanelTimer = setTimeout(() => {
+      taskPanelTimer = null;
+      taskPanelVisible = false;
+      try {
+        const current = latestCtx;
+        if (current?.hasUI) current.ui.setWidget(TASK_PANEL_KEY, undefined);
+      } catch {
+        // Session may be closing
+      }
+    }, ttlMs);
   }
 
   function notifyTaskCompletion(task: BackgroundTask) {
@@ -361,6 +508,8 @@ export default function (pi: ExtensionAPI) {
     grindCount = 0;
     lastTurnHadToolError = false;
     if (ctx.hasUI) ctx.ui.setStatus("grind", undefined);
+    // Dismiss the ephemeral /tasks panel when the user submits a prompt.
+    clearTaskPanel(ctx);
   });
 
   pi.on("agent_start", () => {
@@ -423,6 +572,7 @@ export default function (pi: ExtensionAPI) {
 
   pi.on("session_shutdown", () => {
     shuttingDown = true;
+    clearTaskPanel();
     for (const task of tasks.values()) {
       if (task.status === "running") {
         task.notified = true;
@@ -497,32 +647,45 @@ export default function (pi: ExtensionAPI) {
   });
 
   pi.registerCommand("tasks", {
-    description: "Manage background tasks: /tasks [list | kill <id|all> | log <id> | timeout <secs> | clear | notify <on|off>]",
+    description:
+      "Manage background tasks: /tasks [list | log <id> | hide | kill <id|all> | timeout <secs> | clear | notify <on|off>]",
     handler: async (args, ctx) => {
       latestCtx = ctx;
       const parts = args.trim().split(/\s+/).filter(Boolean);
       const sub = parts[0] ?? "list";
 
       if (sub === "list") {
-        const list = Array.from(tasks.values()).filter((t) => t.isBackground || t.status === "running");
-        if (list.length === 0) {
-          ctx.ui.notify("No background tasks.", "info");
+        if (ctx.mode !== "tui") {
+          const list = getTaskList();
+          if (list.length === 0) {
+            ctx.ui.notify("No background tasks.", "info");
+            return;
+          }
+          const lines = list.map((t) => {
+            const elapsed = formatDuration((t.finishedAt ?? Date.now()) - t.startedAt);
+            const status =
+              t.status === "running"
+                ? `RUNNING (pid ${t.pid ?? "?"})`
+                : t.status === "killed"
+                  ? `KILLED (${t.signal ?? "SIGTERM"})`
+                  : `EXITED (${t.exitCode ?? 0})`;
+            return `${t.id} | ${status} | ${elapsed} | ${t.command}`;
+          });
+          ctx.ui.notify(lines.join("\n"), "info");
           return;
         }
-        const lines = list.map((t) => {
-          const elapsed = formatDuration((t.finishedAt ?? Date.now()) - t.startedAt);
-          const status =
-            t.status === "running"
-              ? `RUNNING (pid ${t.pid ?? "?"})`
-              : t.status === "killed"
-                ? `KILLED (${t.signal ?? "SIGTERM"})`
-                : `EXITED (${t.exitCode ?? 0})`;
-          return `${t.id} | ${status} | ${elapsed} | ${t.command}`;
-        });
-        ctx.ui.notify(lines.join("\n"), "info");
+        showTaskPanel(
+          ctx,
+          (theme, width) => buildTaskListLines(theme, width, TASK_PANEL_LIST_TTL_MS),
+          TASK_PANEL_LIST_TTL_MS,
+        );
         return;
       }
 
+      if (sub === "hide") {
+        clearTaskPanel(ctx);
+        return;
+      }
       if (sub === "kill") {
         const target = parts[1];
         if (!target) {
@@ -569,8 +732,16 @@ export default function (pi: ExtensionAPI) {
           ctx.ui.notify(target ? `Unknown task: ${target}` : "No tasks found.", "warning");
           return;
         }
-        const { text } = truncateOutputText(task.memBuffer);
-        ctx.ui.notify(`[${task.id}] ${task.command}\n${text}`, "info");
+        if (ctx.mode !== "tui") {
+          const { text } = truncateOutputText(task.memBuffer);
+          ctx.ui.notify(`[${task.id}] ${task.command}\n${text}`, "info");
+          return;
+        }
+        showTaskPanel(
+          ctx,
+          (theme) => buildTaskLogLines(task, theme, TASK_PANEL_LOG_TTL_MS),
+          TASK_PANEL_LOG_TTL_MS,
+        );
         return;
       }
 
@@ -599,6 +770,7 @@ export default function (pi: ExtensionAPI) {
       }
 
       if (sub === "clear") {
+        clearTaskPanel(ctx);
         let cleared = 0;
         for (const [id, t] of tasks.entries()) {
           if (t.status !== "running") {
@@ -611,7 +783,10 @@ export default function (pi: ExtensionAPI) {
         return;
       }
 
-      ctx.ui.notify("Usage: /tasks [list | kill <id|all> | log <id> | timeout <secs> | notify <on|off> | clear]", "info");
+      ctx.ui.notify(
+        "Usage: /tasks [list | log <id> | hide | kill <id|all> | timeout <secs> | notify <on|off> | clear]",
+        "info",
+      );
     },
   });
 
