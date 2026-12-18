@@ -326,6 +326,35 @@ export default async function (pi: ExtensionAPI) {
         : []),
     ];
 
+    // Fold LiteLLM wildcard model-discovery results into their stable alias.
+    // A wildcard deployment (model_name "<alias>/*") makes LiteLLM list the
+    // live upstream id as "<alias>/<live-id>" (e.g.
+    // dgx-spark/DeepSeek-V4.1-Flash-1214). Adopt that live id as the alias's
+    // display name and drop the discovery-only duplicate, so a stable model
+    // id/default tracks the live resident with zero config merges.
+    const liveByAlias = new Map<string, string>();
+    for (const m of allModels) {
+      const slash = m.id.indexOf("/");
+      if (slash <= 0) continue;
+      const alias = m.id.slice(0, slash);
+      const live = m.id.slice(slash + 1);
+      if (live && !liveByAlias.has(alias)) liveByAlias.set(alias, live);
+    }
+    if (liveByAlias.size > 0) {
+      const staticIds = new Set(allModels.map((m) => m.id));
+      for (const m of allModels) {
+        const live = liveByAlias.get(m.id);
+        if (live) m.name = live;
+      }
+      for (let i = allModels.length - 1; i >= 0; i--) {
+        const id = allModels[i].id;
+        const slash = id.indexOf("/");
+        if (slash > 0 && staticIds.has(id.slice(0, slash))) {
+          allModels.splice(i, 1);
+        }
+      }
+    }
+
     // If maxConcurrency is set, register with the shared FIFO proxy
     let effectiveBaseUrl = provider.baseUrl;
     const maxConcurrency = provider.maxConcurrency;
