@@ -371,3 +371,43 @@ What it does NOT prove / next gate:
 - Still no rail cut → no watt change expected. Pending: one suspend/resume
   cycle with the harness on (to confirm `nv.c:4818/4926` + `nv-clk.c:511`
   branches are benign) and `sudo ~/slu-sleep-watts.sh`.
+
+## 11. Second harness failure — suspend never resumes (NULL ctrl in `nv_pmops_resume`)
+
+After §10 booted clean, one `systemctl suspend` hung: the machine slept and the
+power button did not wake it (hard reset needed). **Not** a power-button / EINT
+regression, and not the old boot Oops.
+
+Evidence: the last journal line of that boot is `PM: suspend entry (s2idle)`
+(14:34:08), nothing after it, `/sys/fs/pstore` empty — i.e. suspend *entry*
+succeeded and the Oops happened on the way *out*, before the kernel could log or
+light the display.
+
+Cause — the same `ctrl == NULL` pattern, in the resume half of the Tegra
+rail-gating path (`nvidia/nv.c`, `nv_pmops_resume()`):
+
+```c
+bus  = pci_dev->bus;
+while (bus->parent) bus = bus->parent;
+bridge = to_pci_host_bridge(bus->bridge);
+ctrl = bridge->dev.parent;          /* NULL on this ACPI platform */
+...
+dev->pm_domain = ctrl->pm_domain;   /* NULL deref on wake */
+dev_pm_genpd_resume(dev);
+pm_runtime_allow(dev);
+```
+
+§9 guarded `nv_pci_tegra_pm_init()`/`_deinit()`; this is a third site
+(`nv.c:4934-4943`) that was missed.
+
+Fix (nixos-on-arm `4042791`): guard `bus->bridge`/`bridge`/`bridge->dev.parent`
+in `nv_pmops_resume()`; skip the `dev->pm_domain = ctrl->pm_domain` restore when
+there is no controller device (`NVRM: no PCIe controller device; skipping
+pm_domain restore`). `dev_pm_genpd_resume()` (NULL pm_domain → `-EINVAL`,
+ignored) and `pm_runtime_allow()` still run.
+
+Remaining unguarded `ctrl` uses: none — `grep -n ctrl nvidia/nv.c` shows only
+the guarded sites (6262/6271/6274, 6320/6322/6325) and the new guard at 4934.
+
+Harness stays enabled (`NVreg_EnableTegraIgpuRailGating=1`) so the next reboot
+can retry the suspend/resume test.
