@@ -685,3 +685,67 @@ Nothing in this finding requires Windows: it is a bare-metal-Linux (or key-holde
 host) dumps `/sys/firmware/acpi/tables`, decompiles them, extracts the `\_SB.PEPD` `_DSM`
 UUIDs, evaluates every (UUID, function) pair with ACPICA `acpiexec` and searches the
 results for the "PEPA" TLV. Output lands in `/tmp/slu-pepa/` (see `summary.txt`).
+
+## §16 (b) — the probe missed the 4th PEPD UUID; the TLV source is `516bb664` f1 (DPMT)
+
+Ran `scripts/slu-pepa-probe.sh` on bare metal (2026-12-19, tables incl. SSDT7):
+
+- **no literal "PEPA"** in any ACPI table (expected);
+- the script's UUID regex only matched `ToUUID("…")` strings, so it found **3** PEPD UUIDs
+  (`11e00d56…`, `596ff91f…`, `8e6af2d1…`); all 48 (uuid, func 0..15) probes returned only
+  the already-known packages — no TLV, no `PEPA`.
+
+### The missing UUID
+
+The DSDT `\_SB.PEPD._DSM` has a **4th** branch, compared as a *raw 16-byte buffer* in
+non-standard byte order — not `ToUUID`:
+
+```
+If ((Arg0 == Buffer (0x10) {
+    0x51, 0x6B, 0xB6, 0x64, 0xF7, 0x38, 0x91, 0x33,
+    0xC6, 0x89, 0x4F, 0xA2, 0x10, 0x91, 0x79, 0xAB }))   // = 516bb664-f738-9133-c689-4fa2109179ab
+```
+
+(`ToUUID("516bb664-…")` produces `64 B6 6B 51 38 F7 33 91 …` and never matches — which is
+why a `ToUUID` probe returns `Buffer{0x00}`.)
+
+Probing with the literal bytes:
+
+- **f0** → `Buffer(1){0x03}` — functions 0 and 1 supported;
+- **f1** → the **DPMT** (Device Power Management Table, 78 entries) — acpiexec returns
+  `AE_BUFFER_OVERFLOW` for that package, but the DPMT is static ASL in `DSDT.dsl`
+  lines 8425–9533.
+
+`nvpep.sys` embeds exactly these UUIDs in `.rdata`: the raw-order `516bb664` bytes at
+VA `0x14004c2a0` and `8e6af2d1` (ToUUID order) at `0x14004c2c0` — i.e. the driver passes the
+raw buffer to `_DSM` (matches the "16-byte UUID from PEP ctx+4" note).
+
+### The chain (headless Ghidra, `nvpep.sys` 2.30.0.0)
+
+```
+FUN_1400052c0  (build per-device table)
+  └─ FUN_140075d60(ctx, 1, arg, &buf, &len, …)        <- "get blob"
+       └─ FUN_1400754b8  →  FUN_140074bc8 (_DSM call, UUID at PEP ctx+4)
+                         →  FUN_140074e48 (serialise _DSM result → TLV buffer)
+  └─ parse TLV:  tag 0 → u32 at +0
+                 tag 1 → count at +4, alloc count*0xa8
+                 tag 3 → FUN_140004da8 (one 0xa8-byte entry)
+                      index 0 → FUN_140003ef8  (string)
+                      index 1 → FUN_1400040c8  (string)
+                      index 2 → FUN_140004928  (nested: FUN_140004650
+                                 StandbyConstraintSettings lookup, +0x90/+0x94/+0x98/+0xa0)
+                      index 3 → FUN_140004298  (u32 < 3 → +0x18)
+                                + FUN_140004400 (array of 0..2 → u32 array at +0xa0)
+```
+
+The 6 SCMI command words at `+0x1c..+0x30` are **not** written by those parsers — the next
+step is `FUN_140074e48` (the TLV serialiser) to see how the DPMT package maps to the TLV and
+where those words come from.
+
+### Tooling
+
+`nh os switch` installed Ghidra 12.1.4 (dotfiles `a10fc79`/`32c10db`) and updated
+`~/.pi/agent/mcp-adapter.json`; the **running REA MCP server still has the old
+`GHIDRA_INSTALL_DIR` (12.0.4)** → restart pi to use REA's decompiler. Headless
+`ghidra-analyzeHeadless` (12.0.4, `/tmp/slu-gpu-ws/re/Decomp.java`) worked for everything
+above.
