@@ -833,3 +833,29 @@ Expected after reboot: `dmesg | grep RmCheckRtd3GcxSupport` prints the real `boo
 arch/impl and property values; if the RG override takes effect,
 `/proc/driver/nvidia/gpus/*/power` should change from `Disabled by default` to
 `Enabled (fine-grained)` (or fail differently — the diagnostic tells us which check).
+
+## §18 Patch 0014 result — chip is **GB20B**, RTD3 now `Enabled (fine-grained)`
+
+Booted `qmkjr9ky…` (nixos-on-arm `3900fc2`, patch 0014, `NVreg_EnableTegraIgpuRailGating=1`):
+
+```
+NVRM: RmCheckRtd3GcxSupport: boot42=0x1bba1000 (arch=0x1b impl=0xb)
+      UNIX_DYN=1 GC6=0 GCOFF=0 LEGACY_GCOFF=0 RG=0 RG_eff=1 pr3=1 supports_tegra_igpu_rg=1
+
+/proc/driver/nvidia/gpus/000f:01:00.0/power:
+  Runtime D3 status:          Enabled (fine-grained)     <-- was "Disabled by default"
+  Tegra iGPU Rail-Gating:     Enabled
+```
+
+- **Chip confirmed: `PMC_BOOT_42 = 0x1bba1000` → arch `0x1b`, impl `0xb` = GB20B**
+  (the §3/§16 inference of `0x1ab000a1` / GB10B was wrong; GB20B is the same tuple as the
+  DGX Spark `2e12`).
+- The chip-HAL properties are exactly as predicted: `UNIX_DYN=1`, `GC6=0`, `GCOFF=0`,
+  `LEGACY_GCOFF=0`, **`RG=0`** (GB10B/GB10C only) — so `RmCheckRtd3GcxSupport()` would
+  have returned FALSE without the patch. With `RG_eff=1` (the `supports_tegra_igpu_rg`
+  override) it passes and `dynamic_power.mode` stays `FINE` →
+  **`Runtime D3 status: Enabled (fine-grained)`**.
+- `runtime_status=active`, `runtime_usage=1` (compositor holds the GPU).
+
+Next: a suspend/resume cycle (`sudo ~/slu-sleep-watts.sh`, sleep a few minutes) to see
+whether the GPU now actually powers down during s2idle and what the watts do.
