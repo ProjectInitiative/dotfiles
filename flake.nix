@@ -22,10 +22,8 @@
     # inputs.artcraft.packages.${system}.<name>; see systems/.../thinkpad.
     # Local clone (build-software/custom-nix/artcraft-nix) so we control the
     # lockfile updates; switch back to github when the upstream rev catches up.
-    # Local clone while the aarch64-linux + version-bump work is ahead of
-    # upstream (b0b5bab): switch back to github when it is pushed.
-    # artcraft.url = "github:ProjectInitiative/artcraft-nix";
-    artcraft.url = "path:/home/kylepzak/development/build-software/custom-nix/artcraft-nix";
+    artcraft.url = "github:ProjectInitiative/artcraft-nix";
+    # artcraft.url = "path:/home/kylepzak/development/build-software/custom-nix/artcraft-nix";
 
     # omp (Oh My Pi) coding agent — parallel trial with pi (keel OQ-0040).
     # NOT following our nixpkgs: omp builds with bun2nix against its own pin.

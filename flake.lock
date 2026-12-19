@@ -71,13 +71,16 @@
       },
       "locked": {
         "lastModified": 1797704444,
-        "narHash": "sha256-H8DUowzpF94ym1aS9Jk499vrdagM3SNlViTJR0VLOCg=",
-        "path": "/home/kylepzak/development/build-software/custom-nix/artcraft-nix",
-        "type": "path"
+        "narHash": "sha256-Lxj3BjfM/GODT0dsbpZjt6OyHRhVPJsRMfmIM+lpuHA=",
+        "owner": "ProjectInitiative",
+        "repo": "artcraft-nix",
+        "rev": "45624bb9546c533110bdabe3bbcfbfc8bc9b7c38",
+        "type": "github"
       },
       "original": {
-        "path": "/home/kylepzak/development/build-software/custom-nix/artcraft-nix",
-        "type": "path"
+        "owner": "ProjectInitiative",
+        "repo": "artcraft-nix",
+        "type": "github"
       }
     },
     "attic": {
