@@ -894,3 +894,56 @@ MTK **SCPSYS** block (`0x1C87B000`, `+0x00=0x74000`, `+0x04=0x7403c`, `+0x14/+0x
 and/or the SCPSYS domain IDs from the PEPD `_DSM` (`HFRP_IGPU`=5, `IGPU`=0x15 in list #1;
 `IGPU`=10 in list #2). Note the GPU is **not** one of nvpep's SCMI-managed (type-2) devices
 (§17), so this has to be a direct SCPSYS/genpd driver, not an nvpep/SCMI clone.
+
+## §20 Step 1: SCPSYS register access + the s2idle D3hot gap (patch 0015)
+
+### SCPSYS debug module
+
+`n1x-scpsys-dbg` (nixos-on-arm, debug-only, not auto-loaded): ioremaps a 64 KiB
+MMIO window and exposes `/sys/kernel/debug/n1x_scpsys_dbg/{reg,dump}` (write
+`<off> [<val>]` to `reg`, read `dump` for 64 words from the selected offset).
+Needed because `CONFIG_STRICT_DEVMEM=y` blocks `/dev/mem` (`pread` → EFAULT,
+`mmap` → EPERM/EINVAL, `resource0` mmap → EINVAL).
+
+Dumps (Linux, awake):
+
+- `0x1C870000..0x1C87FFFF` (the "SCPSYS" window): the `0x1C87B000` block matches
+  the Windows D0 baseline — `+0x00=0x00074000`, `+0x04=0x0007403c`,
+  `+0x14=1`, `+0x18=1`, `+0xBC08/0xBC10` = free-running counters. The rest of the
+  window is busy (pages 0x4000-0xF000) and looks like SRAM/pointer data, not a
+  small PWR_CON block.
+- `0x1C800000` (first entry of the PEPD `_DSM` f1 MMIO list) → all zeros.
+- `0x311C0000` — the **`MTK00055` (HFRP)** ACPI device (`_CRS`: 0x311C0000
+  len 0x100, 0x311C0100/104/108/10C, 0x31270074, IRQ 0x324) — **no driver bound**
+  (`/sys/bus/platform/devices/MTK00055:00` has no `driver`), reads all zeros.
+
+Mainline `mtk-pm-domains` register model (for reference): per-domain `PWR_CON`
+(`PWR_RST_B=0, ISO=1, ON=2, ON_2ND=3, CLK_DIS=4, SRAM_CLKISO=5,
+SRAM_ISOINT_B=6`) + `PWR_ACK=bit30/ACK_2ND=bit31`; closest supported SoC is
+MT8196/MT6991 — MT8901 is not in mainline.
+
+Who consumes the PEPD UUIDs: only `nvpep.sys` has `516bb664` + `8e6af2d1`;
+**no** Windows driver in the extracted set references `596ff91f` (the "Tumaz"
+descriptor + SCPSYS domain lists) or `11e00d56`.
+
+### The s2idle D3hot gap
+
+With `NVreg_UseKernelSuspendNotifiers=1` (current config) the suspend is driven by
+the PM notifier: `PM_SUSPEND_PREPARE` → `nv_set_system_power_state(IN_STANDBY)` →
+`nv_suspend_devices(STANDBY)` → `nvidia_suspend(dev, STANDBY)` →
+`gpuEnterStandby`; the later device `freeze` callback just bumps `suspend_count`.
+
+For **suspend-to-idle** the PCI core's `pci_pm_freeze_noirq()` only saves state —
+it does **not** call `pci_set_power_state(D3hot)` (unlike `pci_pm_suspend_noirq()`
+for S3). And the nvidia driver never calls `pci_set_power_state` itself. So the
+GPU stays in **D0** for the whole s2idle, while Windows' Modern Standby has it in
+**D3hot** (sleepstudy: IGPU 99.9% inactive).
+
+Patch 0015 (`a8bcb79`): in `nvidia_suspend()`, after `nv_power_management()`
+succeeds and when `nv->is_tegra_pci_igpu_rg_enabled` (harness) and not
+`is_procfs_suspend`, call `pci_set_power_state(pci_dev, PCI_D3hot)`. The PCI core
+brings the device back to D0 + restores config in `pci_pm_thaw_noirq()` before the
+resume path runs.
+
+Test: reboot → `sudo ~/slu-sleep-watts.sh` (2–5 min) → compare with the ~1.4–1.5 W
+baseline; also check `dmesg | grep 'NVRM'` for the D3hot error line.
