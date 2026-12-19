@@ -123,6 +123,27 @@ if not uuids:
         uuids += [u.lower() for u in uuid_re.findall(chunk)]
     uuids = sorted(set(uuids))
 
+# Some _DSM branches compare Arg0 against a raw 16-byte Buffer in big-endian
+# byte order instead of ToUUID("..."): e.g. the 4th PEPD UUID
+# 516bb664-f738-9133-c689-4fa2109179ab appears as
+#   Buffer (0x10) { 0x51, 0x6B, 0xB6, 0x64, ... }
+# ToUUID() would emit the bytes in the opposite order and never match, so
+# these must be probed with the literal bytes.
+raw_uuids = []
+if pepd_block:
+    for m in re.finditer(r'Buffer\s*\(0x10\)\s*\{(.*?)\}', pepd_block, re.S):
+        bs = re.findall(r'0x([0-9A-Fa-f]{2})', m.group(1))
+        if len(bs) >= 16:
+            raw_uuids.append([int(b, 16) for b in bs[:16]])
+# dedupe, keep order
+seen_raw = set()
+raw_uuids = [b for b in raw_uuids if not (tuple(b) in seen_raw or seen_raw.add(tuple(b)))]
+if raw_uuids:
+    print(f'{len(raw_uuids)} raw-buffer UUID(s):')
+    for b in raw_uuids:
+        h = ''.join(f'{x:02x}' for x in b)
+        print('  raw ' + h + '  (ToUUID-form ' + h[6:8]+h[4:6]+h[2:4]+h[0:2] + '-' + h[10:12]+h[8:10] + '-' + h[14:16]+h[12:14] + '-' + h[16:20] + '-' + h[20:32] + ')')
+
 if not uuids:
     print('NO PEPD / UUIDs found — skipping probe')
     open(os.path.join(out_dir, 'no-pepd.txt'), 'w').write('no PEPD device or UUIDs found\n')
@@ -149,6 +170,17 @@ for u in uuids:
         lines.append(f'        Return (\\_SB.PEPD._DSM (ToUUID ("{u}"), 1, {func}, Package () {{}}))')
         lines.append('    }')
         probes.append((name, u, func))
+for b in raw_uuids:
+    lit = ', '.join(f'0x{x:02X}' for x in b)
+    tag = ''.join(f'{x:02x}' for x in b)
+    for func in range(0, 16):
+        name = f'P{n:03d}'
+        n += 1
+        lines.append(f'    Method ({name}, 0, Serialized)')
+        lines.append('    {')
+        lines.append(f'        Return (\\_SB.PEPD._DSM (Buffer (0x10) {{ {lit} }}, 1, {func}, Package () {{}}))')
+        lines.append('    }')
+        probes.append((name, 'raw:' + tag, func))
 lines.append('}')
 asl_path = os.path.join(dsl_dir, 'probe.asl')
 open(asl_path, 'w').write('\n'.join(lines) + '\n')
