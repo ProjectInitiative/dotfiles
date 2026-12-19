@@ -749,3 +749,87 @@ where those words come from.
 `GHIDRA_INSTALL_DIR` (12.0.4)** → restart pi to use REA's decompiler. Headless
 `ghidra-analyzeHeadless` (12.0.4, `/tmp/slu-gpu-ws/re/Decomp.java`) worked for everything
 above.
+
+## §17 (b) — the GPU is NOT SCMI-controlled by nvpep; the real gate is the RM's RTD3 chip-HAL property
+
+Bare-metal probe + headless-Ghidra decompilation of `nvpep.sys` 2.30.0.0
+(`FUN_1400052c0` → `FUN_140075d60` → `FUN_1400754b8` → `FUN_140074bc8` → `FUN_140074e48`,
+then `FUN_140004da8` / `FUN_140007eb8` → `FUN_140007a50`).
+
+### 1. The probe missed the 4th PEPD UUID — it is a raw-buffer compare
+
+`\_SB.PEPD._DSM` has a branch on `Arg0 == Buffer(0x10){51 6B B6 64 F7 38 91 33 C6 89 4F A2 10 91 79 AB}`
+= `516bb664-f738-9133-c689-4fa2109179ab` in **big-endian byte order** — not `ToUUID("…")`.
+Probing with the literal bytes: **f0 → `Buffer{0x03}`** (functions 0 and 1),
+**f1 → the DPMT** (76 entries; acpiexec hits `AE_BUFFER_OVERFLOW` returning it, but it is
+static ASL in `DSDT.dsl` lines 8425–9533). `nvpep.sys` embeds the raw-order bytes at
+VA `0x14004c2a0` (and `8e6af2d1` in ToUUID order at `0x14004c2c0`).
+
+### 2. Per-device table: type comes from the DPMT's 4th element; SCMI words come from GDSC
+
+- `FUN_1400052c0` parses the DPMT TLV into 0xa8-byte entries (`FUN_140004da8`):
+  `+0x00` path string, `+0x08` name string, `+0x18` **type** (DPMT 4th element),
+  `+0x90..+0xa0` nested constraints (`FUN_140004928` → `FUN_140004650` = the
+  `StandbyConstraintSettings` registry lookup).
+- **Type 2** entries get their 6 SCMI words from the **GDSC** ACPI method
+  (`FUN_140007eb8` → `FUN_140007a50` parsing the `SRTP` TLV):
+  `+0x1c`=SRTP[0], `+0x20`=SRTP[1], `+0x24..+0x30`=SRTP[2][0..3]
+  (and `+0x64..+0x70` = SRTP[6][0..3] for the second transition).
+- **The IGPU entry is type 0** (`\_SB.PCIF.RP0.IGPU` 4th DPMT element = `Zero`), and
+  **GDSC has no branch** for `\_SB.PCIF.RP0.IGPU` or `\_SB.PCIF.RP0` (48 branches: USB/UBF/
+  PCI*/RP0/DSP/I2C/SPI/COM3/ASD0/CNT0; `Else` → `SRTP[0]=0xFFFFFFFF`).
+
+⇒ nvpep does **not** send SCMI commands for the GPU or its root port. The §15 "PEPA TLV"
+lead is a dead end for the GPU: the SCMI command words are the GDSC/SRTP values and they
+exist only for the USB/PCIe-RP/I2C/SPI/etc. devices.
+
+### 3. The real Windows mechanism is nvlddmkm's own runtime D3
+
+Windows gates the GPU via `nvlddmkm` runtime PM (`EnableRuntimePowerManagement=1` in
+`nv_surface_woa.inf`) → D3hot, not via nvpep.
+
+On Linux `/proc/driver/nvidia/gpus/*/power` says `Runtime D3 status: Disabled by default`
+= `nvp->dynamic_power.mode == NV_DYNAMIC_PM_NEVER` with `DynamicPowerManagement` regkey
+still at its default (3). Traced in `src/nvidia/arch/nvalloc/unix/src/dynamic-power.c`:
+
+1. `rmReadAndParseDynamicPowerRegkey()` → regkey default, `supports_tegra_igpu_rg` forced →
+   `option = NV_REG_DYNAMIC_POWER_MANAGEMENT_FINE` → `mode = FINE` →
+   `nv_pci_tegra_pm_init()` succeeds → `is_tegra_pci_igpu_rg_enabled = TRUE`
+   (hence `/proc/.../power` shows `Tegra iGPU Rail-Gating: Enabled`).
+2. `RmInitPowerManagement()` (osinit.c:2423) → `RmCheckRtd3GcxSupport()` returns FALSE
+   (GC6 and GCOFF are "Not Supported" per procfs) → `RmInitDeferredDynamicPowerManagement()`
+   forces `mode = NEVER` → "Disabled by default".
+3. With GC6/GCOFF unsupported, the deciding property is
+   **`PDB_PROP_GPU_RTD3_RG_SUPPORTED`**, which the NVOC generated code
+   (`src/nvidia/generated/g_gpu_nvoc.c`) sets TRUE only for chip HAL **GB10B | GB10C**
+   (arch `0x1A`, impl `0xB`/`0xC`, HalVarIdx 61/62). **GB20B | GB20C** (arch `0x1B`,
+   impl `0xB`/`0xC`, HalVarIdx 70/71) are excluded (same for `SC7_SUPPORTED`,
+   `TRIGGER_PCIE_FLR`, `CLKS_IN_TEGRA_SOC`; `ATS_SUPPORTED` and
+   `PREINITIALIZED_WPR_REGION` do include GB20B/GB20C).
+4. If the chip were GB10B, RTD3 would be enabled and procfs would read
+   `Enabled (fine-grained)`. It does not ⇒ the chip HAL is **not GB10B/GB10C** — most
+   likely **GB20B** (`PMC_BOOT_42` arch `0x1B` impl `0xB`), i.e. the inferred
+   `PMC_BOOT_0 = 0x1ab000a1` in §3 is probably `0x1bb000a1`.
+   (Direct read of `PMC_BOOT_0/42` failed: `resource0` mmap → `EINVAL`,
+   `/dev/mem` → `EPERM`/`EFAULT`; the diagnostic in patch 0014 prints `pmc_boot_42` from
+   the RM.)
+
+### 4. The RM is compiled from source — it is patchable
+
+`Makefile`: `src/nvidia → nv-kernel.o → kernel-open/nvidia/nv-kernel.o_binary` (symlink).
+So `src/nvidia/generated/g_gpu_nvoc.c` and
+`src/nvidia/arch/nvalloc/unix/src/dynamic-power.c` are part of the open build.
+
+### 5. Patch 0014 (nixos-on-arm `3900fc2`) — RG gate + diagnostic
+
+- `dynamic-power.c`: `nv_rtd3_rg_supported(pGpu)` = `PDB_PROP_GPU_RTD3_RG_SUPPORTED` **or**
+  `nv->supports_tegra_igpu_rg` (the latter only set when
+  `NVreg_EnableTegraIgpuRailGating=1`); the 9 property reads go through it.
+- `RmCheckRtd3GcxSupport()`: `nv_printf(NV_DBG_ERRORS, …)` line with `pmc_boot_42`
+  arch/impl, `UNIX_DYN`, `GC6`, `GCOFF`, `LEGACY_GCOFF`, `RG`, `RG_eff`, `pr3`,
+  `supports_tegra_igpu_rg`.
+
+Expected after reboot: `dmesg | grep RmCheckRtd3GcxSupport` prints the real `boot42`
+arch/impl and property values; if the RG override takes effect,
+`/proc/driver/nvidia/gpus/*/power` should change from `Disabled by default` to
+`Enabled (fine-grained)` (or fail differently — the diagnostic tells us which check).
