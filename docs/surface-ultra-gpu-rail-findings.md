@@ -680,3 +680,8 @@ need the Surface's ACPI tables or the firmware dump:
   (`~/.config/sops/age/keys.txt` is 0 bytes; no age key here).
 
 Nothing in this finding requires Windows: it is a bare-metal-Linux (or key-holder) step.
+
+**Bare-metal probe script:** `scripts/slu-pepa-probe.sh` (run as root on the `surface-ultra`
+host) dumps `/sys/firmware/acpi/tables`, decompiles them, extracts the `\_SB.PEPD` `_DSM`
+UUIDs, evaluates every (UUID, function) pair with ACPICA `acpiexec` and searches the
+results for the "PEPA" TLV. Output lands in `/tmp/slu-pepa/` (see `summary.txt`).
