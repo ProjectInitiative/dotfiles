@@ -240,6 +240,13 @@ with lib.${namespace};
     yubikey-manager
     yubioath-flutter
 
+    # Storytold ArtCraft office pair from the artcraft-nix flake (now built for
+    # aarch64 too). wordcraft-cli / gridcraft-cli build the offline recovery
+    # doc in docs/offline-recovery. More apps: add
+    # inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.<name>
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.wordcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.gridcraft
+
     # Camera diagnostics (SLU webcam is libcamera/PipeWire based)
     libcamera
     v4l-utils
@@ -296,6 +303,12 @@ with lib.${namespace};
 
   services.fwupd.enable = true;
   services.printing.enable = true;
+
+  # YubiKey: pcscd exposes the CCID applets (OATH/PIV/OpenPGP) to
+  # ykman + Yubico Authenticator; the udev rules give the logged-in
+  # user uaccess to the FIDO/OTP hidraw nodes.
+  services.pcscd.enable = true;
+  services.udev.packages = with pkgs; [ yubikey-personalization ];
 
   users.users.kylepzak.extraGroups = [
     "tss"

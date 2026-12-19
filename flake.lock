@@ -70,17 +70,14 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1795534105,
-        "narHash": "sha256-Mowhlpx/Y/ZUTkWkyUOmMaeYndNv5XplytDc5jFeI1w=",
-        "owner": "ProjectInitiative",
-        "repo": "artcraft-nix",
-        "rev": "b19988362d10fd92ce848caac39dbda8099f1a6d",
-        "type": "github"
+        "lastModified": 1797704444,
+        "narHash": "sha256-H8DUowzpF94ym1aS9Jk499vrdagM3SNlViTJR0VLOCg=",
+        "path": "/home/kylepzak/development/build-software/custom-nix/artcraft-nix",
+        "type": "path"
       },
       "original": {
-        "owner": "ProjectInitiative",
-        "repo": "artcraft-nix",
-        "type": "github"
+        "path": "/home/kylepzak/development/build-software/custom-nix/artcraft-nix",
+        "type": "path"
       }
     },
     "attic": {
