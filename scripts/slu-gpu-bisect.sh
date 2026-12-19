@@ -17,9 +17,10 @@
 # Output: /tmp/slu-gpu-bisect.txt and the console.
 set -u
 
-OUT=/tmp/slu-gpu-bisect.txt
+# Persistent output (NOT /tmp — tmpfs is wiped by a crash/reboot).
+OUT=${SLU_BISECT_OUT:-/home/kylepzak/slu-gpu-bisect.txt}
 : > "$OUT"
-log() { printf '%s\n' "$*" | tee -a "$OUT"; }
+log() { printf '%s\n' "$*" | tee -a "$OUT"; sync; }
 
 BAT=/sys/class/power_supply/BAT1/energy_now
 GPU=/sys/bus/pci/devices/000f:01:00.0
@@ -52,3 +53,4 @@ sudo -n dmesg 2>/dev/null | grep -iE 'NVRM|D3hot|PCI PM' | tail -5 | tee -a "$OU
 log "-- restoring graphical session"
 systemctl isolate graphical.target || log "isolate graphical failed"
 log "== done $(date -Is) — results in $OUT =="
+sync
