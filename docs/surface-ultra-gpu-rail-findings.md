@@ -859,3 +859,38 @@ NVRM: RmCheckRtd3GcxSupport: boot42=0x1bba1000 (arch=0x1b impl=0xb)
 
 Next: a suspend/resume cycle (`sudo ~/slu-sleep-watts.sh`, sleep a few minutes) to see
 whether the GPU now actually powers down during s2idle and what the watts do.
+
+## §19 RTD3 enabled, suspend clean — but no watt change (rail still not cut)
+
+One s2idle cycle on `qmkjr9ky…` (patch 0014, `NVreg_EnableTegraIgpuRailGating=1`):
+
+```
+Timekeeping suspended for 319.556 seconds   (wall=324 s -> ~4.4 s awake overhead)
+PM: suspend of devices complete after 89.458 msecs
+PM: resume of devices complete after 1296.604 msecs
+NVRM: RmCheckRtd3GcxSupport: boot42=0x1bba1000 (arch=0x1b impl=0xb) ... RG=0 RG_eff=1
+/proc/.../power: Runtime D3 status: Enabled (fine-grained) / Rail-Gating: Enabled
+runtime_status=active usage=1 suspended_ms=252 (briefly at boot only)
+```
+
+`sudo ~/slu-sleep-watts.sh` → `wall=324s energy_delta=150mWh avg=1.67W`.
+Adjusted for the ~4.4 s awake time (~20–30 mWh): `(150−25) mWh / 319.6 s ≈ 1.4 W` —
+**the same as the 1.48 W baseline**. No Oops, no new errors.
+
+Interpretation:
+
+- The RM now accepts RTD3 and runs its RG standby path at suspend
+  (`rm_power_management(STANDBY)` → `RmGcxPowerManagement` → `RmPowerManagement(NV_PM_ACTION_STANDBY)`),
+  and `is_tegra_pci_igpu_rg_enabled=1` makes `nv.c:4818` call `dev_pm_genpd_suspend(dev)`.
+- **But `dev->pm_domain` is NULL on this ACPI platform**, so `dev_pm_genpd_suspend()` is a
+  no-op (`-EINVAL`) — nothing actually cuts the GPU rail. On Tegra that is the
+  BPMP/tegra-pm-domain genpd; on this MT8901 there is no genpd provider.
+- Also `runtime_usage=1` (compositor) means the GPU never runtime-suspends while the session
+  is alive; `suspended_ms=252` is only the boot-time idle window.
+
+⇒ Enabling RTD3/RG in the RM was necessary but **not sufficient**. The remaining piece is
+the actual power-domain driver: a genpd (or direct hook) for the IGPU domain backed by the
+MTK **SCPSYS** block (`0x1C87B000`, `+0x00=0x74000`, `+0x04=0x7403c`, `+0x14/+0x18=2/3`)
+and/or the SCPSYS domain IDs from the PEPD `_DSM` (`HFRP_IGPU`=5, `IGPU`=0x15 in list #1;
+`IGPU`=10 in list #2). Note the GPU is **not** one of nvpep's SCMI-managed (type-2) devices
+(§17), so this has to be a direct SCPSYS/genpd driver, not an nvpep/SCMI clone.
