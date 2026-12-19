@@ -947,3 +947,42 @@ resume path runs.
 
 Test: reboot → `sudo ~/slu-sleep-watts.sh` (2–5 min) → compare with the ~1.4–1.5 W
 baseline; also check `dmesg | grep 'NVRM'` for the D3hot error line.
+
+## §21 Patch 0015 result: redundant — s2idle already puts the GPU in D3hot
+
+Booted `nzinsbhz…` (patch 0015) and ran `sudo ~/slu-sleep-watts.sh`:
+`wall=165s energy_delta=100mWh avg=2.18W` (159.7 s suspended → ~1.6 W adjusted
+vs ~1.5 W baseline — no improvement).
+
+dmesg showed the patch worked but also produced a warning:
+
+```
+nvidia 000f:01:00.0: PCI PM: State of device not saved by nv_pmops_suspend+0x0/0x48 [nvidia]
+WARNING: drivers/pci/pci-driver.c:887 at pci_pm_suspend+0x1a4/0x1c0
+```
+
+Root cause of the redundancy: in this kernel `kernel/power/suspend.c`
+`suspend_devices_and_enter()` calls `dpm_suspend_start(PMSG_SUSPEND)` for **all**
+states including `PM_SUSPEND_TO_IDLE` (not `PMSG_FREEZE`). So the `.suspend`
+callbacks run, and `pci_pm_suspend_noirq()` already does
+
+```
+if (!pci_dev->state_saved) {
+    pci_save_state(pci_dev);
+    if (!pci_dev->skip_bus_pm && pci_power_manageable(pci_dev))
+        pci_prepare_to_sleep(pci_dev);   /* -> pci_set_power_state(D3hot) */
+}
+```
+
+i.e. **the GPU already enters D3hot during s2idle without patch 0015**. The patch
+only moved the D3hot call earlier (without `pci_save_state`, hence the WARN).
+
+Reverted patch 0015 (nixos-on-arm `2d40ef1`); 0013 + 0014 stay.
+
+⇒ **D3hot is not the ~1.1 W gap.** The GPU is already in D3hot during s2idle
+(PnP caps `0x09` = D0|D3, no D3cold). The remaining hypotheses:
+
+1. The GPU rail is still powered in D3hot (the SoC SCPSYS `HFRP_IGPU`/`IGPU`
+   domain is never gated) — only a real rail cut (SCPSYS/genpd) would show it.
+2. Or the gap is elsewhere (not the GPU at all) — needs a component bisect
+   (e.g. s2idle with the nvidia driver unbound/desktop stopped).
