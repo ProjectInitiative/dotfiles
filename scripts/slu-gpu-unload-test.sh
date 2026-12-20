@@ -52,6 +52,8 @@ else
     log "nvidia unloaded"
 fi
 
+log "-- test: nvidia unloaded — suspending again in 10 s (wake with power/lid)"
+sleep 10
 log "-- test: nvidia unloaded (sleep 2-5 min, wake)"
 bash /home/kylepzak/slu-sleep-watts.sh 2>&1 | tee -a "$OUT"
 log "gpu pci power_state=$(cat /sys/bus/pci/devices/000f:01:00.0/power_state 2>/dev/null)"
