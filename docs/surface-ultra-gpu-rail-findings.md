@@ -986,3 +986,39 @@ Reverted patch 0015 (nixos-on-arm `2d40ef1`); 0013 + 0014 stay.
    domain is never gated) — only a real rail cut (SCPSYS/genpd) would show it.
 2. Or the gap is elsewhere (not the GPU at all) — needs a component bisect
    (e.g. s2idle with the nvidia driver unbound/desktop stopped).
+
+## §22 GPU-unload test: the GPU is worth ~0.1–0.3 W, not the 1.1 W gap
+
+Script `scripts/slu-gpu-unload-test.sh` (wrapper `~/slu-gpu-test.sh`, runs as a
+systemd unit so it survives the display manager stopping) → log
+`/home/kylepzak/slu-gpu-unload-test.txt`. Two suspends with the display manager
+stopped (GNOME gone): first with nvidia loaded, then with nvidia unloaded.
+
+| phase | wall | suspended | energy | raw avg |
+|---|---|---|---|---|
+| nvidia loaded (GPU D3hot) | 174 s | 169.6 s | 110 mWh | 2.28 W |
+| nvidia unloaded (GPU D3cold) | 229 s | 225.2 s | 120 mWh | 1.89 W |
+
+After the unloaded suspend the GPU reads `power_state=D3cold` (the platform
+powered it off once no driver held it; with nvidia it is D3hot).
+
+Subtracting the ~4.4 s of awake overhead (suspend entry ~0.6 s + resume ~2.3 s;
+at ~30 W resume power ≈ 35 mWh) gives sleep-only ≈ 1.5–1.6 W loaded vs ~1.4 W
+unloaded. Battery gauge resolution is 10 mWh, so ±0.1 W.
+
+⇒ **The GPU (D3hot → D3cold) is worth ~0.1–0.3 W — not the ~1.1 W gap.**
+SCPSYS rail gating of `HFRP_IGPU`/`IGPU` would recover at most ~0.2 W.
+
+Other observations from the same run:
+- device suspend is 0.58–0.69 s with GNOME stopped (the 4.16 s `dpm_suspend`
+  in the earlier trace was GNOME's devices);
+- `/sys/kernel/debug/pm_genpd/pm_genpd_summary` is **empty** (header only): no
+  genpd provider is bound on this ACPI-booted system. The MediaTek SCPSYS power
+  domains from the PEPD `_DSM` (596ff91f f3: ADSPSYS, SVPP1, HFRP_DISP,
+  HFRP_DLA, HFRP_HDA, HFRP_IGPU=5, ..., SCPSYS=17, SPM_1, CAMSYS, IMGSYS,
+  IGPU=0x15, PERISYS, ..., DISP_HW, AUDIO, ...) are **never gated by Linux**.
+  On Windows the PEP gates them.
+
+Next: (a) device-group bisect (audio/soundwire, camera, SD reader, wifi/BT) to
+see whether any device contributes; (b) a SCPSYS/genpd driver for the ACPI
+platform (domain table + `_DSM` 596ff91f f1 "Tumaz" descriptor registers).
