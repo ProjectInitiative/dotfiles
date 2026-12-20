@@ -27,6 +27,25 @@ restore() {
 }
 trap restore EXIT
 
+# One s2idle measurement; retried if the sleep was too short to mean anything
+# (wall < 120 s is dominated by the ~10 s awake overhead).
+measure() {
+    local label=$1 attempt out wall
+    for attempt in 1 2 3; do
+        log "-- $label — attempt $attempt: suspending now (leave asleep >=2 min, then wake)"
+        out=$(bash /home/kylepzak/slu-sleep-watts.sh 2>&1)
+        printf '%s\n' "$out" | tee -a "$OUT"
+        wall=$(printf '%s\n' "$out" | sed -n 's/^wall=\([0-9][0-9]*\)s.*/\1/p' | tail -1)
+        if [ -n "${wall:-}" ] && [ "$wall" -ge 120 ]; then
+            return 0
+        fi
+        log "   too short (wall=${wall:-?}s) — retrying"
+        sleep 5
+    done
+    log "   WARNING: no sleep >= 120 s after 3 attempts"
+    return 1
+}
+
 log "== SLU GPU unload test $(date -Is) =="
 log "ac_online=$(cat /sys/class/power_supply/ADP1/online 2>/dev/null)"
 
@@ -37,8 +56,7 @@ log "-- stopping display-manager"
 systemctl stop display-manager 2>&1 | tee -a "$OUT" || log "stop display-manager failed"
 sleep 3
 
-log "-- baseline: nvidia loaded, desktop stopped (sleep 2-5 min, wake)"
-bash /home/kylepzak/slu-sleep-watts.sh 2>&1 | tee -a "$OUT"
+measure "baseline: nvidia loaded, desktop stopped"
 log "runtime_status=$(cat /sys/bus/pci/devices/000f:01:00.0/power/runtime_status 2>/dev/null)"
 
 log "-- unloading nvidia"
@@ -52,10 +70,8 @@ else
     log "nvidia unloaded"
 fi
 
-log "-- test: nvidia unloaded — suspending again in 10 s (wake with power/lid)"
-sleep 10
-log "-- test: nvidia unloaded (sleep 2-5 min, wake)"
-bash /home/kylepzak/slu-sleep-watts.sh 2>&1 | tee -a "$OUT"
+sleep 5
+measure "test: nvidia unloaded"
 log "gpu pci power_state=$(cat /sys/bus/pci/devices/000f:01:00.0/power_state 2>/dev/null)"
 
 log "-- reloading nvidia"
