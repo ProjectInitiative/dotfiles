@@ -1022,3 +1022,48 @@ Other observations from the same run:
 Next: (a) device-group bisect (audio/soundwire, camera, SD reader, wifi/BT) to
 see whether any device contributes; (b) a SCPSYS/genpd driver for the ACPI
 platform (domain table + `_DSM` 596ff91f f1 "Tumaz" descriptor registers).
+
+## §23 Sub-1 W breakthrough: missing `linux-omarchy` Power Wrap PM patches (`0039`–`0045`)
+
+Systematically comparing our live system and `nixos-on-arm` patches against
+`ikegam/surface-ultra-misc` (`0.69–0.72 W`) and `omacom/omarchy-pkgs`
+(`linux-omarchy-aarch64`) found that **all 14 MediaTek peripheral controllers**
+(4× `NVDA8000` xHCI, 3× `NVDA0210` SPI, 7× `NVDA0200` I2C) were missing their
+Power Wrap suspend/resume patches (`1092`–`1095`, `1097`, `1098`).
+
+Ruled out first (all inside 100% hardware DRIPS via SPM SYSRAM `0x12F000`):
+- RT1320 speaker amp LDOs (`surface-ultra-amp-sleep` holding GPIO `47=0, 74=0` low)
+- USB4 tunnel root ports (`000b/000c/000d:00:00.0` in `D3cold` after dropping `10de:22cf` udev pin)
+- USB4 host routers (`NVDA8100:00..02` unbound)
+- Wi-Fi / BT radios (`rfkill block all`) and PCIe ASPM (`powersupersave`)
+- `osi-idle` and `sapd-lps0` (upstream hits `~0.7 W` with both off)
+
+Shipped in `nixos-on-arm` (`ecc3ec7` + `fd37b67`):
+- `0039` (`omarchy 1092`): `xhci-mtk-v2` ACPI/Power Wrap PM (`ip-sleep 1/0`); bumped `U3_CLK_WAIT_MS` `10 → 100` ms after `NVDA8000:01` (`\_SB_.USB1`) timed out at early boot
+- `0040` (`omarchy 1093`): `XHCI_DELAY_BEFORE_CRS` quirk
+- `0041` (`omarchy 1094`): `spi-mt65xx` ACPI & Power Wrap PM (`NVDA0210:00/01/02` → `suspended`)
+- `0042` (`omarchy 1095`): `i2c-mt65xx` Power Wrap suspend/resume (`NVDA0200:00..06`)
+- `0044` (`omarchy 1097`): `xhci-plat` firmware-managed USB without SSPM
+- `0045` (`omarchy 1098`): gate SSPM-dependent ACPI paths
+- `surface-ultra-amp-sleep` + `SYSTEMD_SLEEP_FREEZE_USER_SESSIONS = "false"` (systemd 260.5 froze `user.slice` before `system-sleep`, deadlocking `mtk_sdw_mc` unbind)
+- Dropped unconditional `10de:22cf` `power/control="on"` udev rule
+
+Skipped: `0043` (`omarchy 1096`, conflicts with local `0020`/`0038` EINT wake vetoes),
+`0046` (`omarchy 1105`, needs newer `nhi_platform.c`).
+
+Measurements (`sudo ~/slu-sleep-watts.sh`, all 100% DRIPS, woken by IRQ 93):
+
+| config | wall | energy | raw avg | est. sleep-only |
+|---|---|---|---|---|
+| Baseline (amps on, USB4 `on`) | 539–1298 s | — | 1.48–1.78 W | ~1.53–1.64 W |
+| `0039`–`0045` (3/4 xHCI bound; `:01` timed out) | 382 s | 150 mWh | 1.41 W | ~1.09 W |
+| **`0039`–`0045` + `U3_CLK_WAIT_MS=100` (4/4 xHCI)** | **1429 s** | **360 mWh** | **0.91 W** | **~0.82 W** |
+
+Hardware counter check on the `1429 s` sleep:
+- `DRIPS: time=1424.71s entries=1` (100.0% residency vs `Timekeeping suspended for 1424.710 seconds`)
+- All 4 xHCI controllers logged `ip-sleep 1` / `ip-sleep 0`
+- `amp-sleep` restored `DSP FW on 2/2 amps after 9 s`
+
+⇒ **Remaining gap:** `~0.10–0.13 W` to `ikegam` (`0.69–0.72 W`), and **`~0.46 W`** to Windows (`0.356 W`).
+The `~0.46 W` gap to Windows is dominated by the ungated MediaTek SCPSYS power domains
+(`pm_genpd_summary` is empty; Windows' `nvpep.sys` gates them directly).
