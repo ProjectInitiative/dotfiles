@@ -1109,3 +1109,29 @@ two-agent analysis of `/tmp/acpi_lpi/DSDT.dsl`, `SSDT4.dsl`, and public N1X/Medi
 2. Diff `0x4000`, `0xb000`, and `0xbc00` across one `s2idle` cycle (read-only).
 3. Investigate `HFRP` (`MTK00055` at `0x311C0000`) / real SCMI or `nvpep.sys`
    power-domain gating path.
+
+## §25 Offline RE diff: `nvpep.sys` vs Linux `mtk_pwrap` (`0019` + `0032`)
+
+38-minute steady-state Linux baseline confirmed after `0039`–`0045` + `U3_CLK_WAIT_MS=100`:
+- `wall=2287s  energy_delta=570mWh  avg=0.90W` (`~0.84 W` sleep-only).
+- GPU D3hot vs D0 re-test: `nvidia` loaded `1.24 W` raw (`~0.63–0.81 W` sleep-only) vs
+  unloaded left in `D0` at `2.73 W` (`+1.5 W`).
+- Note: probing unpopulated `USB3`/`USB4`/`ASD0`/`CNT0` via `pwrap_dev_probe` sysfs hits
+  10 s `SSPM_CI` timeouts (`-110`) and wedges the mailbox until reboot — do **not** probe
+  unpopulated DPMT devices live.
+- `0028` explicitly dropped `mtk_pwrap_dev_suspend()` for `UBF0..2` because SSPM power-on
+  does not restore boot firmware setup until next reboot.
+
+Static RE diff of `/tmp/slu-gpu-ws/re/nvpep.dis` (`DMF_Scmi_Tinysys_Common_Set` at
+`0x1400470c0`, wrapper `0x140017fc0`) against `0019` + `0032`:
+
+1. **`sys_trans=0` vs `sys_trans=1`:** `nvpep.sys` packs `sys_trans` into bits `[7:0]` of
+   SCMI `feat_id=0x0D` `w2`. Linux `0026` (PCIe) passes `sys_trans=1`, but **USB (`0039`),
+   SPI (`0041`), I2C (`0042`), and Audio (`0021`) all pass `sys_trans=0`**.
+2. **`BestPerf = 4` (`0x1C871E00`) never lowered on `s2idle`:** `0019` writes `4` at probe
+   and never clears/restores it on suspend.
+3. **`mtk_pwrap_com_idle()` / `com_active()`:** exported by `0019`, zero kernel callers.
+4. **Missing `WPS` / `PerfRank` SCMI Set (`0x14002c7f8`)** and missing `PEPD` methods
+   (`PSHI`/`PSLI`/`PSSR`/`CKSR`/`GWPS`/`ELST`) / `596ff91f` + `8e6af2d1` `_DSM` calls.
+5. **No SCMI `0x0D` / `GDSC` path** for `\_SB.PCIF.RP0` / `IGPU` (`0019` demotes both to
+   `CTRL_NONE`).
