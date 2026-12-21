@@ -1067,3 +1067,45 @@ Hardware counter check on the `1429 s` sleep:
 ⇒ **Remaining gap:** `~0.10–0.13 W` to `ikegam` (`0.69–0.72 W`), and **`~0.46 W`** to Windows (`0.356 W`).
 The `~0.46 W` gap to Windows is dominated by the ungated MediaTek SCPSYS power domains
 (`pm_genpd_summary` is empty; Windows' `nvpep.sys` gates them directly).
+
+## §24 Tumaz SYSRAM verification, `HFRP` lead, and upstream status
+
+Read-only verification via `n1x_scpsys_dbg` (`base=0x1C870000 size=0x10000`) plus
+two-agent analysis of `/tmp/acpi_lpi/DSDT.dsl`, `SSDT4.dsl`, and public N1X/MediaTek work:
+
+### `0x1C870000..0x1C87FFFF` is telemetry/SWPM SYSRAM, not `PWR_CON`
+- `0x1C87B000` reads `0x00074000` and `0x1C87B004` reads `0x0007403C` — offsets
+  relative to `0x1C800000` pointing to `0x1C874000` and `0x1C87403C` (matches
+  `_DSM 596ff91f` f1's `0x1C874004` / `0x1C874040` and `0x3C` delta).
+- Live read-only dump of `0x1C874000` (selected words):
+  ```text
+  0x4004 0x00000001   0x4008 0x001242c8   0x400c 0x00074080
+  0x4010 0x000000a9   0x4014 0x00000015   0x4018 0x0000003a
+  0x401c 0x00000041   0x4020 0x00000038   0x4024 0x00000039
+  0x4028 0x0000003b   0x402c 0x00000038   0x4030 0x00000039
+  0x4034 0xce336575   0x403c 0x00000001
+  ```
+  `0x4010` matches `f1[10] = 0xA9` and `0x4014` matches `IGPU = 0x15` — this is a
+  firmware-owned descriptor/telemetry struct, **not** a mainline `mtk-pm-domains`
+  `PWR_CON` register block. Do **not** blindly write to `0x1C87B000` or `0x1C874000`.
+- `0x1C873800` (`acpi-asd-swpm-data-base`, len `0x800`) reads all zeros;
+  `0x1C871E00` (`PEPD.PSLI`) reads `0x00000004`; `0x1C87BC08 = 0x0000c7fc`,
+  `0x1C87BC10 = 0x5c0146ac`.
+
+### Additional ACPI nodes & upstream check
+- **`HFRP` (`MTK00055`, no Linux driver bound):** `0x311C0000` (len `0x100`),
+  `0x311C0100..0x10C`, `0x31270074`, IRQ `0x324` (`DSDT.dsl:15778-15825`).
+- **`f3` / `f4` sub-packages** (`DSDT.dsl:9610-10468`): 3 sub-packages in `f3`
+  (64 / 56 / 57 entries) and 4 in `f4` covering `HFRP_IGPU`, `IGPU`, `SCPSYS`,
+  `CAMSYS`, `IMGSYS`, `DISP_HW`, `AUDIO`, etc.; `f2` defines 7 HW rails
+  (`DDREN`, `APSRC`, `EMI`, `BUSPLL`, `INFRA`, `SRCCLKENA/26M`, `VCORE`).
+- **Public Linux status:** No public `0x1C87B000` / `0x1C874004` docs, no public
+  MT8901 `mtk-pm-domains` / `scpsys` ACPI driver, and no public sub-`0.7 W` N1X
+  `s2idle` result (best public: `~0.77 W` ProArt, `0.69–0.72 W` `ikegam`).
+
+### Next steps for the `~0.46 W` gap (`~0.82 W` → `0.356 W`)
+1. Re-run `~/slu-gpu-test.sh` (with `0039`–`0045` active) to measure the exact
+   `IGPU`/`HFRP_IGPU` share (`D3hot` vs unloaded `D3cold`).
+2. Diff `0x4000`, `0xb000`, and `0xbc00` across one `s2idle` cycle (read-only).
+3. Investigate `HFRP` (`MTK00055` at `0x311C0000`) / real SCMI or `nvpep.sys`
+   power-domain gating path.
