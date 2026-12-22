@@ -43,17 +43,61 @@ let
     #define _GNU_SOURCE
     #include <unistd.h>
     #include <stdlib.h>
+    #include <string.h>
+    #include <fcntl.h>
+    #include <stdio.h>
+    #include <limits.h>
+    #include <glob.h>
+
+    /* nixpkgs python envs (python3.withPackages) rely on argv[0] to locate their
+       site-packages: the env's bin/python3 is a makeBinaryWrapper that execs the
+       base python. FEX's guest execve resets argv[0] to the binary path, so
+       sys.prefix ends up as the base python and elftools & co. are not found
+       (breaks auto-patchelf). Hand the interpreter NIX_PYTHONPATH directly. */
+    static void maybe_python_env(const char *binary) {
+        const char *bin = strstr(binary, "/bin/");
+        if (!bin) return;
+        if (strncmp(bin + 5, "python", 6) != 0) return;
+        size_t len = (size_t)(bin - binary);
+        char prefix[PATH_MAX];
+        if (len == 0 || len >= sizeof prefix) return;
+        memcpy(prefix, binary, len);
+        prefix[len] = '\0';
+        char pat[PATH_MAX];
+        snprintf(pat, sizeof pat, "%s/lib/python3.*/site-packages", prefix);
+        glob_t g;
+        if (glob(pat, 0, NULL, &g) == 0 && g.gl_pathc > 0) {
+            setenv("NIX_PYTHONPATH", g.gl_pathv[0], 1);
+        }
+        globfree(&g);
+    }
 
     int main(int argc, char **argv) {
         setenv("GODEBUG", "asyncpreemptoff=1", 1);
         /* V8/Node (npm ci) dies in a nondeterministic CHECK failure under FEX's
            half-barrier TSO emulation; the full barriers are correct. */
         setenv("FEX_HalfBarrierTSOEnabled", "0", 1);
+
+        /* binfmt_misc with the P flag hands us [interp, binary, original_argv0,
+           args...]. FEX only erases the extra argv entry when it was started
+           with an exec fd (binfmt_misc's O flag), which is what makes the guest
+           see original_argv0 as argv[0]. Pass the fd explicitly so nixpkgs'
+           python-env wrappers resolve sys.prefix correctly. */
+        if (argc > 1) {
+            maybe_python_env(argv[1]);
+            int fd = open(argv[1], O_RDONLY);
+            if (fd >= 0) {
+                char fdbuf[16];
+                snprintf(fdbuf, sizeof fdbuf, "%d", fd);
+                setenv("FEX_EXECVEFD", fdbuf, 1);
+                setenv("FEX_EXECVEFD_PATH", argv[1], 1);
+            }
+        }
+
         char **nargv = calloc(argc + 2, sizeof(char *));
         int j = 0;
         nargv[j++] = "${fexPkg}/bin/FEXInterpreter";
-        if (argc > 1) nargv[j++] = argv[1];
-        for (int i = 3; i < argc; i++) nargv[j++] = argv[i];
+        for (int i = 1; i < argc; i++) nargv[j++] = argv[i];
         nargv[j] = NULL;
         execv("${fexPkg}/bin/FEXInterpreter", nargv);
         return 127;
