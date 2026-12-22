@@ -84,9 +84,14 @@ with lib.${namespace};
   systemd.services.NetworkManager-wait-online.enable = false;
 
   # Upstream power-profiles-daemon orders itself After=multi-user.target and
-  # display-manager.target, so gnome-shell can time out calling
-  # org.freedesktop.UPower.PowerProfiles at login and omit the tray selector.
-  systemd.services.power-profiles-daemon.after = lib.mkForce [ "basic.target" ];
+  # display-manager.target (and systemd cannot clear After= in a drop-in), so
+  # slow oneshots (n1x-rt1320-stereo) delay it past gnome-shell's D-Bus timeout
+  # at login. Patch the unit directly so it starts before GNOME.
+  services.power-profiles-daemon.package = pkgs.power-profiles-daemon.overrideAttrs (old: {
+    postInstall = (old.postInstall or "") + ''
+      sed -i 's/^After=.*/After=dbus.socket basic.target/' $out/lib/systemd/system/power-profiles-daemon.service
+    '';
+  });
 
   # Allow USB4 host routers to runtime-suspend when idle (~1.3 W awake saving).
   # Match bind as well as add so it sticks after thunderbolt-platform binds.
