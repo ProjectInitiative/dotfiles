@@ -138,12 +138,30 @@ for path in glob.glob(os.path.join(entries_dir, "*.conf")):
     base = os.path.basename(path)
     if base == "00-known-good.conf":
         known_good = path
-    else:
-        m = re.search(r"nixos-generation-(\d+)", base)
-        if m:
-            gen_entries.append((int(m.group(1)), path))
+        continue
+    # Base generations are nixos-generation-<N>.conf; specialisations are
+    # nixos-generation-<N>-specialisation-<name>.conf (thinkpad: safe,
+    # capstan*/cargohold: core, cargohold: disable-rtcwake).
+    m = re.match(r"nixos-generation-(\d+)(?:-specialisation-(.+?))?\.conf$", base)
+    if m:
+        gen_entries.append((int(m.group(1)), m.group(2), path))
 
-gen_entries.sort(key=lambda x: -x[0])
+# Group per generation: the base entry plus its named specialisations.
+gens = {}
+for gen, spec, path in gen_entries:
+    g = gens.setdefault(gen, {"base": None, "specs": []})
+    if spec is None:
+        g["base"] = path
+    else:
+        g["specs"].append((spec, path))
+for g in gens.values():
+    g["specs"].sort(key=lambda s: s[0])
+
+order = sorted(gens, reverse=True)
+
+def spec_label(spec):
+    # safe -> Safe, core -> Core, disable-rtcwake -> Disable-rtcwake
+    return spec[:1].upper() + spec[1:]
 
 lines = [
     "# Managed by NixOS (boot-polish installRefind activation script)",
@@ -181,14 +199,21 @@ def emit_entry(title, path):
     lines.append("}")
     lines.append("")
 
-if len(gen_entries) >= 1:
-    gen_num, path = gen_entries[0]
-    emit_entry(f"NixOS Current (Gen {gen_num})", path)
-if len(gen_entries) >= 2:
-    gen_num, path = gen_entries[1]
-    emit_entry(f"NixOS Previous (Gen {gen_num})", path)
+def emit_gen(gen, prefix):
+    g = gens[gen]
+    if g["base"]:
+        emit_entry(f"NixOS {prefix} (Gen {gen})", g["base"])
+    for spec, path in g["specs"]:
+        emit_entry(f"NixOS {prefix} {spec_label(spec)} (Gen {gen})", path)
+
+if len(order) >= 1:
+    emit_gen(order[0], "Current")
+if len(order) >= 2:
+    emit_gen(order[1], "Previous")
 if known_good:
-    emit_entry("NixOS Known Good", known_good)
+    kg = parse_entry(known_good)
+    m = re.search(r"Generation (\d+)", kg.get("version", ""))
+    emit_entry(f"NixOS Known Good (Gen {m.group(1)})" if m else "NixOS Known Good", known_good)
 
 if os.path.exists("/boot/EFI/systemd/${systemdBootEfi}"):
     lines.extend([
