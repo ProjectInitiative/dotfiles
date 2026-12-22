@@ -66,6 +66,7 @@ with lib.${namespace};
   boot.kernelParams = [
     "pm_debug_messages"
     "pcie_aspm.policy=powersupersave"
+    "cpuidle.governor=teo"
   ];
 
   networking.hostName = "surface-ultra";
