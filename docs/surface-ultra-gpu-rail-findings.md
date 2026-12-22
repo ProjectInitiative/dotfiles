@@ -1195,6 +1195,17 @@ Remaining awake-idle suspects:
   - Hard IRQ (`hi`): `1.6%` → **`0.4%`**, CPU **`98.0%` idle**
 - **`n1x-epp-profile` per-profile freq caps (`nixos-on-arm` `c336f7e`):** firmware ignores `EPP 255` for boost ceilings, so added explicit `scaling_max_freq` caps (`power-saver`: E `1.8`/P `2.0 GHz`; `balanced`: E `2.4`/P `3.2 GHz`; `performance`: full `2.8`/`4.0 GHz`). Verified **`−6.4 W`** under active load (`37.9 → 31.5 W`).
 - **Verified steady-state awake idle (`bri=25`, `Discharging`, 10 s `energy_now` delta):** **`14.0 W`** (`40 mWh / 10 s`; GPU `0.78 W`, CPU `98.0%` idle). *(Note: `7.19 → 13.5 W` right after unplugging AC was EC battery-gauge smoothing.)*
+- **`0048` `PSLI` + `PSHI` mirror (`nvpep.sys` `0x14002c190`):**
+  - `PSLI` (`0x1C871E00`) `4 → 0`: **`−0.97 W`** (`15.06 → 14.09 W`, GPU `0.77 → 0.55 W`).
+  - `PSHI` (`0x051CC4DC` = `PSHI + 0xD8`, CPU0 CPPC slot tail) `4 → 0`: **`−0.61 W`** (`15.48 → 14.87 W`); `PSHI = 1` dropped GPU to `0.51 W`.
+  - No direct `DDREN`/`EMI`/`DVFSRC`/`VCORE` MMIO writes exist in `nvpep.sys` (all firmware-managed).
+- **Camera island (`NVDA8600:00`, `0006-ccu-power-sysfs.patch`) & RT1320 amps ruled out at awake idle:**
+  - RT1320 amps (GPIO `47/74`): `14.47 W` (on) vs `14.50 W` (off) — **`0.0 W`**.
+  - Camera island (`ccu_power` `0` vs `1`, reverse-order 10 s `energy_now`): **`40 mWh / 10 s` (`14 W`) both ways** — `< 0.2 W`.
+- **Panel / display engine breakthrough (`DPMS Off` test):**
+  - `dpms=On` (`bri=25`, `gpu=0.81 W`): **`15.25 W`** (`10 s dE = 40 mWh`).
+  - `dpms=Off` (`gpu=0.81 W`): **`12.64 → 8.51 W`** (still falling — **`> −6.7 W`**!).
+  - The **`3270×2180` PixelSense Ultra mini-LED panel + eDP link + display engine** eats **`~5.4–6.7 W`** even at `bri=1–25` (no eDP PSR exposed in NVIDIA `620.85.02`); the headless awake SoC + DRAM floor is **`~8 W` or less**.
 
 ### 4. Vulkan Video, DWT, thermals, and other fixes
 - **Firefox Vulkan Video** (removed `nvidia-vaapi-driver` + `LIBVA_DRIVER_NAME`/`NVD_BACKEND`/`MOZ_DISABLE_RDD_SANDBOX`): pure `libvulkan.so.1`, no `libcuda`, RDD sandbox ON. GPU auto-scales to **`P8 @ 1046/442 MHz (1.01 W)`** idle and **`P4 @ 1072–1111/442 MHz (1.39–3.43 W, dec=39–49%, RDD<1.5%)`** during YouTube. Open follow-up: `av01` playback lags (test `direct-export=false` / `vp9`).
