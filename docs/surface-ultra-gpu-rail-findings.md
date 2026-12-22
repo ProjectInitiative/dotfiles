@@ -1187,7 +1187,14 @@ Remaining awake-idle suspects:
 - No `genpd` / SCPSYS (`pm_genpd_summary` empty) — MediaTek power islands stay on while awake.
 - `IPI4` timer broadcast storm (`3,507/s`) waking `cpu0` out of `LPI-4` ~221×/s.
 - Camera island `NVDA8600:00` (`surface-ccu-boot`, `runtime_status=unsupported`) and `RT1320` amps (GPIO `47/74` held `output` while awake).
-- `power-profiles-daemon` boot race fixed (`after = lib.mkForce [ "basic.target" ]`).
+- **`power-profiles-daemon` boot race fixed (`after = lib.mkForce [ "basic.target" ]`).**
+- **`NVDA8100:0[0-2]` udev rule:** updated to `ACTION=="add|bind"` (persists `auto`/`suspended` across reboots).
+- **`TEO` + `HZ_100` (`nixos-on-arm` `ee2d277`, `cpuidle.governor=teo`):** broke the `menu` + `HZ_250` + `LPI-4` (`2.635 ms`) feedback loop!
+  - `IPI4` timer broadcasts: `3,618/s` → **`9/s` (−99.75%)**
+  - `cpu5` (P-core) `LPI-4` entries: `496 / 2s` (`248 Hz`) → **`43 / 2s` (`21.5 Hz`, 100% residency)**
+  - Hard IRQ (`hi`): `1.6%` → **`0.4%`**, CPU **`98.0%` idle**
+- **`n1x-epp-profile` per-profile freq caps (`nixos-on-arm` `c336f7e`):** firmware ignores `EPP 255` for boost ceilings, so added explicit `scaling_max_freq` caps (`power-saver`: E `1.8`/P `2.0 GHz`; `balanced`: E `2.4`/P `3.2 GHz`; `performance`: full `2.8`/`4.0 GHz`). Verified **`−6.4 W`** under active load (`37.9 → 31.5 W`).
+- **Verified steady-state awake idle (`bri=25`, `Discharging`, 10 s `energy_now` delta):** **`14.0 W`** (`40 mWh / 10 s`; GPU `0.78 W`, CPU `98.0%` idle). *(Note: `7.19 → 13.5 W` right after unplugging AC was EC battery-gauge smoothing.)*
 
 ### 4. Vulkan Video, DWT, thermals, and other fixes
 - **Firefox Vulkan Video** (removed `nvidia-vaapi-driver` + `LIBVA_DRIVER_NAME`/`NVD_BACKEND`/`MOZ_DISABLE_RDD_SANDBOX`): pure `libvulkan.so.1`, no `libcuda`, RDD sandbox ON. GPU auto-scales to **`P8 @ 1046/442 MHz (1.01 W)`** idle and **`P4 @ 1072–1111/442 MHz (1.39–3.43 W, dec=39–49%, RDD<1.5%)`** during YouTube. Open follow-up: `av01` playback lags (test `direct-export=false` / `vp9`).
