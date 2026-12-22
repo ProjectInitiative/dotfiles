@@ -70,11 +70,11 @@
         "rust-overlay": "rust-overlay"
       },
       "locked": {
-        "lastModified": 1797963582,
-        "narHash": "sha256-WNInr8CbDiKt8qNEof6Ax/oltwzj7QuLItRhL6yuokE=",
+        "lastModified": 1797965469,
+        "narHash": "sha256-KZeh+i/XN4c+j6gjaBNd8Vhp13d10YfKRUXBVkKN6m4=",
         "owner": "ProjectInitiative",
         "repo": "artcraft-nix",
-        "rev": "3c3bef4f68ae8e54a19d0c10d12dde457481a172",
+        "rev": "374f9cf868bac6bbde017078dffa6b3134382068",
         "type": "github"
       },
       "original": {
