@@ -89,8 +89,9 @@ with lib.${namespace};
   systemd.services.power-profiles-daemon.after = lib.mkForce [ "basic.target" ];
 
   # Allow USB4 host routers to runtime-suspend when idle (~1.3 W awake saving).
+  # Match bind as well as add so it sticks after thunderbolt-platform binds.
   services.udev.extraRules = ''
-    ACTION=="add", SUBSYSTEM=="platform", KERNEL=="NVDA8100:0[0-2]", ATTR{power/control}="auto"
+    ACTION=="add|bind", SUBSYSTEM=="platform", KERNEL=="NVDA8100:0[0-2]", ATTR{power/control}="auto"
   '';
 
   # ------------------------------------------------------------------
