@@ -22,6 +22,45 @@ let
   cfg = config.${namespace}.hardware.fex;
 
   fexPkg = pkgs.fex;
+
+  # FEX cannot run Go binaries as-is: Go's SIGURG-based async preemption
+  # corrupts guest state under FEX's signal emulation (upstream FEX-Emu/FEX
+  # issues #4131 "race condition with deferred signal handling" and #5810
+  # "Async signal ucontext RIP rewrite corrupts guest state", both still open
+  # as of FEX 2612). Setting GODEBUG=asyncpreemptoff=1 works around it.
+  #
+  # binfmt_misc needs a real binary as the interpreter (a shell script fails
+  # with ENOEXEC), so this is a tiny aarch64 wrapper that sets the variable
+  # and execs FEX. The kernel hands the interpreter
+  #   argv = [interp, binary, original_argv0, args...]
+  # (the duplicate is what the P flag adds); FEX wants
+  #   argv = [FEXInterpreter, binary, args...].
+  fexWrapper = pkgs.runCommand "fex-binfmt-wrapper" {
+    nativeBuildInputs = [ pkgs.stdenv.cc ];
+  } ''
+    mkdir -p $out/bin
+    cat > fexwrap.c <<'EOF'
+    #define _GNU_SOURCE
+    #include <unistd.h>
+    #include <stdlib.h>
+
+    int main(int argc, char **argv) {
+        setenv("GODEBUG", "asyncpreemptoff=1", 1);
+        /* V8/Node (npm ci) dies in a nondeterministic CHECK failure under FEX's
+           half-barrier TSO emulation; the full barriers are correct. */
+        setenv("FEX_HalfBarrierTSOEnabled", "0", 1);
+        char **nargv = calloc(argc + 2, sizeof(char *));
+        int j = 0;
+        nargv[j++] = "${fexPkg}/bin/FEXInterpreter";
+        if (argc > 1) nargv[j++] = argv[1];
+        for (int i = 3; i < argc; i++) nargv[j++] = argv[i];
+        nargv[j] = NULL;
+        execv("${fexPkg}/bin/FEXInterpreter", nargv);
+        return 127;
+    }
+    EOF
+    $CC -O2 -o $out/bin/fexwrap fexwrap.c
+  '';
 in
 {
   options.${namespace}.hardware.fex = {
@@ -44,9 +83,15 @@ in
     # 1. Register FEX with binfmt_misc for x86_64 and i686
     boot.binfmt.registrations = {
       FEX-x86_64 = {
-        interpreter = "${fexPkg}/bin/FEXInterpreter";
-        magicOrExtension = "\\x7fELF\\x02\\x01\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x02\\x00\\x3e\\x00";
-        mask = "\\xff\\xff\\xff\\xff\\xff\\xfe\\xfe\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\xfe\\xff\\xff\\xff";
+        interpreter = "${fexWrapper}/bin/fexwrap";
+        # ELF magic must cover all 16 e_ident bytes: 4 (\x7fELF) + 3
+        # (class/data/version) + 9 padding, then e_type (\x02\x00) at
+        # offset 16 and e_machine (\x3e\x00) at 18. An earlier version of
+        # this registration only had 8 padding bytes, which shifted
+        # e_type/e_machine one byte early so the mask never matched and
+        # every x86_64 exec failed with ENOEXEC.
+        magicOrExtension = "\\x7fELF\\x02\\x01\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x02\\x00\\x3e\\x00";
+        mask = "\\xff\\xff\\xff\\xff\\xff\\xfe\\xfe\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\xfe\\xff\\xff\\xff";
         offset = 0;
         matchCredentials = true;
         fixBinary = true;
@@ -55,9 +100,9 @@ in
       };
 
       FEX-i686 = {
-        interpreter = "${fexPkg}/bin/FEXInterpreter";
-        magicOrExtension = "\\x7fELF\\x01\\x01\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x02\\x00\\x03\\x00";
-        mask = "\\xff\\xff\\xff\\xff\\xff\\xfe\\xfe\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\xfe\\xff\\xff\\xff";
+        interpreter = "${fexWrapper}/bin/fexwrap";
+        magicOrExtension = "\\x7fELF\\x01\\x01\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x02\\x00\\x03\\x00";
+        mask = "\\xff\\xff\\xff\\xff\\xff\\xfe\\xfe\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\xfe\\xff\\xff\\xff";
         offset = 0;
         matchCredentials = true;
         fixBinary = true;
