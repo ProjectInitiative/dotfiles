@@ -177,7 +177,7 @@ pkgs.runCommand "gnome-shell-extension-visage-hello" {
                           wrap._visageDone = true;
                           wrap._visageBar.visible = false;
                           wrap._visageRing.style = 'border-radius: 999px; background-color: rgba(52, 211, 153, 0.22); border: 2px solid rgba(52, 211, 153, 0.95);';
-                          wrap._visageIcon.icon_name = 'emblem-ok-symbolic';
+                          wrap._visageIcon.icon_name = 'object-select-symbolic';
                           wrap._visageIcon.style = 'color: #34d399;';
                       }
                   } catch {}

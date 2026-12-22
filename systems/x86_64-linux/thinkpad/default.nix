@@ -252,6 +252,11 @@ in
     users.kylepzak.${namespace} = {
       suites = {
         development.enable = true;
+        "3d-printing" = {
+          enable = true;
+          # OrcaSlicer replaces Bambu Studio; enable the toggle if needed.
+          bambuStudio.enable = false;
+        };
       };
     };
 
@@ -328,6 +333,7 @@ in
         enableClient = mkForce false;
       };
       development = enabled;
+      "3d-printing" = enabled;
       bcachefs-utils = {
         enable = true;
         parentSubvolume = "/home/kylepzak";

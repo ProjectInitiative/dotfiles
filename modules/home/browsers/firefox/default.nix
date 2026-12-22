@@ -30,6 +30,26 @@ in
                 Value = true;
                 Status = "default";
               };
+              "media.hardware-video-decoding.force-enabled" = {
+                Value = true;
+                Status = "default";
+              };
+              "media.hardware-video-decoding-vulkan.enabled" = {
+                Value = true;
+                Status = "default";
+              };
+              "media.hardware-video-decoding-vulkan.direct-export.enabled" = {
+                Value = true;
+                Status = "default";
+              };
+              "media.hardware-video-decoding-vulkan.force-enabled" = {
+                Value = true;
+                Status = "default";
+              };
+              "widget.dmabuf.force-enabled" = {
+                Value = true;
+                Status = "default";
+              };
             };
           };
         })

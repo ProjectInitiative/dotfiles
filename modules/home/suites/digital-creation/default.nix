@@ -21,21 +21,13 @@ in
 
   config = mkIf (cfg.enable && isGraphical) {
     home = {
-      packages =
-        with pkgs;
-        [
-          prusa-slicer
-        ]
-        ++ lib.optionals pkgs.stdenv.hostPlatform.isx86_64 [
-          bambu-studio
-        ]
-        ++ [
-          gimp
-          inkscape
-          freecad
-          libreoffice
-          vlc
-        ];
+      packages = with pkgs; [
+        prusa-slicer
+        gimp
+        inkscape
+        libreoffice
+        vlc
+      ];
     };
   };
 

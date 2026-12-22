@@ -1135,3 +1135,64 @@ Static RE diff of `/tmp/slu-gpu-ws/re/nvpep.dis` (`DMF_Scmi_Tinysys_Common_Set` 
    (`PSHI`/`PSLI`/`PSSR`/`CKSR`/`GWPS`/`ELST`) / `596ff91f` + `8e6af2d1` `_DSM` calls.
 5. **No SCMI `0x0D` / `GDSC` path** for `\_SB.PCIF.RP0` / `IGPU` (`0019` demotes both to
    `CTRL_NONE`).
+
+## §26 `0047` (`PSSR`) overnight breakthrough, `NO_HZ_IDLE`, awake-idle floor, and polish fixes (2026-12-22)
+
+### 1. `0047-power-wrap-send-pssr.patch` — `s2idle` drops to **`0.76–0.77 W` raw**
+Automated logging via `/etc/systemd/system-sleep/slu-sleep-log` → `/var/log/slu-sleep.log`
+(`~/slu-sleep-watts.sh report`). Overnight run on battery (`00:08–08:10`, all `Discharging->Discharging`):
+
+| window | wall | dE | raw avg | notes |
+|---|---|---|---|---|
+| `00:08 → 02:08` | 7204 s (2.00 h) | 1550 mWh | **0.77 W** | `Timekeeping suspended 7201.263 s` |
+| `02:08 → 04:09` | 7206 s (2.00 h) | 1540 mWh | **0.77 W** | `Timekeeping suspended 7200.858 s` |
+| `04:09 → 06:09` | 7206 s (2.00 h) | 1530 mWh | **0.76 W** | `Timekeeping suspended 7200.962 s` |
+| `06:10 → 08:10` | 7205 s (2.00 h) | 2400 mWh | 1.20 W | outlier — only 2 journal lines, stayed asleep `7201.219 s` (likely gauge calibration step or EC blip) |
+
+- **−0.13 W / 14%** below the `0.90 W` raw baseline (matches ProArt `~0.77 W`, close to `ikegam` `0.69–0.72 W`).
+- **Wake timer overhead:** `wakeTimerPeriod = 7200` woke the laptop 3× overnight, each staying awake ~40 s at ~30 W (`330`, `340`, `350 mWh` = **`1,020 mWh`** total; `fwupd` and `slu-bcachefs-snapshot` also fired in those windows). Lengthened `wakeTimerPeriod` to **`28800` (8 h)** in `systems/aarch64-linux/surface-ultra/default.nix`.
+- Overall overnight `00:08 → 08:10`: `90.33 Wh → 82.29 Wh` (`8.04 Wh / 8.04 h = 1.00 W` incl. wakes + outlier).
+
+### 2. `CONFIG_NO_HZ_IDLE=y` (`nixos-on-arm` `634f4ee`, booted `66bm45g9p…`)
+- Switched from `CONFIG_NO_HZ_FULL=y` (empty `nohz_full=`) to `NO_HZ_IDLE=y` / `NO_HZ_FULL=n`.
+- **Timer IRQs dropped >70%:** `~5,220/s` (`3,640` broadcast + `1,580` `arch_timer`) → **`~1,432/s`** (`312` `arch_mem_timer` + `1,120` `arch_timer`). CPU `94.6–95.6%` idle.
+- **`LPI-5` and `LPI-6` remain `usage=0` by firmware design:** ACPI sets `residency = 4294967295` (`UINT32_MAX`), gating them to `s2idle` only. `LPI-4` (`lat=967 µs, res=2635`) is the deepest runtime idle state.
+
+### 3. Awake-idle power floor (`~15.8 W` non-backlight, non-GPU)
+Backlight sweep on battery (`Discharging`, CPU `95.6%` idle):
+
+| brightness | readings (W) | avg | GPU (`P8`) | Δ vs `1/100` |
+|---|---|---|---|---|
+| `1/100` | 16.75, 16.56, 16.44 | **16.6 W** | 0.83 W | baseline |
+| `50/100` | 18.97, 19.30, 19.53 | **19.3 W** | 0.90 W | +2.7 W |
+| `100/100` | 23.91, 24.69, 25.63 | **24.7 W** | 0.95 W | +8.1 W |
+
+Backlight is normal (~8.1 W full scale). Subsequent awake-idle tuning (`brightness=25`, `Discharging`, GPU `0.81 W`, CPU ~95% idle):
+
+| step | avg draw | Δ vs baseline |
+|---|---|---|
+| Baseline (`balanced`, ASPM `default`, USB4 `on`) | **19.0 W** | — |
+| `+ power-saver` | 18.6 W | −0.4 W |
+| `+ pcie_aspm.policy=powersupersave` (persisted) | **17.5 W** | **−1.5 W** (−1.1 W step) |
+| `+ NVDA8100:0[0-2]` `power/control=auto` (persisted, all `suspended`) | **16.2 W** | **−2.8 W** (−1.3 W step) |
+| Post-reboot settled (`NO_HZ_IDLE` + ASPM + USB4) | **13.8–14.6 W (14.2 W avg)** | **−4.8 W (~25%)** |
+
+Ruled out (no significant awake saving):
+- Display refresh rate (`VRR` vs `60 Hz`: no notable change).
+- NVMe (`Sandisk Optimus GX Pro 8100 4TB`): `APSTE` enabled → `PS3` (`0.050 W`; `0.145 W` idle max).
+- Wi-Fi/BT (`mt7925e` `disable_aspm=N`; `rfkill block all`: `14.2 → 15.4 W`).
+
+Remaining awake-idle suspects:
+- No `devfreq` (`/sys/class/devfreq/` empty) — no DRAM / interconnect clock scaling.
+- No `genpd` / SCPSYS (`pm_genpd_summary` empty) — MediaTek power islands stay on while awake.
+- `IPI4` timer broadcast storm (`3,507/s`) waking `cpu0` out of `LPI-4` ~221×/s.
+- Camera island `NVDA8600:00` (`surface-ccu-boot`, `runtime_status=unsupported`) and `RT1320` amps (GPIO `47/74` held `output` while awake).
+- `power-profiles-daemon` boot race fixed (`after = lib.mkForce [ "basic.target" ]`).
+
+### 4. Vulkan Video, DWT, thermals, and other fixes
+- **Firefox Vulkan Video** (removed `nvidia-vaapi-driver` + `LIBVA_DRIVER_NAME`/`NVD_BACKEND`/`MOZ_DISABLE_RDD_SANDBOX`): pure `libvulkan.so.1`, no `libcuda`, RDD sandbox ON. GPU auto-scales to **`P8 @ 1046/442 MHz (1.01 W)`** idle and **`P4 @ 1072–1111/442 MHz (1.39–3.43 W, dec=39–49%, RDD<1.5%)`** during YouTube. Open follow-up: `av01` playback lags (test `direct-export=false` / `vp9`).
+- **Touchpad DWT root cause (`nixos-on-arm` `26afba8`):** I2C keyboard `MSHW0794:00 045E:0CC7` lacked `AttrKeyboardIntegration=internal`, so libinput never paired it with the touchpad for disable-while-typing. Added and verified live; testing in daily use.
+- **EC fan curve note:** during 20-core kernel compile (`acpitz` `97.5–97.8°C`, `performance`), `surface_fan` oscillates `3235↔3375 RPM` (`cooling_device0` already `1/1`, no PWM sysfs node — EC-controlled, quieter than Windows). All cores still request 100% max (`2808` E / `4004` P MHz), `cooling_device1..20` at `0/3`.
+- **`btop`:** set `freq_mode = "range"` in `~/.config/btop/btop.conf` (shows `2.8 GHz - 4.0 GHz` instead of `cpu0`-only).
+- **`visage-hello`:** `object-select-symbolic` checkmark verified working.
+- **`loft`:** cherry-picked `fix/bulk-list-loop` onto `27005ce`, pushed **`0ae311c`** to `main`, deployed and `active`.

@@ -62,8 +62,11 @@ with lib.${namespace};
   boot.initrd.systemd.units."tpm2.target".enable = false;
 
   # Keep pm_debug_messages in dmesg/journalctl for s2idle wake IRQ attribution;
-  # quiet/plymouth params come from projectinitiative.system.boot-polish.
-  boot.kernelParams = [ "pm_debug_messages" ];
+  # enable PCIe ASPM powersupersave (~1.1 W awake idle saving measured).
+  boot.kernelParams = [
+    "pm_debug_messages"
+    "pcie_aspm.policy=powersupersave"
+  ];
 
   networking.hostName = "surface-ultra";
 
@@ -78,6 +81,16 @@ with lib.${namespace};
   # Mask it on this host only: the offline-tolerant services start
   # immediately and fail/retry until the network appears.
   systemd.services.NetworkManager-wait-online.enable = false;
+
+  # Upstream power-profiles-daemon orders itself After=multi-user.target and
+  # display-manager.target, so gnome-shell can time out calling
+  # org.freedesktop.UPower.PowerProfiles at login and omit the tray selector.
+  systemd.services.power-profiles-daemon.after = lib.mkForce [ "basic.target" ];
+
+  # Allow USB4 host routers to runtime-suspend when idle (~1.3 W awake saving).
+  services.udev.extraRules = ''
+    ACTION=="add", SUBSYSTEM=="platform", KERNEL=="NVDA8100:0[0-2]", ATTR{power/control}="auto"
+  '';
 
   # ------------------------------------------------------------------
   # SLU hardware enablement (options defined in nixos-on-arm)
@@ -141,7 +154,7 @@ with lib.${namespace};
 
     # Use the tested periodic GTDT wake workaround for long s2idle sessions.
     enableWakeTimer = true;
-    wakeTimerPeriod = 7200;
+    wakeTimerPeriod = 28800;
 
     # Temporarily null to isolate whether nvme.quirks=15b7:5050:simple_suspend
     # prevented nvme0n1p6 from appearing in initrd.
@@ -196,6 +209,7 @@ with lib.${namespace};
         enableClient = mkForce false;
       };
       development = enabled;
+      "3d-printing" = enabled;
     };
   };
 
@@ -204,6 +218,16 @@ with lib.${namespace};
     users.kylepzak.${namespace} = {
       suites = {
         development.enable = true;
+        "3d-printing" = {
+          enable = true;
+          # NVIDIA proprietary GL + Wayland: route OrcaSlicer through Mesa/zink
+          # and disable WebKit DMA-BUF rendering (matches nixpkgs'
+          # withNvidiaGLWorkaround without forcing a source rebuild).
+          orcaSlicer.nvidiaGLWorkaround = true;
+          # Native aarch64 OrcaSlicer + tools. Bambu Studio stays opt-in
+          # (toggle bambuStudio.enable if the native source build is wanted).
+          bambuStudio.enable = false;
+        };
       };
     };
   };
@@ -401,6 +425,29 @@ with lib.${namespace};
       OnCalendar = "hourly";
       Persistent = true;
     };
+  };
+
+  # Zero-overhead s2idle power/DRIPS logger: records one line before entering
+  # sleep and one line on wake so overnight sleeps can be analyzed after the fact.
+  environment.etc."systemd/system-sleep/slu-sleep-log" = {
+    mode = "0755";
+    text = ''
+      #!${pkgs.bash}/bin/bash
+      phase="''${1:-}"
+      kind="''${2:-}"
+      LOG=/var/log/slu-sleep.log
+      read_opt() { [ -r "$1" ] && cat "$1" || echo ""; }
+      ts="$(${pkgs.coreutils}/bin/date +%s)"
+      iso="$(${pkgs.coreutils}/bin/date -Is)"
+      en="$(read_opt /sys/class/power_supply/BAT1/energy_now)"
+      st="$(read_opt /sys/class/power_supply/BAT1/status)"
+      ok="$(read_opt /sys/power/suspend_stats/success)"
+      ht="$(read_opt /sys/power/suspend_stats/total_hw_sleep)"
+      hl="$(read_opt /sys/power/suspend_stats/last_hw_sleep)"
+      irq="$(read_opt /sys/power/pm_wakeup_irq)"
+      printf '%s %s %s %s energy=%s status=%s success=%s hw_total=%s hw_last=%s irq=%s\n' \
+        "$iso" "$ts" "$phase" "$kind" "$en" "$st" "$ok" "$ht" "$hl" "$irq" >> "$LOG"
+    '';
   };
 
   # MT7925 Wi-Fi/BT firmware (in linux-firmware; make sure it's included)
