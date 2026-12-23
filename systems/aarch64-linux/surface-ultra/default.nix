@@ -93,10 +93,8 @@ with lib.${namespace};
     '';
   });
 
-  # On AC, keep agents running and lock/blank when the lid closes.
-  # On battery, keep safe default (suspend); use the Insomnia Quick Settings
-  # toggle whenever you want to temporarily override handle-lid-switch.
-  services.logind.settings.Login.HandleLidSwitchExternalPower = "lock";
+  # Lid-close behavior is controlled dynamically via the Insomnia Quick Settings
+  # toggle (off = normal suspend on AC & battery; on = stay awake & lock/blank).
 
   # Allow USB4 host routers to runtime-suspend when idle (~1.3 W awake saving).
   # Match bind as well as add so it sticks after thunderbolt-platform binds.

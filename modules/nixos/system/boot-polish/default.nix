@@ -95,6 +95,7 @@ let
 
   syncRefindConf = pkgs.writeShellScript "sync-refind-conf" ''
     set -euo pipefail
+    export PATH="${lib.makeBinPath [ pkgs.coreutils ]}:$PATH"
     if ! ${pkgs.util-linux}/bin/mountpoint -q /boot; then
       exit 0
     fi

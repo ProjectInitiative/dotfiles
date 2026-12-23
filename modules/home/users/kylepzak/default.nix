@@ -298,6 +298,16 @@ in
       };
       "org/gnome/shell" = {
         always-show-log-out = true;
+        enabled-extensions = [
+          "appindicatorsupport@rgcjonas.gmail.com"
+          "dash-to-dock@micxgx.gmail.com"
+          "potd@dmachard.dev"
+          "lockscreen-extension@pratap.fastmail.fm"
+          "quake-terminal@diegodario88.github.io"
+          "wl-clipboard-focus@projectinitiative.dev"
+          "visage-hello@projectinitiative.dev"
+          "insomnia@projectinitiative.dev"
+        ];
       };
       "org/gnome/shell/extensions/dash-to-dock" = {
         background-opacity = inputs.home-manager.lib.hm.gvariant.mkDouble 0.8;

@@ -11,7 +11,8 @@ pkgs.runCommand "gnome-shell-extension-insomnia" {
   "name": "Insomnia",
   "description": "Quick Settings toggle that inhibits idle, sleep, and handle-lid-switch via logind D-Bus FD (blanks screen & kbd backlight on lid close, auto-locks after 2 min, 5-min auto-release on battery, low-battery cutoff).",
   "shell-version": ["47", "48", "49", "50"],
-  "version": 3
+  "session-modes": ["user", "unlock-dialog"],
+  "version": 4
 }
 EOF
 
