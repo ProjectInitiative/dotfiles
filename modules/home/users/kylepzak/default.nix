@@ -296,6 +296,9 @@ in
         # is unaffected (kernel/logind EINT path).
         power-button-action = "interactive";
       };
+      "org/gnome/shell" = {
+        always-show-log-out = true;
+      };
       "org/gnome/shell/extensions/dash-to-dock" = {
         background-opacity = inputs.home-manager.lib.hm.gvariant.mkDouble 0.8;
         dash-max-icon-size = inputs.home-manager.lib.hm.gvariant.mkUint32 48;
