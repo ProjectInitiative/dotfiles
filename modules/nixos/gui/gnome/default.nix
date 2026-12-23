@@ -97,6 +97,7 @@ in
         gnomeExtensions.quake-terminal
         (pkgs.callPackage ../../../../packages/gnome-extension-potd { })
         (pkgs.callPackage ../../../../packages/gnome-extension-visage-hello { })
+        (pkgs.callPackage ../../../../packages/gnome-extension-insomnia { })
       ];
 
     };
