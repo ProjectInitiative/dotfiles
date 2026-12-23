@@ -1214,3 +1214,170 @@ Remaining awake-idle suspects:
 - **`btop`:** set `freq_mode = "range"` in `~/.config/btop/btop.conf` (shows `2.8 GHz - 4.0 GHz` instead of `cpu0`-only).
 - **`visage-hello`:** `object-select-symbolic` checkmark verified working.
 - **`loft`:** cherry-picked `fix/bulk-list-loop` onto `27005ce`, pushed **`0ae311c`** to `main`, deployed and `active`.
+
+- **`0049` (`PCI: mtk-pwrap: root-port SCMI_COM_IDLE`, `nixos-on-arm` `c6e6631`, `dotfiles` `026291a`, 2026-12-23):**
+  - Decoded `nvpep.sys` `SCMI_COM_IDLE` (`0x1400225c8`) and callers (`0x140022a98` sync, `0x14002582c` work-item type 5); payload matches `mtk_pwrap_com_idle()` / `mtk_pwrap_com_active()` byte-for-byte.
+  - Cross-referenced `DSDT.dsl` `GDSC` (`SRTP[4] = 0x03000000` on 45/48 devices) with `DPMT` (`comp_count = 1, device_state = 0`): the populated devices on this laptop are **`\_SB_.PCI6.RP0_`** (`0006:00:00.0`, Realtek SD `10ec:525a`, `dev_id=0x10`) and **`\_SB_.PCI9.RP0_`** (`0009:00:00.0`, MT7925 Wi-Fi 7 `14c3:7925`, `dev_id=0x13`). `pci-mtk-pwrap.c` previously only probed host bridges (`\_SB_.PCI6`, `\_SB_.PCI9`), which have `enable=0, comp_count=0`, leaving `mtk_pwrap_com_idle()` with zero kernel callers.
+  - Verified clean boot (`pwrap com_idle enabled` for both), zero `pwrap`/`scmi` errors, Wi-Fi `UP, LOWER_UP` on wake.
+  - **All-time Linux `s2idle` records (`~/slu-sleep-watts.sh report`, `Discharging->Discharging`):**
+    - `2026-12-22T23:12:40` (`0047` + `0048` + `TEO` + `HZ_100` + `wakeTimerPeriod=28800`): `28,811 s` (`8.00 h`), `6,060 mWh` = **`0.76 W` raw** (single wake burst: `190 mWh`, down from `340 mWh`)
+    - `2026-12-23T07:13:30` (same): `7,219 s` (`2.01 h`), `1,460 mWh` = **`0.73 W` raw**
+    - **`2026-12-23T10:41:30` (`+ 0049`):** `11,902 s` (`3.31 h`), `2,250 mWh` = **`0.68 W` raw** (`−0.05 to −0.08 W`, **`−0.22 W`** vs pre-`0047` `0.90 W`, now **`~0.32 W`** above Windows `0.356 W`!)
+
+## §27 eDP panel power / PSR / Panel Replay / ALPM investigation (2026-12-22, offline only)
+
+Read-only static audit of Linux `nvidia-open` 620.85.02, Windows `nvlddmkm.sys` 616.00
+(`nv_surface_woa.inf`), and `n1x-edp-backlight`. No hardware touched, nothing switched.
+Raw RE artifacts and decompilation dumps live only in the git-ignored
+`local/slu-gpu-ws/psr/` (see `win-nvlddmkm-display-re.md`, `open-620-psr-audit.md`).
+
+### 1. Open `nvidia-open` 620.85.02 — PSR/PR/ALPM code exists, never enabled
+- The full DisplayPort library PSR / Panel Replay / ALPM implementations **are in the open tree**
+  and compiled into `nv-modeset-kernel.o_binary` (`src/common/displayport/src/dp_deviceimpl.cpp:1873-2385`,
+  `dp_configcaps.cpp:2870-3150`; symbols survive `--gc-sections`).
+- NVKMS **never calls any enabling API**: only `ConnectorImpl::processNewDevice` reads caps
+  (`getPanelReplayCaps` `dp_connectorimpl.cpp:923`, `getAlpmCaps` at `:934`) and error IRQs call
+  `readPanelReplayError`. `setPanelReplayConfig`, `updatePsrLinkState`, `setAlpmConfig`,
+  `updatePsrConfiguration`, `readPsrState` have **no callers outside the DP library/vtable**
+  (verified by source grep and by `.rela`/`CALL26` scan of the shipped open object).
+- NVKMS DPMS off/on (`nvRmSetDpmsEvo` → `nvDPDeviceSetPowerState` → `DeviceImpl::setPanelPowerParams`)
+  only writes DPCD `0x600` (SET_POWER D0/D3) and optionally `0x119`; no PSR/PR/ALPM register is
+  written. DP regkey database (`dp_regkeydatabase.h`) has **no** PSR/PR/ALPM/luminance knob.
+- Open RM source has `NV0073_CTRL_CMD_PSR_GET_SR_PANEL_INFO` (`0x731602`, `ctrl0073psr.h`) but no
+  implementation in `src/nvidia/src` (only NVOC stub); `0x731341` DP AUXCH impl is likewise
+  not in the open C (present in shipped RM binary/firmware).
+
+### 2. Windows `nvlddmkm.sys` — same DP library, plus KMD policy wrappers
+- Contains `CPanelSelfRefresh` and `CPanelReplay` classes (vtables + `setSrState`/`updateSrConfig`/
+  `waitSrTargetState`, factory) that drive the same DPCD registers: PSR `0x170`/`0x2008`/`0x2006`/
+  `0x2009`, Panel Replay `0xB0`-`0xB5`/`0x1B0`/`0x1B1`/`0x11A`/`0x2020`/`0x2022`/`0x2024`,
+  ALPM `0x2E`/`0x116`/`0x200B`. No named regkey enables/disables PSR/PR/ALPM — gated by panel
+  DPCD caps + internal feature bits.
+- Windows **does** program luminance DPCD `0x720`/`0x721`/`0x734-0x736` via AUX writes
+  (same registers `n1x-edp-backlight` uses); no string "luminance", only code immediates.
+- Surface INF regkeys (`EnableRuntimePowerManagement=1`, `PCIEPowerControl=0x35`,
+  `RmDisableEdpBlOnlyWithHeadShutdown=1`, `RmDispEnableDpTunInsertExtra8b10bSetLink=1`,
+  `RmBug5424005War/6028997=1`, `R590WOA_*`, deletes `RMUseAggressiveGC6`) are all present in
+  **closed Linux RM** `nv-kernel.o_binary` except `R590WOA_*` (Windows-only UTF-16) — none are
+  read by open-source RM; they live in proprietary display code/GSP.
+- `RmDispLowPowerFeatures`, `RmDispEnableMtcmosCache`, `RmDispEnableMtcmosPowerdownOnPd`,
+  `RMOnDemandVBlank`, `RMEdpPowerOnToMLTimeMs`, `RmEdpBlenByAuxEnable` exist only in closed
+  RM + Windows, absent from open source.
+
+### 3. Implementation / next steps (offline)
+- **`nvdriver`**: added `OPEN_ADMITTED_PRODUCTS` (`0x2e03`, `0x2e06` → OpenOnly, N1X names) in
+  `src/nvidia/src/hardware.rs` + `device_name` override + admission/product fallback + test
+  (`hardware::tests::n1x_surface_laptop_ultra_admitted_and_named`); `cargo test -p nv-rs-core --lib hardware::`
+  19/19 pass, `cargo fmt` clean. Pinned 580.178.04 `PRODUCTS`/`device_names` untouched.
+- **Read-only DPCD probe** written to `local/slu-gpu-ws/psr/n1x-dpcd-probe.py` (same RM
+  0x731341 AUX path as `n1x-edp-backlight`; reads caps/PSR/PR/ALPM/luminance regs, writes nothing).
+  Run later on battery with `sudo python3 ...` before changing anything.
+- **What Linux could enable (needs hardware test, not yet done):** PSR/Panel Replay/ALPM are
+  implemented in open DP lib but unexposed; exposing them requires a kernel-side hook
+  (e.g. NVKMS call to `DeviceImpl::setPanelReplayConfig` / `updatePsrLinkState` or a userspace
+  AUX write like `n1x-edp-backlight`) — blocked on reading the panel's real DPCD caps
+  (`0xB0`, `0x70/0x71`, `0x2E`, `0x170`). Luminance mode `0x721` already handled by
+  `n1x-edp-backlight`; no new open regkey path exists for closed RM display knobs.
+
+### §27 addendum — read-only DPCD probe on the live panel (2026-12-22, `sudo python3 local/slu-gpu-ws/psr/n1x-dpcd-probe.py`)
+
+`nvidia-open` 620.85.02 live, `DPCD rev 1.4`, `eDP 1.5`, link `0x1e` (HBR3) x4, link status `0x77`.
+The panel **does advertise** PSR, Panel Replay and ALPM; all are currently disabled:
+
+| DPCD | value | meaning |
+|---|---|---|
+| `0x00070` PSR version | `0x04` | PSR version 4 (>2 ⇒ PSR2 + SU path) |
+| `0x00071` PSR cap | `0x7a` | LT not needed, 55 µs setup, Y-coord required, gran required |
+| `0x00170` PSR config | `0x00` | sink PSR disabled |
+| `0x02008` PSR state | `0x00` | inactive |
+| `0x000B0` PR cap 0 | `0x01` | **Panel Replay supported** (sel-update=0, early-tp=0) |
+| `0x000B1` PR cap 1 | `0xa0` | link-off after AS SDP=1, SU Y-gran ext=1 |
+| `0x000B2-0x000B4` | `ff ff 04` | SU X gran 0xffff, Y gran 4 |
+| `0x001B0`/`0x001B1`/`0x0011A` PR cfg | `00` | PR disabled |
+| `0x02022` PR status | `0x20` | state 0 (inactive), frame-lock valid bit set |
+| `0x0002E` ALPM caps | `0x05` | AUX-less ALPM supported (no FW standby, no PHY sleep) |
+| `0x00116` ALPM config | `0x00` | ALPM disabled |
+| `0x00703` eDP cap2 | `0x54` | **panel luminance control cap = 1** |
+| `0x00721` backlight mode | `0x04` | bit7=0 ⇒ **not** in luminance-control mode (matches daemon log) |
+| `0x00734-0x00736` | `64 38 01` | target luminance 0x013864 = 79,972 mcd/m² (~80 nits) |
+| `0x00600` SET_POWER | `0x01` | D0 |
+| `0x00107` downspread | `0x10` | AS SDP in PR=0, MSA timing par ignored=0 |
+| `0x02004` ESI1 | `0x00` | no PR error |
+| `0x02020`/`0x02024` | `00` | no PR error/debug |
+
+⇒ Static gap is now confirmed: the panel supports PSR2/PR/ALPM and the open DP library implements
+them, but NVKMS never calls the enable APIs. Next real experiment needs a kernel-side hook
+(NVKMS call to `setPanelReplayConfig`/`updatePsrLinkState` or `setAlpmConfig`) plus battery measurement.
+
+### §27 implementation addendum — 2026-12-22 (offline, no hardware touched)
+
+Drafted and locally compile-checked an opt-in PSR / Panel Replay path:
+
+- **`nixos-on-arm` `packages/surface-ultra/nvidia-patches/0015-edp-psr-panel-replay.patch`**
+  (wired into `nvidia-n1x.nix` `patchesOpen`; both module params default `false`):
+  - `nvidia-modeset` module params `enable_panel_replay` and `enable_psr`
+    (`nvkms_enable_panel_replay()` / `nvkms_enable_psr()` in
+    `kernel-open/nvidia-modeset/nvidia-modeset-linux.c`).
+  - `nvdp-connector.cpp`: `nvDPConfigurePsrPr()` + `nvDPEnablePsrPr()` /
+    `nvDPDisablePsrPr()` / `nvDPIsPanelReplaySupported()` / `nvDPIsPsrSupported()`.
+    Enables Panel Replay via `DeviceImpl::setPanelReplayConfig` (CRC/error-HPD bits +
+    selective-update / early-transport when the sink advertises them) or PSR via
+    `ConnectorImpl::updatePsrConfiguration` (PSR2 + HPD-on-CRC when `psrVersion >= 2`),
+    gated on `nvConnectorIsInternal` and an actual head attach; disables on detach and
+    DPMS-off. Panel Replay enable refuses to proceed unless the active link has FEC
+    enabled (`LinkConfiguration::bEnableFEC`), per DP 2.0 §2.17.6.
+  - `nvdp-device.cpp`: `nvDPDeviceSetPowerState()` disables PR/PSR before DPCD D3 and
+    re-enables after D0.
+  - `nvkms-evo.c` / `nvkms-evo4.c`: VSC SDP switches to rev 6 (`STEREO_PR`, 16 valid
+    bytes) with `PR_STATE=1`, `SU_COORDINATES_VALID=1` and full-panel SU X/width/Y/height
+    when PR is active (or sets `psrState`/`psrUpdateRfb` for PSR), and programs
+    `HEAD_SET_VSC_SDP_CTRL` mode `PANEL_REPLAY` / `PSR1` plus
+    `HEAD_SET_DISPLAY_RATE = ONE_SHOT_SELF_REFRESH` and `SELF_REFRESH=ENABLE`.
+  - **Built**: `nix build --override-input nixos-on-arm path:~/development/nixos-on-arm
+    .#nixosConfigurations.surface-ultra.config.system.build.toplevel` succeeded
+    (`/nix/store/iqb2kbk6v8vs64dbwq851zdywnnjkh1x-nixos-system-surface-ultra-26.05.20261220.9412c28`)
+    against the current local `nixos-on-arm` tree (includes the concurrent 0049 pwrap patch).
+    The nvidia-open 620.85.02 modules rebuilt with 0015
+    (`/nix/store/h3frdj6aalzfl2wq8pa5l4vc8cvdi6ma-nvidia-open-620.85.02-7.3.8`), and
+    `modinfo` on `nvidia-modeset.ko.xz` in that toplevel shows
+    `enable_panel_replay` / `enable_psr`. Kernel 7.3.8 rebuilt with the current
+    patchset (`/nix/store/7593bfnv4gssw4h0lx9q37n1vfmy98pl-linux-7.3.8`), and the
+    running system was not switched.
+  - **Not yet loaded or measured**; test with
+    `nvidia_modeset.enable_panel_replay=1` or `nvidia_modeset.enable_psr=1`
+    (or `options nvidia_modeset enable_panel_replay=1`) on battery.
+- **`nvdriver`**: added `src/nvidia/src/gpu/dp_psr.rs` (`gpu::dp_psr`) with the same
+  DPCD register definitions (`0x70/0x71`, `0xB0/0xB1`, `0x2E`, `0x170`, `0x1B0/0x1B1/0x11A`,
+  `0x116`) plus cap parsing, config encoders, AUX read/write helpers over `dp_aux`, and a
+  `PsrPolicy`/`choose_action` gate (Panel Replay preferred only when FEC is on, else
+  PSR, else none); 5 unit tests pass, `cargo fmt` clean. Not wired into a policy caller yet.
+  Kernel modules built against the patched 7.3.8 kernel tree with
+  `ARCH=arm64 KERNEL_SOURCES=... KERNEL_OUTPUT=... make modules`:
+  `nvidia_rs.ko`, `nvidia_rs_modeset.ko`, `nvidia_rs_drm.ko`, `nvidia_rs_peermem.ko`.
+  The post-build `tools/check_kernel_module.py` gate fails only on the pre-existing
+  arm64 `no_Rust_object_calls_to_memcpy_memset_memmove` check (reproduced identically
+  on a pristine HEAD worktree; `dp_psr` is not linked into the kernel object).
+
+### §27 repin + boot-menu test entries — 2026-12-23
+
+- **`nixos-on-arm` `0160915`** (pushed to `main`, locked in dotfiles `flake.lock`):
+  - omarchy-pkgs re-pinned `c43e20d` -> `1708538` (2026-12-23): 0003-0011 unchanged,
+    added 0012 (DSC RC tables), 0013 (Bigscreen Beyond WAR), 0014 (RMAPI DMA mapping),
+    0015 (sync_file NULL), 0016 (vmalloc fallback for atomic state). The teo-casares
+    combined RTD3 patch was renamed `patchTeoSurfaceUltra` (was misnamed `patch0012`).
+  - ikegam/surface-ultra-misc re-pinned `48f0529` -> `f8fc1d0` (2026-12-21): wake-timer
+    s2idle guard (`guard_fires`/`last_cycles`), sdw-frame, speaker-amp regcache/SDCA.
+  - New `nvidia-patches/0016-nvpcf-3x-dsm-buffer.patch` (NVIDIA#1521): caps NVPCF 3.x
+    `_DSM` Arg3 at 1 KiB and drops the `/4` on the receive buffer.
+  - `nvmeSuspendQuirk` default corrected to the host's `15b7:5050` (host still nulls it;
+    0034 DMI quirk covers the machine).
+- **dotfiles host**: `services.earlyoom.enable = true` (unified-memory CUDA allocations are
+  not cgroup-accounted); added boot-menu specialisations `panel-replay` and `psr` that set
+  `nvidia_modeset.enable_panel_replay=1` / `nvidia_modeset.enable_psr=1`.
+- **Built**: locked toplevel `/nix/store/1rxfapbn3miq4dcnvwvqbrsnxd3wrz06-nixos-system-surface-ultra-26.05.20261220.9412c28`
+  with kernel `/nix/store/aj26izgm4kh19vcd2av129vmgi6f0p5h-linux-7.3.8` and nvidia-open
+  `/nix/store/84cbnyiccx2g1w5xdnjaqmyfiv123kys-nvidia-open-620.85.02-7.3.8` (0012-0016
+  applied; `enable_panel_replay` / `enable_psr` present).
+- **Still open**: 0046 (omarchy 1105 dynamic USB4 root-port PM) remains disabled pending a
+  newer `nhi_platform.c` base; `earlyoom` service present in toplevel.
+

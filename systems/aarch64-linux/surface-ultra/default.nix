@@ -338,6 +338,11 @@ with lib.${namespace};
   services.fwupd.enable = true;
   services.printing.enable = true;
 
+  # Unified-memory (GB20B) allocations from CUDA/ML are system RAM and are not
+  # counted against cgroup memory limits; a runaway job can panic the kernel
+  # instead of triggering the OOM killer. earlyoom kills it early.
+  services.earlyoom.enable = true;
+
   # YubiKey: pcscd exposes the CCID applets (OATH/PIV/OpenPGP) to
   # ykman + Yubico Authenticator; the udev rules give the logged-in
   # user uaccess to the FIDO/OTP hidraw nodes.
@@ -462,6 +467,17 @@ with lib.${namespace};
 
   # MT7925 Wi-Fi/BT firmware (in linux-firmware; make sure it's included)
   hardware.firmware = [ pkgs.linux-firmware ];
+
+  # eDP panel power test entries (nvidia-open patch 0015). Both are opt-in
+  # boot-menu specialisations; the default boot keeps the params off.
+  # Pick "NixOS Current Panel-Replay" or "NixOS Current PSR" in rEFInd or
+  # systemd-boot, then measure DPMS-on/off draw on battery.
+  specialisation.panel-replay.configuration.boot.kernelParams = [
+    "nvidia_modeset.enable_panel_replay=1"
+  ];
+  specialisation.psr.configuration.boot.kernelParams = [
+    "nvidia_modeset.enable_psr=1"
+  ];
 
   # Console key repeat uses the 500 ms workaround via the nixos-on-arm udev
   # rule; desktop-side (GNOME) repeat should also be set to delay 500 ms /
