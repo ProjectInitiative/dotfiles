@@ -9,9 +9,9 @@ pkgs.runCommand "gnome-shell-extension-insomnia" {
 {
   "uuid": "insomnia@projectinitiative.dev",
   "name": "Insomnia",
-  "description": "Quick Settings toggle that inhibits idle, sleep, and handle-lid-switch via logind D-Bus FD (blanks screen & kbd backlight on lid close, 5-min auto-release on battery, low-battery cutoff).",
+  "description": "Quick Settings toggle that inhibits idle, sleep, and handle-lid-switch via logind D-Bus FD (blanks screen & kbd backlight on lid close, auto-locks after 2 min, 5-min auto-release on battery, low-battery cutoff).",
   "shell-version": ["47", "48", "49", "50"],
-  "version": 2
+  "version": 3
 }
 EOF
 
@@ -26,6 +26,7 @@ import {QuickToggle, SystemIndicator} from 'resource:///org/gnome/shell/ui/quick
 
 const LOW_BATTERY_PCT = 15;
 const BATTERY_GRACE_SECS = 5 * 60; // 5 min on battery by default
+const LID_LOCK_SECS = 2 * 60;      // lock screen 2 min after lid close while awake
 const UPOWER_DISCHARGING = 2;
 const INHIBIT_WHAT = 'idle:sleep:handle-lid-switch';
 
@@ -59,6 +60,7 @@ class InsomniaIndicator extends SystemIndicator {
         this._tickId = 0;
         this._lidBlanked = false;
         this._savedKbdBrightness = null;
+        this._lidLockId = 0;
 
         this._toggleSigId = this._toggle.connect('notify::checked', () => {
             if (this._toggle.checked)
@@ -155,11 +157,42 @@ class InsomniaIndicator extends SystemIndicator {
         );
     }
 
+    _lockScreen() {
+        Gio.DBus.session.call(
+            'org.gnome.ScreenSaver',
+            '/org/gnome/ScreenSaver',
+            'org.gnome.ScreenSaver',
+            'Lock',
+            null,
+            null,
+            Gio.DBusCallFlags.NONE,
+            -1,
+            null,
+            null
+        );
+    }
+
+    _cancelLidLock() {
+        if (this._lidLockId) {
+            GLib.source_remove(this._lidLockId);
+            this._lidLockId = 0;
+        }
+    }
+
     _blankForLid() {
         if (this._lidBlanked)
             return;
         this._lidBlanked = true;
         this._setPowerSaveMode(1);
+        this._cancelLidLock();
+        this._lidLockId = GLib.timeout_add_seconds(GLib.PRIORITY_DEFAULT, LID_LOCK_SECS, () => {
+            this._lidLockId = 0;
+            if (this._lidBlanked) {
+                console.log('[insomnia] Lid closed timeout reached — locking screen');
+                this._lockScreen();
+            }
+            return GLib.SOURCE_REMOVE;
+        });
         Gio.DBus.system.call(
             'org.freedesktop.UPower',
             '/org/freedesktop/UPower/KbdBacklight',
@@ -187,6 +220,7 @@ class InsomniaIndicator extends SystemIndicator {
     }
 
     _unblankForLid() {
+        this._cancelLidLock();
         if (!this._lidBlanked)
             return;
         this._lidBlanked = false;
