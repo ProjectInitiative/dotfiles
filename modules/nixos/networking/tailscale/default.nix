@@ -50,9 +50,9 @@ in
     enable = mkBoolOpt false "Whether or not to enable tailscale";
     ephemeral = mkBoolOpt true "Use ephemeral node key for tailscale";
     extraArgs = mkOpt (listOf str) [ ] "Additional arguments to pass to tailscale.";
-    tailnetDomain =
-      mkOpt str "taildeab2.ts.net"
-        "Tailnet DNS domain to route to Tailscale's local resolver.";
+    tailnetDomains =
+      mkOpt (listOf str) [ "taildeab2.ts.net" "tail3ca65a.ts.net" ]
+        "Tailnet DNS domains to route to Tailscale's local resolver (Quad100). List every tailnet whose peers are visible on this node: MagicDNS names resolve under each tailnet's own suffix, and a peer shared from another tailnet (e.g. *.tail3ca65a.ts.net seen from taildeab2.ts.net) is only answered by Quad100, never by the LAN resolver.";
     acceptDns =
       mkBoolOpt false
         "Let tailscaled manage host DNS (/etc/resolv.conf takeover). Keep false on hosts using the tailscale-dns split-DNS service; set true on WSL or wherever apps read /etc/resolv.conf directly.";
@@ -125,16 +125,24 @@ in
         apply_dns() {
           if ${pkgs.iproute2}/bin/ip link show tailscale0 >/dev/null 2>&1; then
             ${pkgs.systemd}/bin/resolvectl dns tailscale0 100.100.100.100
-            # Route only the tailnet domain to Quad100. The search domain
-            # preserves single-label lookups such as `s3`.
-            ${pkgs.systemd}/bin/resolvectl domain tailscale0 '~${cfg.tailnetDomain}' '${cfg.tailnetDomain}'
+            # Route each configured tailnet domain to Quad100. MagicDNS
+            # names resolve under the tailnet's own suffix, and peers shared
+            # from a second tailnet (e.g. *.tail3ca65a.ts.net visible on a
+            # taildeab2 node) are answered only by Quad100, not the LAN
+            # resolver. Deliberately NOT ~ts.net: the public ts.net apex
+            # (76.76.21.21) must keep resolving via the LAN resolver.
+            # The unqualified domains double as search domains, preserving
+            # single-label lookups such as `s3` or `anchor`.
+            ${pkgs.systemd}/bin/resolvectl domain tailscale0 ${
+              concatMapStringsSep " " (d: "'~${d}' '${d}'") cfg.tailnetDomains
+            }
             # tailscaled's resolved integration re-claims tailscale0 as the
             # node's DEFAULT DNS route on every restart (RouteAll/accept-routes
             # behavior). With --accept-dns=false Quad100 has no upstreams, so
             # a default route here SERVFAILs every public lookup and deadlocks
             # tailscaled's own control-plane connection (observed 2026-11-11
             # on lightship-atx: 8h of node-wide DNS failure after a reboot).
-            # Always reset it: Quad100 answers only the tailnet domain.
+            # Always reset it: Quad100 answers only MagicDNS names.
             ${pkgs.systemd}/bin/resolvectl default-route tailscale0 no
           fi
         }
