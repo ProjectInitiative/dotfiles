@@ -1400,4 +1400,20 @@ Drafted and locally compile-checked an opt-in PSR / Panel Replay path:
   - `resume` (`438.58 ms` total) is dominated by `nvidia 000f:01:00.0` (`380.26 ms`).
   - Total GPU + root-port resume time: **`1,022 ms`** (vs **`14 ms`** platform exit on Windows). Everything else finishes in parallel inside `nvidia`'s shadow.
 
+## §29 `Standby-DRIPS` live counters & PSCI `OSI` experiment (`0051`, 2026-12-24)
+
+- **Baseline `PC` mode counters (`0x12F160..0x12F1A8`, after one `0.788 s` `s2idle`):**
+  - `CLU0-DSUOFF` (`0x12F168`): `7,779`
+  - `CLU1-DSUOFF` (`0x12F178`): `23,241`
+  - `PGKSL` (`0x12F188`): `0`
+  - `PGKLL` (`0x12F198`): `990`
+  - **`DRIPS` (`0x12F1A0` / `0x12F1A8`):** `0x2eda1c90` (`786 ms / 788 ms = 99.7%`), count `1` (`cpu0 LPI-6 s2idle_usage=1`).
+  - Confirms Linux *does* enter hardware `Standby-DRIPS` (`0x020100F0`) in `PC` mode.
+- **Test of `psci_set_osi_mode(true)` + `0x12FF00 = 0x004F5349 ("OSI")` (`0051`, opt-in `power_wrap_drv.psci_osi=1`):**
+  - Boot succeeded cleanly: `mtk_pwrap NVDA6210:00: PSCI OSI: enabled (psci_set_osi_mode=0, 0x12ff00=0x4f5349)`.
+  - On `s2idle`, `Timekeeping suspended for 0.000 seconds` fired and **all** cluster/package/DRIPS counters stayed `0` (`CLU0=0`, `CLU1=0`, `PGKSL=0`, `PGKLL=0`, `DRIPS=0`); `noirq resume` dropped `642 → 391 ms` only because the SoC never powered down.
+  - **Root cause:** Linux's flat `drivers/acpi/processor_idle.c` has no hierarchical last-man-standing `genpd` state coordination (unlike `cpuidle-psci-domain.c` on DT), so TF-A rejects every `CLU`/`PKG`/`DRIPS` transition when `OSI` mode is active.
+  - **Next step:** `0051` left `enable = false` in `slu-patches.nix` and temporary `specialisation.psci-osi` removed; true `OSI` mode on Linux requires hierarchical ACPI-to-`genpd` PSCI domain coordination.
+
+
 
