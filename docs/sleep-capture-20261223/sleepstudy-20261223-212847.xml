@@ -1,0 +1,892 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml-stylesheet type='text/xsl' href='C:\sleepstudy-stylesheet.xsl'?>
+<SleepStudy xmlns="http://schemas.microsoft.com/sleepstudy/2012">
+  <ReportInformation>
+    <ReportGuid>1753af14-4f60-4547-835d-fa8a78a54e1f</ReportGuid>
+    <ReportVersion>1.1</ReportVersion>
+    <ScanTime>2026-12-24T04:08:19Z</ScanTime>
+    <LocalScanTime>2026-12-23T22:08:19</LocalScanTime>
+    <ReportStartTime>2026-12-23T04:08:19Z</ReportStartTime>
+    <LocalReportStartTime>2026-12-22T22:08:19</LocalReportStartTime>
+    <ReportDuration>1</ReportDuration>
+    <SingleTraceFile>false</SingleTraceFile>    <UtcOffset>-6:00</UtcOffset>
+  </ReportInformation>
+  <SystemInformation>
+    <ComputerName>SLU</ComputerName>
+    <SystemManufacturer>Microsoft Corporation</SystemManufacturer>
+    <SystemProductName>Microsoft Surface Laptop Ultra</SystemProductName>
+    <BIOSDate>11/18/2026</BIOSDate>
+    <BIOSVersion>8.53.1</BIOSVersion>
+    <OSBuild>28000.1.arm64fre.br_release.251103-1709</OSBuild>
+    <PlatformRole>Slate</PlatformRole>
+    <ConnectedStandby>1</ConnectedStandby>
+  </SystemInformation>
+  <EnergyDrains>
+    <Drain
+      StartTimestamp="2026-12-24T03:27:22Z"
+      LocalStartTimestamp="2026-12-23T21:27:22"
+      EndTimestamp="2026-12-24T03:28:00Z"
+      LocalEndTimestamp="2026-12-23T21:28:00"
+      StartChargeCapacity="89440"
+      StartFullChargeCapacity="98480"
+      EndChargeCapacity="88820"
+      EndFullChargeCapacity="98480"
+      Ac="0"
+      Activity="neutral"
+      />
+    <Drain
+      StartTimestamp="2026-12-24T03:28:00Z"
+      LocalStartTimestamp="2026-12-23T21:28:00"
+      EndTimestamp="2026-12-24T03:29:00Z"
+      LocalEndTimestamp="2026-12-23T21:29:00"
+      StartChargeCapacity="88820"
+      StartFullChargeCapacity="98480"
+      EndChargeCapacity="88290"
+      EndFullChargeCapacity="98480"
+      Ac="0"
+      Activity="neutral"
+      />
+    <Drain
+      StartTimestamp="2026-12-24T03:29:00Z"
+      LocalStartTimestamp="2026-12-23T21:29:00"
+      EndTimestamp="2026-12-24T03:29:15Z"
+      LocalEndTimestamp="2026-12-23T21:29:15"
+      StartChargeCapacity="88290"
+      StartFullChargeCapacity="98480"
+      EndChargeCapacity="88240"
+      EndFullChargeCapacity="98480"
+      Ac="0"
+      Activity="neutral"
+      />
+    <Drain
+      StartTimestamp="2026-12-24T03:29:15Z"
+      LocalStartTimestamp="2026-12-23T21:29:15"
+      EndTimestamp="2026-12-24T03:30:12Z"
+      LocalEndTimestamp="2026-12-23T21:30:12"
+      StartChargeCapacity="88240"
+      StartFullChargeCapacity="98480"
+      EndChargeCapacity="88120"
+      EndFullChargeCapacity="98480"
+      Ac="0"
+      Activity="neutral"
+      />
+    <Drain
+      StartTimestamp="2026-12-24T03:30:12Z"
+      LocalStartTimestamp="2026-12-23T21:30:12"
+      EndTimestamp="2026-12-24T03:30:17Z"
+      LocalEndTimestamp="2026-12-23T21:30:17"
+      StartChargeCapacity="88120"
+      StartFullChargeCapacity="98480"
+      EndChargeCapacity="88120"
+      EndFullChargeCapacity="98480"
+      Ac="0"
+      Activity="neutral"
+      />
+    <Drain
+      StartTimestamp="2026-12-24T03:30:17Z"
+      LocalStartTimestamp="2026-12-23T21:30:17"
+      EndTimestamp="2026-12-24T03:30:17Z"
+      LocalEndTimestamp="2026-12-23T21:30:17"
+      StartChargeCapacity="88120"
+      StartFullChargeCapacity="98480"
+      EndChargeCapacity="88120"
+      EndFullChargeCapacity="98480"
+      Ac="0"
+      Activity="low"
+      />
+  </EnergyDrains>
+  <ScenarioInstances>
+  <OsStateInstance
+    Type="Shutdown (Hybrid)" 
+    ActivityLevel="nonclean" 
+    OsStateId="342.0" 
+    Clean="0" 
+    EntryReason="Unknown"
+    EntryTimestamp="2026-12-24T03:27:04Z"
+    EntryTimestampPrecise="1"
+    LocalTimestamp="2026-12-23T21:27:04"
+    Duration="0"
+    ExitReason="Unknown"
+    ExitTimestamp="2026-12-24T03:27:04Z"
+    ExitTimestampPrecise="0"
+    ExitLocalTimestamp="2026-12-23T21:27:04"
+    EntryRemainingCapacity="0"
+    EntryFullCapacity="0"
+    ExitRemainingCapacity="0"
+    ExitFullCapacity="0"
+    Ac="1"
+    BatteryCountChanged="0"
+    >
+    <CustomData>
+      <OSStateCustomData ActivityLevel="info" Name="" Value="0">
+        <OSStateRecord Name="TargetState" Value="6" />
+      </OSStateCustomData>
+    </CustomData>
+  </OsStateInstance>
+  <OsStateInstance
+    Type="Abnormal Shutdown" 
+    ActivityLevel="nonclean" 
+    OsStateId="343.0" 
+    Clean="0" 
+    EntryReason="Unknown"
+    EntryTimestamp="2026-12-24T03:27:04Z"
+    EntryTimestampPrecise="0"
+    LocalTimestamp="2026-12-23T21:27:04"
+    Duration="0"
+    ExitReason="Unknown"
+    ExitTimestamp="2026-12-24T03:27:04Z"
+    ExitTimestampPrecise="0"
+    ExitLocalTimestamp="2026-12-23T21:27:04"
+    EntryRemainingCapacity="0"
+    EntryFullCapacity="0"
+    ExitRemainingCapacity="0"
+    ExitFullCapacity="0"
+    Ac="1"
+    BatteryCountChanged="0"
+    >
+    <CustomData>
+      <OSStateCustomData ActivityLevel="info" Name="" Value="0">
+        <OSStateRecord Name="BootAppStatus" Value="0xc00000d4" />
+        <OSStateRecord Name="Checkpoint" Value="16" />
+        <OSStateRecord Name="CheckpointStatus" Value="0" />
+        <OSStateRecord Name="SystemSleepTransitionsToOn" Value="5" />
+        <OSStateRecord Name="CsEntryScenarioInstanceId" Value="10" />
+        <OSStateRecord Name="LongPowerButtonPressDetected" Value="0" />
+      </OSStateCustomData>
+    </CustomData>
+  </OsStateInstance>
+  <OsStateInstance
+    Type="Active" 
+    ActivityLevel="neutral" 
+    OsStateId="344.0" 
+    Clean="1" 
+    EntryReason="Unknown"
+    EntryTimestamp="2026-12-24T03:27:04Z"
+    EntryTimestampPrecise="1"
+    LocalTimestamp="2026-12-23T21:27:04"
+    Duration="79755803"
+    ExitReason="Power Source Changed"
+    ExitTimestamp="2026-12-24T03:27:12Z"
+    ExitTimestampPrecise="1"
+    ExitLocalTimestamp="2026-12-23T21:27:12"
+    EntryRemainingCapacity="0"
+    EntryFullCapacity="0"
+    ExitRemainingCapacity="0"
+    ExitFullCapacity="0"
+    Ac="1"
+    BatteryCountChanged="0"
+    >
+    <CustomData>
+      <OSStateCustomData ActivityLevel="info" Name="" Value="0">
+        <OSStateRecord Name="IsAcOnline" Value="0" />
+        <OSStateRecord Name="ValidBatteryCount" Value="0" />
+      </OSStateCustomData>
+    </CustomData>
+  </OsStateInstance>
+      <RecentUsageInstance
+        Timestamp="2026-12-24T03:27:22Z"
+        LocalTimestamp="2026-12-23T21:27:22"
+        Duration="1130963654"
+        Ac="0"
+        Type="Active"
+        ChargeCapacity="89440"
+        Discharge="1200"
+        EnergyDrain="38230"
+        FullChargeCapacity="98480"
+        OsStateId="345.0"
+        EntryRemainingCapacity="0"
+        EntryFullCapacity="0"
+        ExitRemainingCapacity="88240"
+        ExitFullCapacity="98480"
+        ActivityLevel="neutral"
+        BatteryCountChanged="0">
+        <SrumData>
+          <EnergyMeterData ActivityLevel="neutral">
+          </EnergyMeterData>
+          <PowerEstimationData ActivityLevel="info" CpuEnergyMeasured="0" DisplayEnergyMeasured="0" DiskEnergyMeasured="0" MbbEnergyMeasured="0" NetworkEnergyMeasured="0" SocEnergyMeasured="0">
+            <PowerEstimationRecord AppId="Microsoft.SurfaceHub_76.11112.133.0_arm64__8wekyb3d8bbwe" UserId="SYSTEM" CpuPowerConsumption="54" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="8" OtherPowerConsumption="0" TotalPowerConsumption="62" />
+            <PowerEstimationRecord AppId="Registry" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="2" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="3" />
+            <PowerEstimationRecord AppId="System" UserId="SYSTEM" CpuPowerConsumption="436" DisplayPowerConsumption="0" DiskPowerConsumption="345" MbbPowerConsumption="0" NetworkPowerConsumption="25" SocPowerConsumption="0" LossPowerConsumption="121" OtherPowerConsumption="0" TotalPowerConsumption="928" />
+            <PowerEstimationRecord AppId="System Interrupts" UserId="SYSTEM" CpuPowerConsumption="189" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="28" OtherPowerConsumption="0" TotalPowerConsumption="217" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files (x86)\Microsoft\Copilot\Application\159.0.4402.55\elevation_service.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe" UserId="SYSTEM" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files (x86)\Mozilla Maintenance Service\maintenanceservice.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files (x86)\Mozilla Maintenance Service\update\updater.exe" UserId="SYSTEM" CpuPowerConsumption="7" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="8" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\Common Files\microsoft shared\ClickToRun\OfficeClickToRun.exe" UserId="SYSTEM" CpuPowerConsumption="4" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="5" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\Common Files\microsoft shared\ink\TabTip.exe" UserId="SYSTEM" CpuPowerConsumption="7" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="8" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\Microsoft OneDrive\26.218.1108.0006\FileSyncHelper.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\NVIDIA Corporation\NvContainer\nvcontainer.exe" UserId="SYSTEM" CpuPowerConsumption="28" DisplayPowerConsumption="0" DiskPowerConsumption="6" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="5" OtherPowerConsumption="0" TotalPowerConsumption="42" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\Tailscale\tailscaled.exe" UserId="SYSTEM" CpuPowerConsumption="9" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="2" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="13" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\WSL\wsl.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\WSL\wslservice.exe" UserId="SYSTEM" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="2" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\MpCmdRun.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\MpDefenderCoreService.exe" UserId="SYSTEM" CpuPowerConsumption="3" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="4" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\MsMpEng.exe" UserId="SYSTEM" CpuPowerConsumption="116" DisplayPowerConsumption="0" DiskPowerConsumption="1" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="17" OtherPowerConsumption="0" TotalPowerConsumption="135" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\AggregatorHost.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\DriverStore\FileRepository\dax3_swc_aposvc_arm64.inf_arm64_d623cd3563f9f5fb\DAX3API.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\DriverStore\FileRepository\mptfcore.inf_arm64_ba400611b783cae4\MptfGenericService.exe" UserId="SYSTEM" CpuPowerConsumption="3" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="4" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\DriverStore\FileRepository\nv_surface_woa.inf_arm64_85c9c14592c8187d\Display.NvContainer\NVDisplay.Container.exe" UserId="SYSTEM" CpuPowerConsumption="13" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="2" OtherPowerConsumption="0" TotalPowerConsumption="15" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\DriverStore\FileRepository\surfacemachinelearningservicenulldriver.inf_arm64_f92f19fbb95ebd08\SurfaceMLService.exe" UserId="SYSTEM" CpuPowerConsumption="27" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="4" OtherPowerConsumption="0" TotalPowerConsumption="32" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\DriverStore\FileRepository\surfaceservicenulldriver.inf_arm64_9ec5a88bb39e6539\SurfaceService.exe" UserId="SYSTEM" CpuPowerConsumption="11" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="13" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\DriverStore\FileRepository\surfacethermalservicenulldriver.inf_arm64_b594137aac4a5b4d\SurfaceThermalService.exe" UserId="SYSTEM" CpuPowerConsumption="2" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="2" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\LogonUI.exe" UserId="SYSTEM" CpuPowerConsumption="12" DisplayPowerConsumption="73" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="12" OtherPowerConsumption="0" TotalPowerConsumption="99" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\LsaIso.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\SIHClient.exe" UserId="SYSTEM" CpuPowerConsumption="4" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="5" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\SearchIndexer.exe" UserId="SYSTEM" CpuPowerConsumption="44" DisplayPowerConsumption="0" DiskPowerConsumption="2" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="7" OtherPowerConsumption="0" TotalPowerConsumption="54" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\SearchProtocolHost.exe" UserId="SYSTEM" CpuPowerConsumption="68" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="10" OtherPowerConsumption="0" TotalPowerConsumption="79" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\SecurityHealthService.exe" UserId="SYSTEM" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="2" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\WinBioPlugIns\FaceFodUninstaller.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\XtaCache.exe" UserId="SYSTEM" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\conhost.exe" UserId="SYSTEM" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\consent.exe" UserId="SYSTEM" CpuPowerConsumption="5" DisplayPowerConsumption="15" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="3" OtherPowerConsumption="0" TotalPowerConsumption="24" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\csrss.exe" UserId="SYSTEM" CpuPowerConsumption="7" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="8" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\ctfmon.exe" UserId="SYSTEM" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\dllhost.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\dxgiadaptercache.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\ipconfig.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\lsass.exe" UserId="SYSTEM" CpuPowerConsumption="4" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="5" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\netsh.exe" UserId="SYSTEM" CpuPowerConsumption="2" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="3" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\services.exe" UserId="SYSTEM" CpuPowerConsumption="3" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="4" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\spoolsv.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [AppReadiness] [AppReadiness]" UserId="SYSTEM" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [CameraMonitor]" UserId="SYSTEM" CpuPowerConsumption="16" DisplayPowerConsumption="0" DiskPowerConsumption="1" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="2" OtherPowerConsumption="0" TotalPowerConsumption="20" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [DcomLaunch]" UserId="SYSTEM" CpuPowerConsumption="16" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="2" OtherPowerConsumption="0" TotalPowerConsumption="19" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [DcomLaunch] [LSM]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [GPSvcGroup]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalSystemNetworkRestricted] [AudioEndpointBuilder]" UserId="SYSTEM" CpuPowerConsumption="4" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="5" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalSystemNetworkRestricted] [DevQueryBroker]" UserId="SYSTEM" CpuPowerConsumption="7" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="8" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalSystemNetworkRestricted] [DeviceAssociationService]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalSystemNetworkRestricted] [DisplayEnhancementService]" UserId="SYSTEM" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalSystemNetworkRestricted] [NcbService]" UserId="SYSTEM" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalSystemNetworkRestricted] [NgcSvc]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalSystemNetworkRestricted] [PcaSvc]" UserId="SYSTEM" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalSystemNetworkRestricted] [ScDeviceEnum]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalSystemNetworkRestricted] [SysMain]" UserId="SYSTEM" CpuPowerConsumption="10" DisplayPowerConsumption="0" DiskPowerConsumption="2" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="13" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalSystemNetworkRestricted] [TextInputManagementService]" UserId="SYSTEM" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalSystemNetworkRestricted] [WdiSystemHost]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalSystemNetworkRestricted] [Wlansvc]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalSystemNetworkRestricted] [hidserv]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [NetSvcs] [IpHlpSvc]" UserId="SYSTEM" CpuPowerConsumption="2" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="3" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [NetSvcs] [hns]" UserId="SYSTEM" CpuPowerConsumption="4" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="5" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [NetSvcs] [nvagent]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [UserProfileService] [ProfSvc]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [WbioSvcGroup] [WbioSrvc]" UserId="SYSTEM" CpuPowerConsumption="28" DisplayPowerConsumption="0" DiskPowerConsumption="2" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="4" OtherPowerConsumption="0" TotalPowerConsumption="36" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [WerSvcGroup]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [appmodel] [StateRepository]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcsRedirectionGuard] [SENS]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcsRedirectionGuard] [lfsvc]" UserId="SYSTEM" CpuPowerConsumption="9" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="11" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [Appinfo]" UserId="SYSTEM" CpuPowerConsumption="3" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="3" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [BDESVC]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [BITS]" UserId="SYSTEM" CpuPowerConsumption="2" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="31" SocPowerConsumption="0" LossPowerConsumption="5" OtherPowerConsumption="0" TotalPowerConsumption="38" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [CertPropSvc]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [DsmSvc]" UserId="SYSTEM" CpuPowerConsumption="11" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="13" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [IKEEXT]" UserId="SYSTEM" CpuPowerConsumption="2" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="3" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [LanmanServer]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [NetSetupSvc]" UserId="SYSTEM" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [Schedule]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [SharedAccess]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [ShellHWDetection]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [Themes]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [TokenBroker]" UserId="SYSTEM" CpuPowerConsumption="3" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="3" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [UserManager]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [UsoSvc]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [WpnService]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [winmgmt]" UserId="SYSTEM" CpuPowerConsumption="42" DisplayPowerConsumption="0" DiskPowerConsumption="1" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="6" OtherPowerConsumption="0" TotalPowerConsumption="50" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [wlidsvc]" UserId="SYSTEM" CpuPowerConsumption="22" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="11" SocPowerConsumption="0" LossPowerConsumption="5" OtherPowerConsumption="0" TotalPowerConsumption="39" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [wuauserv]" UserId="SYSTEM" CpuPowerConsumption="38" DisplayPowerConsumption="0" DiskPowerConsumption="1" MbbPowerConsumption="0" NetworkPowerConsumption="8" SocPowerConsumption="0" LossPowerConsumption="7" OtherPowerConsumption="0" TotalPowerConsumption="54" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [osprivacy] [camsvc]" UserId="SYSTEM" CpuPowerConsumption="2" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="2" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [utcsvc]" UserId="SYSTEM" CpuPowerConsumption="10" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="12" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [wsappx] [AppXSvc]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [wsappx] [ClipSVC]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [wusvcs] [WaaSMedicSvc]" UserId="SYSTEM" CpuPowerConsumption="28" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="4" OtherPowerConsumption="0" TotalPowerConsumption="32" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\taskhostw.exe" UserId="SYSTEM" CpuPowerConsumption="11" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="14" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\upfc.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\vmcompute.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\wbem\WmiApSrv.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\wbem\WmiPrvSE.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\wermgr.exe" UserId="SYSTEM" CpuPowerConsumption="5" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="6" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\winlogon.exe" UserId="SYSTEM" CpuPowerConsumption="2" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="2" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\wsl.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\UUS\arm64\MoUsoCoreWorker.exe" UserId="SYSTEM" CpuPowerConsumption="3" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="4" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\UUS\arm64\WaaSMedicAgent.exe" UserId="SYSTEM" CpuPowerConsumption="4" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="5" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\WinSxS\arm64_microsoft-windows-servicingstack_31bf3856ad364e35_10.0.28000.3779_none_337e34b8b7d47877\TiWorker.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="1" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\servicing\TrustedInstaller.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderAiPlatformHost.exe" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\NisSrv.exe" UserId="LOCAL SERVICE" CpuPowerConsumption="13" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="2" OtherPowerConsumption="0" TotalPowerConsumption="15" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\NgcIso.exe" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\WUDFCompanionHost.exe" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\WUDFHost.exe" UserId="LOCAL SERVICE" CpuPowerConsumption="6" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="7" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\audiodg.exe" UserId="LOCAL SERVICE" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [Camera] [FrameServer]" UserId="LOCAL SERVICE" CpuPowerConsumption="4" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="5" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceAndNoImpersonationRedirectionGuard] [SSDPSRV]" UserId="LOCAL SERVICE" CpuPowerConsumption="2" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="2" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceAndNoImpersonation] [FDResPub]" UserId="LOCAL SERVICE" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceAndNoImpersonation] [SCardSvr]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceAndNoImpersonation] [SensrSvc]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceHttp]" UserId="LOCAL SERVICE" CpuPowerConsumption="2" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="2" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNetworkRestrictedRedirectionGuard]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNetworkRestricted]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNetworkRestricted] [AppIDSvc]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNetworkRestricted] [BTAGService]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNetworkRestricted] [Dhcp]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNetworkRestricted] [DusmSvc]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNetworkRestricted] [EventLog]" UserId="LOCAL SERVICE" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="2" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNetworkRestricted] [RmSvc]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNetworkRestricted] [TimeBrokerSvc]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNetworkRestricted] [Wcmsvc]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNoNetworkFirewall]" UserId="LOCAL SERVICE" CpuPowerConsumption="3" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="3" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNoNetwork]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNoNetwork] [DPS]" UserId="LOCAL SERVICE" CpuPowerConsumption="11" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="13" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNoNetwork] [NcdAutoSetup]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceRedirectionGuard] [BthAvctpSvc]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceRedirectionGuard] [EventSystem]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalService] [CDPSvc]" UserId="LOCAL SERVICE" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="2" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalService] [DispBrokerDesktopSvc]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalService] [FontCache]" UserId="LOCAL SERVICE" CpuPowerConsumption="6" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="7" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalService] [LicenseManager]" UserId="LOCAL SERVICE" CpuPowerConsumption="2" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="3" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalService] [PhoneSvc]" UserId="LOCAL SERVICE" CpuPowerConsumption="2" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="2" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalService] [bthserv]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalService] [fdPHost]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalService] [nsi]" UserId="LOCAL SERVICE" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [WSAIFabricSvcGroup] [WSAIFabricSvc]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\wbem\WmiPrvSE.exe" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\sppsvc.exe" UserId="NETWORK SERVICE" CpuPowerConsumption="3" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="4" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe" UserId="NETWORK SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [NetworkServiceNetworkRestricted] [PolicyAgent]" UserId="NETWORK SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [NetworkService]" UserId="NETWORK SERVICE" CpuPowerConsumption="60" DisplayPowerConsumption="0" DiskPowerConsumption="13" MbbPowerConsumption="0" NetworkPowerConsumption="1" SocPowerConsumption="0" LossPowerConsumption="11" OtherPowerConsumption="0" TotalPowerConsumption="86" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [NetworkService] [LanmanWorkstation]" UserId="NETWORK SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [RPCSS]" UserId="NETWORK SERVICE" CpuPowerConsumption="2" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="2" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netprofm] [netprofm]" UserId="NETWORK SERVICE" CpuPowerConsumption="8" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="10" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\wbem\WmiPrvSE.exe" UserId="NETWORK SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="DolbyLaboratories.DolbyAccessOEM_3.27.15010.0_arm64__rz1tebttyb220" UserId="KyleP" CpuPowerConsumption="14" DisplayPowerConsumption="0" DiskPowerConsumption="1" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="2" OtherPowerConsumption="0" TotalPowerConsumption="18" />
+            <PowerEstimationRecord AppId="MSTeams_26304.1207.5384.858_arm64__8wekyb3d8bbwe" UserId="KyleP" CpuPowerConsumption="5" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="6" />
+            <PowerEstimationRecord AppId="Microsoft.AAD.BrokerPlugin_1000.19580.1000.3_neutral_neutral_cw5n1h2txyewy" UserId="KyleP" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="Microsoft.LockApp_10.0.28000.3779_neutral__cw5n1h2txyewy" UserId="KyleP" CpuPowerConsumption="22" DisplayPowerConsumption="34" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="8" OtherPowerConsumption="0" TotalPowerConsumption="65" />
+            <PowerEstimationRecord AppId="Microsoft.MicrosoftOfficeHub_159.0.4402.55_neutral__8wekyb3d8bbwe" UserId="KyleP" CpuPowerConsumption="7" DisplayPowerConsumption="0" DiskPowerConsumption="5" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="14" />
+            <PowerEstimationRecord AppId="Microsoft.MixedRealityLink_26.12010.11111.0_arm64__8wekyb3d8bbwe" UserId="KyleP" CpuPowerConsumption="3" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="4" />
+            <PowerEstimationRecord AppId="Microsoft.OfficePushNotificationUtility_16.0.20625.20232_neutral__8wekyb3d8bbwe" UserId="KyleP" CpuPowerConsumption="8" DisplayPowerConsumption="0" DiskPowerConsumption="1" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="12" />
+            <PowerEstimationRecord AppId="Microsoft.SurfaceHub_76.11112.133.0_arm64__8wekyb3d8bbwe" UserId="KyleP" CpuPowerConsumption="84" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="2" SocPowerConsumption="0" LossPowerConsumption="13" OtherPowerConsumption="0" TotalPowerConsumption="101" />
+            <PowerEstimationRecord AppId="Microsoft.WidgetsPlatformRuntime_1.6.19.0_arm64__8wekyb3d8bbwe" UserId="KyleP" CpuPowerConsumption="5" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="5" />
+            <PowerEstimationRecord AppId="Microsoft.Windows.ContentDeliveryManager_10.0.28000.1_neutral_neutral_cw5n1h2txyewy" UserId="KyleP" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="2" />
+            <PowerEstimationRecord AppId="Microsoft.Windows.StartMenuExperienceHost_10.0.28000.1_neutral_neutral_cw5n1h2txyewy" UserId="KyleP" CpuPowerConsumption="24" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="3" OtherPowerConsumption="0" TotalPowerConsumption="29" />
+            <PowerEstimationRecord AppId="Microsoft.WindowsStore_22611.1401.10.0_arm64__8wekyb3d8bbwe" UserId="KyleP" CpuPowerConsumption="7" DisplayPowerConsumption="0" DiskPowerConsumption="2" MbbPowerConsumption="0" NetworkPowerConsumption="16" SocPowerConsumption="0" LossPowerConsumption="3" OtherPowerConsumption="0" TotalPowerConsumption="30" />
+            <PowerEstimationRecord AppId="Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe" UserId="KyleP" CpuPowerConsumption="35" DisplayPowerConsumption="1556" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="238" OtherPowerConsumption="0" TotalPowerConsumption="1830" />
+            <PowerEstimationRecord AppId="Microsoft.YourPhone_0.26112.114.0_arm64__8wekyb3d8bbwe" UserId="KyleP" CpuPowerConsumption="2" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="2" />
+            <PowerEstimationRecord AppId="MicrosoftWindows.Client.CBS_1000.26100.478.0_arm64__cw5n1h2txyewy" UserId="KyleP" CpuPowerConsumption="53" DisplayPowerConsumption="0" DiskPowerConsumption="2" MbbPowerConsumption="0" NetworkPowerConsumption="4" SocPowerConsumption="0" LossPowerConsumption="9" OtherPowerConsumption="0" TotalPowerConsumption="69" />
+            <PowerEstimationRecord AppId="MicrosoftWindows.Client.WebExperience_526.28801.60.0_arm64__cw5n1h2txyewy" UserId="KyleP" CpuPowerConsumption="11" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="1" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="14" />
+            <PowerEstimationRecord AppId="MicrosoftWindows.CrossDevice_0.26102.73.0_arm64__cw5n1h2txyewy" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files (x86)\Microsoft\Copilot\Application\copilotapp.exe" UserId="KyleP" CpuPowerConsumption="50" DisplayPowerConsumption="0" DiskPowerConsumption="5" MbbPowerConsumption="0" NetworkPowerConsumption="22" SocPowerConsumption="0" LossPowerConsumption="11" OtherPowerConsumption="0" TotalPowerConsumption="90" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\Common Files\microsoft shared\ink\TabTip.exe" UserId="KyleP" CpuPowerConsumption="4" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="5" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\Microsoft OneDrive\26.218.1108.0006\FileCoAuth.exe" UserId="KyleP" CpuPowerConsumption="4" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="6" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\Microsoft OneDrive\OneDrive.exe" UserId="KyleP" CpuPowerConsumption="201" DisplayPowerConsumption="0" DiskPowerConsumption="15" MbbPowerConsumption="0" NetworkPowerConsumption="133" SocPowerConsumption="0" LossPowerConsumption="52" OtherPowerConsumption="0" TotalPowerConsumption="403" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\Mozilla Firefox\crashhelper.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\Mozilla Firefox\crashreporter.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\Mozilla Firefox\firefox.exe" UserId="KyleP" CpuPowerConsumption="357" DisplayPowerConsumption="0" DiskPowerConsumption="11" MbbPowerConsumption="0" NetworkPowerConsumption="45" SocPowerConsumption="0" LossPowerConsumption="62" OtherPowerConsumption="0" TotalPowerConsumption="475" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\NVIDIA Corporation\NVIDIA App\CEF\NVIDIA Overlay.exe" UserId="KyleP" CpuPowerConsumption="61" DisplayPowerConsumption="0" DiskPowerConsumption="5" MbbPowerConsumption="0" NetworkPowerConsumption="2" SocPowerConsumption="0" LossPowerConsumption="10" OtherPowerConsumption="0" TotalPowerConsumption="80" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\NVIDIA Corporation\NVIDIA App\CEF\RtxSparkOobe.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\NVIDIA Corporation\NVIDIA App\ShadowPlay\nvsphelper64.exe" UserId="KyleP" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\NVIDIA Corporation\NvContainer\nvcontainer.exe" UserId="KyleP" CpuPowerConsumption="36" DisplayPowerConsumption="0" DiskPowerConsumption="1" MbbPowerConsumption="0" NetworkPowerConsumption="39" SocPowerConsumption="0" LossPowerConsumption="11" OtherPowerConsumption="0" TotalPowerConsumption="89" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\Tailscale\tailscale-ipn.exe" UserId="KyleP" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="1" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="3" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\WSL\msrdc.exe" UserId="KyleP" CpuPowerConsumption="3" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="4" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\WSL\wsl.exe" UserId="KyleP" CpuPowerConsumption="11" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="13" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\WSL\wslhost.exe" UserId="KyleP" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\WSL\wslrelay.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\DefenderSessionHelper.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\BdeUISrv.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\CompPkgSrv.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\DriverStore\FileRepository\nv_surface_woa.inf_arm64_85c9c14592c8187d\nvngx_update.exe" UserId="KyleP" CpuPowerConsumption="13" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="2" OtherPowerConsumption="0" TotalPowerConsumption="15" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\RuntimeBroker.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\SecurityHealthSystray.exe" UserId="KyleP" CpuPowerConsumption="3" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="4" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\SecurityHealth\10.0.29700.1004-0\SecurityHealthHost.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\ShellHost.exe" UserId="KyleP" CpuPowerConsumption="3" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="3" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\SpatialAudioLicenseSrv.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\WindowsPowerShell\v1.0\powershell.exe" UserId="KyleP" CpuPowerConsumption="13" DisplayPowerConsumption="0" DiskPowerConsumption="1" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="2" OtherPowerConsumption="0" TotalPowerConsumption="17" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\conhost.exe" UserId="KyleP" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\ctfmon.exe" UserId="KyleP" CpuPowerConsumption="2" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="3" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\dllhost.exe" UserId="KyleP" CpuPowerConsumption="2" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="2" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\logman.exe" UserId="KyleP" CpuPowerConsumption="9" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="11" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\mobsync.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\powercfg.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\reg.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\rundll32.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\sihost.exe" UserId="KyleP" CpuPowerConsumption="29" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="4" OtherPowerConsumption="0" TotalPowerConsumption="33" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\smartscreen.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [BthAppGroup] [BluetoothUserService]" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [ClipboardSvcGroup] [cbdhsvc]" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalService] [CaptureService]" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalService] [NPSMSvc]" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [UdkSvcGroup] [UdkUserSvc]" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [UnistackSvcGroup] [CDPUserSvc]" UserId="KyleP" CpuPowerConsumption="12" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="1" OtherPowerConsumption="0" TotalPowerConsumption="15" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [UnistackSvcGroup] [WpnUserService]" UserId="KyleP" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="2" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\taskhostw.exe" UserId="KyleP" CpuPowerConsumption="1" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="2" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\userinit.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\wsl.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\explorer.exe" UserId="KyleP" CpuPowerConsumption="84" DisplayPowerConsumption="35" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="18" OtherPowerConsumption="0" TotalPowerConsumption="139" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\vmwp.exe" UserId="1A0AA7CA-848B-4412-B694-791AF69047D4" CpuPowerConsumption="4" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="5" />
+            <PowerEstimationRecord AppId="vmmemWSL" UserId="1A0AA7CA-848B-4412-B694-791AF69047D4" CpuPowerConsumption="922" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="138" OtherPowerConsumption="0" TotalPowerConsumption="1060" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\dwm.exe" UserId="DWM-1" CpuPowerConsumption="55" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="8" OtherPowerConsumption="0" TotalPowerConsumption="64" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\fontdrvhost.exe" UserId="UMFD-1" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="Unknown" UserId="NONE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="8129" OtherPowerConsumption="22899" TotalPowerConsumption="31028" />
+          </PowerEstimationData>
+        </SrumData>
+        <ScreenOnSessionGuid>3ff37395-561b-48ee-a0de-5d8ea0389f9b</ScreenOnSessionGuid>
+        <ScreenOnEntryReason>Initialization</ScreenOnEntryReason>
+        <ScreenOnExitReason>MonitorOff</ScreenOnExitReason>
+        <ScreenBrightnessHistogram>
+          <Brightness Level="0-4" DurationSec="0" />
+          <Brightness Level="5-9" DurationSec="0" />
+          <Brightness Level="10-14" DurationSec="0" />
+          <Brightness Level="15-19" DurationSec="6" />
+          <Brightness Level="20-24" DurationSec="0" />
+          <Brightness Level="25-29" DurationSec="99" />
+          <Brightness Level="30-34" DurationSec="5" />
+          <Brightness Level="35-39" DurationSec="0" />
+          <Brightness Level="40-44" DurationSec="0" />
+          <Brightness Level="45-49" DurationSec="0" />
+          <Brightness Level="50-54" DurationSec="0" />
+          <Brightness Level="55-59" DurationSec="0" />
+          <Brightness Level="60-64" DurationSec="0" />
+          <Brightness Level="65-69" DurationSec="0" />
+          <Brightness Level="70-74" DurationSec="0" />
+          <Brightness Level="75-79" DurationSec="0" />
+          <Brightness Level="80-84" DurationSec="0" />
+          <Brightness Level="85-89" DurationSec="0" />
+          <Brightness Level="90-94" DurationSec="0" />
+          <Brightness Level="95-99" DurationSec="0" />
+          <Brightness Level="100" DurationSec="0" />
+        </ScreenBrightnessHistogram>
+        <SearchIndexerData>
+          <FileSysChange TotalNumberOfEvents="19029" TotalFATItemsProcessed="0" TotalNTFSItemsProcessed="19029" />
+        </SearchIndexerData>
+      </RecentUsageInstance>
+  <OsStateInstance
+    Type="Screen Off" 
+    ActivityLevel="neutral" 
+    Clean="1" 
+    EntryTimestampPrecise="1" 
+    ExitTimestampPrecise="1" 
+    Ac="0"
+    BatteryCountChanged="0"
+    OsStateId="346.0" 
+    Id="1" 
+    EntryReason="Lid"
+    ExitReason="Transition To Sleep"
+    EntryTimestamp="2026-12-24T03:29:12Z" 
+    LocalTimestamp="2026-12-23T21:29:12" 
+    Duration="42973960" 
+    ExitTimestamp="2026-12-24T03:29:16Z" 
+    ExitLocalTimestamp="2026-12-23T21:29:16" 
+    EntryRemainingCapacity="88240"
+    EntryFullCapacity="98480"
+    ExitRemainingCapacity="88240"
+    ExitFullCapacity="98480"
+    >
+    <CustomData>
+      <CustomDataHeading Head="This session contains no detailed information about top offenders." />
+      <OSStateCustomData ActivityLevel="info" Name="" Value="0">
+        <OSStateRecord Name="Full Charge Capacity Ratio" Value="110" />
+        <OSStateRecord Name="Audio Playing" Value="0" />
+        <OSStateRecord Name="Audio Playback Time (us)" Value="0" />
+        <OSStateRecord Name="AC Power" Value="0" />
+        <OSStateRecord Name="Networking In Standby" Value="Disconnected" />
+        <OSStateRecord Name="AOAC Compliant NIC" Value="1" />
+        <OSStateRecord Name="Lid Open" Value="0" />
+        <OSStateRecord Name="External Monitor Connected" Value="0" />
+        <OSStateRecord Name="Scenario Instance ID" Value="3" />
+      </OSStateCustomData>
+    </CustomData>
+  </OsStateInstance>
+  <OsStateInstance
+    Type="Sleep" 
+    ActivityLevel="neutral" 
+    Clean="1" 
+    EntryTimestampPrecise="1" 
+    ExitTimestampPrecise="1" 
+    Ac="0"
+    BatteryCountChanged="0"
+    OsStateId="346.5" 
+    Id="2" 
+    EntryReason="Transition To Sleep"
+    ExitReason="Restricted Standby Battery Drain Budget Exceeded"
+    EntryTimestamp="2026-12-24T03:29:16Z" 
+    LocalTimestamp="2026-12-23T21:29:16" 
+    Duration="563799930" 
+    ExitTimestamp="2026-12-24T03:30:12Z" 
+    ExitLocalTimestamp="2026-12-23T21:30:12" 
+    EntryRemainingCapacity="88240"
+    EntryFullCapacity="98480"
+    ExitRemainingCapacity="88120"
+    ExitFullCapacity="98480"
+    >
+    <CustomData>
+      <CustomDataHeading Head="This session contains no detailed information about top offenders." />
+      <OSStateCustomData ActivityLevel="info" Name="" Value="0">
+        <OSStateRecord Name="Non-HW DRIPS Time" Value="22106671" />
+        <OSStateRecord Name="Non-Idle Resiliency Time" Value="29153662" />
+        <OSStateRecord Name="First DRIPS Entry (us)" Value="49649068" />
+        <OSStateRecord Name="SW DRIPS Time" Value="10643346" />
+        <OSStateRecord Name="DRIPS Transitions" Value="1" />
+        <OSStateRecord Name="Full Charge Capacity Ratio" Value="110" />
+        <OSStateRecord Name="Audio Playing" Value="0" />
+        <OSStateRecord Name="Audio Playback Time (us)" Value="0" />
+        <OSStateRecord Name="Non-Activated CPU Time" Value="981834" />
+        <OSStateRecord Name="AC Power" Value="0" />
+        <OSStateRecord Name="HW DRIPS Time" Value="9980952" />
+        <OSStateRecord Name="Exit Latency (ms)" Value="0" />
+        <OSStateRecord Name="Networking In Standby" Value="Disconnected" />
+        <OSStateRecord Name="AOAC Compliant NIC" Value="1" />
+        <OSStateRecord Name="Non-Attributed CPU Time" Value="4598" />
+        <OSStateRecord Name="Lid Open" Value="0" />
+        <OSStateRecord Name="External Monitor Connected" Value="0" />
+        <OSStateRecord Name="Scenario Instance ID" Value="3" />
+      </OSStateCustomData>
+    </CustomData>
+  </OsStateInstance>
+      <OsStateInstance
+        Type="Screen Off"
+        ActivityLevel="neutral"
+        OsStateId="347.0"
+        Id="3"
+        Clean="1"
+        EntryTimestamp="2026-12-24T03:30:12Z"
+        LocalTimestamp="2026-12-23T21:30:12"
+        Duration="50243230"
+        EntryReason="Restricted Standby Battery Drain Budget Exceeded"
+        ExitReason="Transition To Sleep"
+        EntryRemainingCapacity="88120"
+        EntryFullCapacity="98480"
+        ExitRemainingCapacity="88120"
+        ExitFullCapacity="98480"
+        Ac="0"
+        BatteryCountChanged="0"
+        EventReadinessMask="0"
+        >
+        <CustomData>
+          <CustomDataHeading Head="This session does not show detailed information about top offenders because it is not long enough."/>
+        </CustomData>
+      </OsStateInstance>
+      <ScenarioInstance 
+        SpmScenarioStopReason="18"
+        OsStateId="347.5"
+        Id="4"
+        Duration="22795654850"
+        Type="Sleep"
+        TimeStamp="2026-12-24T03:30:17Z"
+        LocalTimestamp="2026-12-23T21:30:17"
+        ActivityLevel="low"
+        CsEnterReason="0x101 (Transition To Sleep)"
+        CsExitReason="0xf (Lid)"
+        LowPowerStateTime="22601854010"
+        HwLowPowerStateTime="22392139140"
+        SystemGpuAdapterCount="1"
+        PreVetoCount="0"
+        DirectedDripsTransitionCount="0"
+        FullChargeCapacity="98480"
+        Ac="0"
+        BatteryCountChanged="0"
+        Discharge="210"
+        EnergyDrain="331"
+        EntryRemainingCapacity="88120"
+        EntryFullCapacity="98480"
+        ExitRemainingCapacity="87910"
+        ExitFullCapacity="98480"
+        DisconnectedStandby="1"
+        EnergySaverPolicy="1"
+        IsDebuggerEnabled="0"
+        IsHibernateEnabled="1"
+        HibernateTimeoutInSec="604800"
+        HibernateBudgetPercentage="5"
+        CsExitLatencyInMs="764"
+        CsExitLatencyFromResiliencyExitToLowPowerEpochEntryTime="9"
+        CsExitLatencyFromResiliencyExitToDAMEntryTime="9"
+        CsExitLatencyFromResiliencyExitToPLMEntryTime="11"
+        CsExitTimeSpentInResiliency="9"
+        CsExitTimeSpentInResiliencyNotif="0"
+        CsExitTimeSpentInLowPower="0"
+        CsExitTimeSpentInPlm="4"
+        CsExitTimeSpentInDam="1"
+        CsExitTimeSpentInPresence="0"
+        CsExitTimeSpentInMaintenance="0"
+        CsExitTimeSpentInConnection="0"
+        CsExitTimeSpentInScreenOn="750"
+        GdiOnTime="0"
+        DwmSyncFlushTime="0"
+        MonitorPowerOnTime="744"
+        ScreenOnOverhead="6"
+        >
+        <TopBlockers>
+          <TopBlocker Name="PCI Express Root Port (\_SB.PCI9.RP0)" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="60382081" ActivityLevel="low" Type="Fx Device" Id="1-2">
+          </TopBlocker>
+          <TopBlocker Name="NVIDIA USB3.2 eXtensible Host Controller (\_SB.USB5)" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="57760925" ActivityLevel="low" Type="Fx Device" Id="1-3">
+          </TopBlocker>
+          <TopBlocker Name="Low Power Phase" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="54550000" ActivityLevel="low" Type="PDC Phase" Id="1-4">
+          </TopBlocker>
+        </TopBlockers>
+        <Phases ActivityLevel="low">
+          <Phase Name="Low Power Phase" ScenarioActiveTimePercent="0.2" SegmentActiveTimePercent="0.2" ActiveTime="54550000" ActivityLevel="low" Id="1-4" />
+          <Phase Name="Resiliency Notification Phase" ScenarioActiveTimePercent="0.0" SegmentActiveTimePercent="0.0" ActiveTime="0" ActivityLevel="low" Id="1-13" />
+          <Phase Name="Resiliency Phase" ScenarioActiveTimePercent="99.5" SegmentActiveTimePercent="99.7" ActiveTime="22733355810" ActivityLevel="low" />
+        </Phases>
+        <DripsBuckets>
+          <DripBucketId DripBucketUniqueId="1" />
+          <DripsBucket Interval="100us" TotalTimePercent="0" />
+          <DripsBucket Interval="250us" TotalTimePercent="0" />
+          <DripsBucket Interval="500us" TotalTimePercent="0" />
+          <DripsBucket Interval="750us" TotalTimePercent="0" />
+          <DripsBucket Interval="1ms" TotalTimePercent="0" />
+          <DripsBucket Interval="2ms" TotalTimePercent="0" />
+          <DripsBucket Interval="4ms" TotalTimePercent="0" />
+          <DripsBucket Interval="8ms" TotalTimePercent="0" />
+          <DripsBucket Interval="16ms" TotalTimePercent="0" />
+          <DripsBucket Interval="32ms" TotalTimePercent="0" />
+          <DripsBucket Interval="64ms" TotalTimePercent="0" />
+          <DripsBucket Interval="128ms" TotalTimePercent="0" />
+          <DripsBucket Interval="256ms" TotalTimePercent="0" />
+          <DripsBucket Interval="512ms" TotalTimePercent="0" />
+          <DripsBucket Interval="1s" TotalTimePercent="0" />
+          <DripsBucket Interval="2s" TotalTimePercent="0" />
+          <DripsBucket Interval="4s" TotalTimePercent="0" />
+          <DripsBucket Interval="8s" TotalTimePercent="0" />
+          <DripsBucket Interval="16s" TotalTimePercent="0" />
+          <DripsBucket Interval="32s" TotalTimePercent="0" />
+          <DripsBucket Interval="1m" TotalTimePercent="0" />
+          <DripsBucket Interval="2m" TotalTimePercent="0" />
+          <DripsBucket Interval="4m" TotalTimePercent="0" />
+          <DripsBucket Interval="8m" TotalTimePercent="0" />
+          <DripsBucket Interval="16m" TotalTimePercent="0" />
+          <DripsBucket Interval="Â»16m" TotalTimePercent="99" />
+        </DripsBuckets>
+        <Activators ActivityLevel="low">
+          <Activator Name="PDC Suspend/Resume and Network-Refresh Activator" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="10298001" ActivityLevel="low" Id="1-7">
+            <Blockers>
+              <Blocker Name="DefaultTask" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="10298001" ActivityLevel="low">
+                <Blocker Name="DefaultSubtask" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="10298001" ActivityLevel="low">
+                </Blocker>
+              </Blocker>
+            </Blockers>
+          </Activator>
+        </Activators>
+        <Devices ActivityLevel="low">
+          <Device Name="PCI Express Root Port (\_SB.PCI9.RP0)" ActivityLevel="low" Id="1-2" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="0">
+            <Blockers>
+              <Blocker Name="MediaTek Wi-Fi 7 MT7925 Wireless LAN Card (\_SB.PCI9.RP0.WLAN)" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="60034801" ActivityLevel="low">
+                <Blocker Name="MediaTek Wi-Fi 7 MT7925 Wireless LAN Card" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="10000000" ActivityLevel="low">
+                  <Blocker Name="NDIS" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="10000000" ActivityLevel="low">
+                    <CustomData>
+                      <Data Key="[AppId]" Value="[Bytes Sent, Bytes Received, Outgoing Wake Count]" />
+                      <Data Key="\device\harddiskvolume3\program files (x86)\microsoft\copilot\application\copilotapp.exe" Value="360, 695, 0" />
+                      <Data Key="\device\harddiskvolume3\program files (x86)\microsoft\edgeupdate\microsoftedgeupdate.exe" Value="5936, 6767, 0" />
+                      <Data Key="Microsoft.MicrosoftOfficeHub_159.0.4402.55_neutral__8wekyb3d8bbwe" Value="504, 0, 0" />
+                      <Data Key="lfsvc" Value="3686, 11604, 0" />
+                      <Data Key="WpnService" Value="672, 350, 0" />
+                      <Data Key="MicrosoftWindows.Client.CBS_1000.26100.478.0_arm64__cw5n1h2txyewy" Value="144, 78, 0" />
+                      <Data Key="CryptSvc" Value="2362, 1766, 0" />
+                      <Data Key="\device\harddiskvolume3\windows\system32\dashost.exe" Value="6176, 21220, 0" />
+                      <Data Key="\device\harddiskvolume3\program files\tailscale\tailscaled.exe" Value="20678, 16344, 0" />
+                      <Data Key="\device\harddiskvolume3\program files\tailscale\tailscale-ipn.exe" Value="3601, 7194, 0" />
+                      <Data Key="\device\harddiskvolume3\program files\nvidia corporation\nvcontainer\nvcontainer.exe" Value="4850, 10638, 0" />
+                      <Data Key="\device\harddiskvolume3\program files\tailscale\tailscaled.exe" Value="45654, 110030, 0" />
+                      <Data Key="wlidsvc" Value="5851, 12857, 0" />
+                      <Data Key="Dnscache" Value="5934, 8568, 0" />
+                      <Data Key="CryptSvc" Value="654, 782, 0" />
+                      <Data Key="\device\harddiskvolume3\program files\nvidia corporation\nvidia app\cef\nvidia overlay.exe" Value="15093, 31312, 0" />
+                      <Data Key="\device\harddiskvolume3\program files\nvidia corporation\nvcontainer\nvcontainer.exe" Value="20296, 800637, 0" />
+                      <Data Key="\device\harddiskvolume3\program files\mozilla firefox\firefox.exe" Value="33449, 356895, 0" />
+                      <Data Key="\device\harddiskvolume3\program files (x86)\microsoft\copilot\application\copilotapp.exe" Value="34437, 78608, 0" />
+                      <Data Key="WSLService" Value="144, 0, 0" />
+                      <Data Key="Microsoft.Windows.StartMenuExperienceHost_10.0.28000.1_neutral_neutral_cw5n1h2txyewy" Value="144, 0, 0" />
+                      <Data Key="MicrosoftWindows.Client.CBS_1000.26100.478.0_arm64__cw5n1h2txyewy" Value="72, 0, 0" />
+                      <Data Key="Microsoft.SurfaceHub_76.11112.133.0_arm64__8wekyb3d8bbwe" Value="72, 0, 0" />
+                      <Data Key="BITS" Value="144, 0, 0" />
+                      <Data Key="MicrosoftWindows.Client.CBS_1000.26100.478.0_arm64__cw5n1h2txyewy" Value="144, 0, 0" />
+                      <Data Key="\device\harddiskvolume3\program files\microsoft onedrive\onedrive.exe" Value="720, 78, 0" />
+                      <Data Key="wlidsvc" Value="288, 156, 0" />
+                      <Data Key="BITS" Value="845, 7043, 0" />
+                      <Data Key="CDPUserSvc_6e076" Value="72, 0, 0" />
+                      <Data Key="MicrosoftWindows.Client.WebExperience_526.28801.60.0_arm64__cw5n1h2txyewy" Value="72, 0, 0" />
+                      <Data Key="\device\harddiskvolume3\program files\common files\microsoft shared\clicktorun\officeclicktorun.exe" Value="144, 78, 0" />
+                      <Data Key="System" Value="504, 0, 0" />
+                      <Data Key="System\IPv6 Control Message" Value="756, 0, 0" />
+                      <Data Key="Microsoft.MixedRealityLink_26.12010.11111.0_arm64__8wekyb3d8bbwe" Value="144, 78, 0" />
+                      <Data Key="\device\harddiskvolume3\windows\explorer.exe" Value="288, 192, 0" />
+                      <Data Key="MDCoreSvc" Value="144, 156, 0" />
+                      <Data Key="\device\harddiskvolume3\program files\tailscale\tailscale-ipn.exe" Value="1793, 6600, 0" />
+                      <Data Key="Dnscache" Value="680, 86, 0" />
+                      <Data Key="\device\harddiskvolume3\program files\tailscale\tailscaled.exe" Value="751, 169, 0" />
+                      <Data Key="\device\harddiskvolume3\program files\tailscale\tailscaled.exe" Value="3385, 2043, 1" />
+                    </CustomData>
+                  </Blocker>
+                </Blocker>
+                <Blocker Name="MediaTek Wi-Fi 7 MT7925 Wireless LAN Card #3" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="10000000" ActivityLevel="low">
+                  <Blocker Name="NDIS" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="10000000" ActivityLevel="low">
+                  </Blocker>
+                </Blocker>
+                <Blocker Name="[Detailed][21:30:12][WIFICX]OS Wi-Fi Jobs Waked Up Device" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="60034801" ActivityLevel="low">
+                  <CustomData>
+                    <Data Key="[Wake Session Time Range]" Value="[D0@21:30:12-&gt;Dx@21:30:31]" />
+                    <Data Key="[Name]" Value="[Count]" />
+                    <Data Key="WiFiJobQueryConnectionInfo" Value="2" />
+                    <Data Key="WiFiJobRoam" Value="1" />
+                    <Data Key="WiFiJobConnectRequest" Value="1" />
+                    <Data Key="WiFiJobSetNlo" Value="1" />
+                  </CustomData>
+                </Blocker>
+                <Blocker Name="MediaTek Wi-Fi 7 MT7925 Wireless LAN Card #2" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="10000000" ActivityLevel="low">
+                  <Blocker Name="NDIS" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="10000000" ActivityLevel="low">
+                  </Blocker>
+                </Blocker>
+              </Blocker>
+            </Blockers>
+            <Component Index="0" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="60382081" ActivityLevel="low" />
+          </Device>
+          <Device Name="NVIDIA USB3.2 eXtensible Host Controller (\_SB.USB5)" ActivityLevel="low" Id="1-3" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="57760925">
+            <Blockers>
+              <Blocker Name="USB Root Hub (USB 3.0) (\_SB.USB5.RHUB)" ScenarioActiveTimePercent="0" SegmentActiveTimePercent="0" ActiveTime="57397783" ActivityLevel="low">
+              </Blocker>
+            </Blockers>
+          </Device>
+        </Devices>
+        <Processors ActivityLevel="neutral">
+        </Processors>
+        <PepPreVetoes ActivityLevel="neutral">
+        </PepPreVetoes>
+        <SocSubsystems ActivityLevel="neutral">
+        </SocSubsystems>
+        <SrumData>
+          <EnergyMeterData ActivityLevel="neutral">
+          </EnergyMeterData>
+          <PowerEstimationData ActivityLevel="info" CpuEnergyMeasured="0" DisplayEnergyMeasured="0" DiskEnergyMeasured="0" MbbEnergyMeasured="0" NetworkEnergyMeasured="0" SocEnergyMeasured="0">
+            <PowerEstimationRecord AppId="Microsoft.SurfaceHub_76.11112.133.0_arm64__8wekyb3d8bbwe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="Registry" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="System" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="1" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="1" />
+            <PowerEstimationRecord AppId="System Interrupts" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files (x86)\Microsoft\EdgeUpdate\MicrosoftEdgeUpdate.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\Common Files\microsoft shared\ClickToRun\OfficeClickToRun.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\Tailscale\tailscaled.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\WSL\wslservice.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\MsMpEng.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\DriverStore\FileRepository\dax3_swc_aposvc_arm64.inf_arm64_d623cd3563f9f5fb\DAX3API.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\DriverStore\FileRepository\nv_surface_woa.inf_arm64_85c9c14592c8187d\Display.NvContainer\NVDisplay.Container.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\LogonUI.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\csrss.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\lsass.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\mtkbtsvc.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\services.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [DcomLaunch]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalSystemNetworkRestricted] [Wlansvc]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [WbioSvcGroup] [WbioSrvc]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [IKEEXT]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [Schedule]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [TokenBroker]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [UserManager]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [UsoSvc]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [winmgmt]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netsvcs] [wlidsvc]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [osprivacy] [camsvc]" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\wbem\WmiPrvSE.exe" UserId="SYSTEM" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\ProgramData\Microsoft\Windows Defender\Platform\4.18.26110.10-0\NisSrv.exe" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceAndNoImpersonation] [FDResPub]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceHttp]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNetworkRestricted] [Dhcp]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNetworkRestricted] [EventLog]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNetworkRestricted] [TimeBrokerSvc]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNetworkRestricted] [Wcmsvc]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNoNetworkFirewall]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalServiceNoNetwork] [DPS]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalService] [CDPSvc]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalService] [bthserv]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [LocalService] [nsi]" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\wbem\WmiPrvSE.exe" UserId="LOCAL SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [NetworkService]" UserId="NETWORK SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [RPCSS]" UserId="NETWORK SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [netprofm] [netprofm]" UserId="NETWORK SERVICE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="Microsoft.MicrosoftOfficeHub_159.0.4402.55_neutral__8wekyb3d8bbwe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="Microsoft.MixedRealityLink_26.12010.11111.0_arm64__8wekyb3d8bbwe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="Microsoft.SurfaceHub_76.11112.133.0_arm64__8wekyb3d8bbwe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="Microsoft.WidgetsPlatformRuntime_1.6.19.0_arm64__8wekyb3d8bbwe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="Microsoft.WindowsTerminal_1.25.3131.0_arm64__8wekyb3d8bbwe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="MicrosoftWindows.Client.CBS_1000.26100.478.0_arm64__cw5n1h2txyewy" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="MicrosoftWindows.Client.WebExperience_526.28801.60.0_arm64__cw5n1h2txyewy" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Program Files\Tailscale\tailscale-ipn.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\sihost.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\svchost.exe [UnistackSvcGroup] [CDPUserSvc]" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\explorer.exe" UserId="KyleP" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\vmwp.exe" UserId="1A0AA7CA-848B-4412-B694-791AF69047D4" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="vmmemWSL" UserId="1A0AA7CA-848B-4412-B694-791AF69047D4" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="\Device\HarddiskVolume3\Windows\System32\dwm.exe" UserId="DWM-1" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="0" TotalPowerConsumption="0" />
+            <PowerEstimationRecord AppId="Unknown" UserId="NONE" CpuPowerConsumption="0" DisplayPowerConsumption="0" DiskPowerConsumption="0" MbbPowerConsumption="0" NetworkPowerConsumption="0" SocPowerConsumption="0" LossPowerConsumption="0" OtherPowerConsumption="326" TotalPowerConsumption="326" />
+          </PowerEstimationData>
+        </SrumData>
+      </ScenarioInstance>
+  <OsStateInstance
+    Type="Active" 
+    ActivityLevel="neutral" 
+    OsStateId="348.0" 
+    Clean="1" 
+    EntryReason="----"
+    EntryTimestamp="2026-12-24T04:08:12Z"
+    EntryTimestampPrecise="1"
+    LocalTimestamp="2026-12-23T22:08:12"
+    Duration="75783998"
+    ExitReason="Unknown"
+    ExitTimestamp="2026-12-24T04:08:19Z"
+    ExitTimestampPrecise="1"
+    ExitLocalTimestamp="2026-12-23T22:08:19"
+    EntryRemainingCapacity="87910"
+    EntryFullCapacity="98480"
+    ExitRemainingCapacity="0"
+    ExitFullCapacity="0"
+    Ac="0"
+    BatteryCountChanged="0"
+    >
+    <CustomData>
+      <OSStateCustomData ActivityLevel="neutral" Name="" Value="0">
+      </OSStateCustomData>
+    </CustomData>
+  </OsStateInstance>
+  <OsStateInstance
+    Type="Report Generated" 
+    ActivityLevel="neutral" 
+    OsStateId="349.0" 
+    Clean="1" 
+    EntryReason="----"
+    EntryTimestamp="2026-12-24T04:08:19Z"
+    EntryTimestampPrecise="1"
+    LocalTimestamp="2026-12-23T22:08:19"
+    Duration="0"
+    ExitReason="----"
+    ExitTimestamp="2026-12-24T04:08:19Z"
+    ExitTimestampPrecise="1"
+    ExitLocalTimestamp="2026-12-23T22:08:19"
+    EntryRemainingCapacity="0"
+    EntryFullCapacity="0"
+    ExitRemainingCapacity="0"
+    ExitFullCapacity="0"
+    Ac="0"
+    BatteryCountChanged="0"
+    >
+    <CustomData>
+      <OSStateCustomData ActivityLevel="neutral" Name="" Value="0">
+      </OSStateCustomData>
+    </CustomData>
+  </OsStateInstance>
+  </ScenarioInstances>
+  <Batteries>
+    <Battery>
+      <Id>SurfaceBattery</Id>
+      <Manufacturer>SMP</Manufacturer>
+      <SerialNumber>0049834643</SerialNumber>
+      <ManufactureDate></ManufactureDate>
+      <Chemistry>LION</Chemistry>
+      <LongTerm>1</LongTerm>
+      <RelativeCapacity>0</RelativeCapacity>
+      <DesignCapacity>89290</DesignCapacity>
+      <FullChargeCapacity>98480</FullChargeCapacity>
+      <CycleCount>9</CycleCount>
+    </Battery>
+  </Batteries>
+</SleepStudy>

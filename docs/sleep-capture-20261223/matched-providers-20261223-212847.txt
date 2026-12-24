@@ -1,0 +1,4 @@
+﻿Microsoft-Windows-Kernel-Pep             {5412704E-B2E1-4624-8FFD-55777B8F7373}
+NVIDIA ACX Streaming Driver              {750EF760-ED12-41B6-AD32-799B0E038027}
+NVIDIA Audio DSP Driver                  {3406B32D-4A9E-4D5A-829A-1507288109FC}
+NVIDIA SoundWire Controller Driver       {84D545C3-C834-4DF1-B1CD-84F96C304451}
