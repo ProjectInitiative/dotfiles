@@ -1382,3 +1382,22 @@ Drafted and locally compile-checked an opt-in PSR / Panel Replay path:
 - **Still open**: 0046 (omarchy 1105 dynamic USB4 root-port PM) remains disabled pending a
   newer `nhi_platform.c` base; `earlyoom` service present in toplevel.
 
+## §28 Sub-10 W awake idle (`0015` Panel Replay), Windows baselines, `0x12FF00`, and wake timing (2026-12-23)
+
+- **Windows baselines captured (`docs/sleep-capture-20261223/`):**
+  - Modern Standby (`sleepstudy-20261223-212847`, 38.0 min, unplugged): **`0.331 W`** (`210 mWh`, SW DRIPS `99.15%`, HW DRIPS `98.23%`, platform wake latency **`14 ms`**, eDP panel power-on `744 ms`, total `764 ms`).
+  - Empirical awake idle (core OS only, `2%` CPU, `bri=1`, services killed): **`5.84 W` min / `6.15–6.89 W` avg**.
+- **`0015` eDP Panel Replay (`nvidia_modeset.enable_panel_replay=1`) — sub-10 W breakthrough:**
+  - `dmesg` confirms engagement: `nvidia-modeset: GPU:0: DP: enabled Panel Replay on internal panel`.
+  - Active chat (`power-saver`, `bri=1`, 20 s `energy_now`): **`12.60 W` avg** (`power_now = 12.71 W`, GPU `P8 1.26 W`), down from `14.0–16.6 W`.
+  - Clean idle (`power-saver`, `bri=1`, `2%` CPU, `338 MHz – 2.0 GHz`, `45 °C`, `btop` 2 s redraw): **`9.92 W`** (`07:56` remaining at `79%` ≈ **10 h** on a full charge!) — **`−10 W`** from the original `19–20 W` Linux baseline, now **`~3.0–4.0 W`** above Windows' stripped core-OS floor.
+  - Promoted `nvidia_modeset.enable_panel_replay=1` to default `boot.kernelParams` in `systems/aarch64-linux/surface-ultra/default.nix` and removed the `panel-replay` / `psr` debug boot-menu specialisations.
+- **Raw physical `0x12FC00` & `0x12FF00` check (`n1x_scpsys_dbg base=0x12F000`):**
+  - `0x12FC00` (`DVFSRC`) = `0x00000001` (already set by `0019`).
+  - `0x12FF00` (`CpuIdle\SuspendMode`) = `0x00000000` (Windows `nvpep.sys` writes `0x004F5349` `"OSI"`). Live write persisted across sleep, proving firmware actively reads it — but caused `Timekeeping suspended for 0.000 seconds` × 96 because Linux's ACPI `processor_idle` still runs PSCI `PC` mode rather than `OSI` mode. Reverted to `0x0`; switching Linux PSCI idle to `OSI` remains the #1 `s2idle` lead (`0.68 W → 0.331 W`).
+- **Linux `s2idle` resume timing breakdown (`pm_print_times=1`):**
+  - `noirq resume` (`643.30 ms` total) is **100%** `pcieport 000f:00:00.0` (`152.93 ms`) + `nvidia 000f:01:00.0` (`488.89 ms`).
+  - `resume` (`438.58 ms` total) is dominated by `nvidia 000f:01:00.0` (`380.26 ms`).
+  - Total GPU + root-port resume time: **`1,022 ms`** (vs **`14 ms`** platform exit on Windows). Everything else finishes in parallel inside `nvidia`'s shadow.
+
+

@@ -62,11 +62,13 @@ with lib.${namespace};
   boot.initrd.systemd.units."tpm2.target".enable = false;
 
   # Keep pm_debug_messages in dmesg/journalctl for s2idle wake IRQ attribution;
-  # enable PCIe ASPM powersupersave (~1.1 W awake idle saving measured).
+  # enable PCIe ASPM powersupersave (~1.1 W awake idle saving measured) and
+  # eDP Panel Replay (nvidia-open 0015; drops awake idle to 9.92 W at bri=1).
   boot.kernelParams = [
     "pm_debug_messages"
     "pcie_aspm.policy=powersupersave"
     "cpuidle.governor=teo"
+    "nvidia_modeset.enable_panel_replay=1"
   ];
 
   networking.hostName = "surface-ultra";
@@ -467,17 +469,6 @@ with lib.${namespace};
 
   # MT7925 Wi-Fi/BT firmware (in linux-firmware; make sure it's included)
   hardware.firmware = [ pkgs.linux-firmware ];
-
-  # eDP panel power test entries (nvidia-open patch 0015). Both are opt-in
-  # boot-menu specialisations; the default boot keeps the params off.
-  # Pick "NixOS Current Panel-Replay" or "NixOS Current PSR" in rEFInd or
-  # systemd-boot, then measure DPMS-on/off draw on battery.
-  specialisation.panel-replay.configuration.boot.kernelParams = [
-    "nvidia_modeset.enable_panel_replay=1"
-  ];
-  specialisation.psr.configuration.boot.kernelParams = [
-    "nvidia_modeset.enable_psr=1"
-  ];
 
   # Console key repeat uses the 500 ms workaround via the nixos-on-arm udev
   # rule; desktop-side (GNOME) repeat should also be set to delay 500 ms /
