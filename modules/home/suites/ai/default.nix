@@ -26,6 +26,14 @@ let
       url = "https://github.com/NationalSecurityAgency/ghidra/releases/download/Ghidra_12.1.4_build/ghidra_12.1.4_PUBLIC_20260921.zip";
       hash = "sha256-ZD4Vs1i7BMvrneAbAiOc7F9iBj64Rbom+PaVO//TzK8=";
     };
+  }
+  # Building the x86_64 host config on the aarch64 box (FEX emulation): the
+  # auto-patchelf hook's python env resolves sys.prefix to the base python
+  # because FEX resets argv[0] on the guest's execve, so elftools is missing.
+  # Point the interpreter at pyelftools explicitly. Only when the env var is
+  # set (needs --impure); a native x86_64 build does not need it.
+  // optionalAttrs (builtins.getEnv "BUILD_X86_ON_ARM" == "true") {
+    NIX_PYTHONPATH = "${pkgs.python3Packages.pyelftools}/lib/python3.13/site-packages";
   });
 
   # ghidra-bin 12.1.4 ships only linux_x86_64/win_x86_64 native decompiler

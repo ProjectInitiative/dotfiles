@@ -14,15 +14,21 @@ let
   # POSIX-compliant shell function for bash and zsh
   rebuildHostFunction = ''
     # Rebuilds a remote NixOS host, piping output to nom.
-    # Usage: rebuild-host [--target <ip>] [--arm] <hostname> [switch|test|boot]
+    # Usage: rebuild-host [--target <ip>] [--arm] [--x86] <hostname> [switch|test|boot]
     #   --arm  build ON the target host (BUILD_ARM_NATIVE=true + --impure) —
     #             for aarch64 hosts rebuilt from an aarch64 machine (DGX Spark,
     #             lightships) where the target builds its own closure natively.
+    #   --x86  build an x86_64 host closure on this aarch64 machine through
+    #             FEX emulation (BUILD_X86_ON_ARM=true + --impure) — for
+    #             anchor/keep-iad-* rebuilt from an ARM box. The builder runs
+    #             the x86_64 derivations via binfmt/FEX; needs the host's
+    #             `hardware.fex.enable` + `enableNixCrossBuilds`.
     rebuild-host() {
       local target=""
       local hostname=""
       local action="switch"
       local arm=0
+      local x86=0
 
       while [ $# -gt 0 ]; do
         case "$1" in
@@ -38,9 +44,13 @@ let
             arm=1
             shift
             ;;
+          --x86)
+            x86=1
+            shift
+            ;;
           -*)
             echo "Error: unknown flag $1"
-            echo "Usage: rebuild-host [--target <ip>] [--arm] <hostname> [switch|test|boot]"
+            echo "Usage: rebuild-host [--target <ip>] [--arm] [--x86] <hostname> [switch|test|boot]"
             return 1
             ;;
           *)
@@ -56,7 +66,7 @@ let
 
       if [ -z "$hostname" ]; then
         echo "Error: Target hostname is required."
-        echo "Usage: rebuild-host [--target <ip>] [--arm] <hostname> [switch|test|boot]"
+        echo "Usage: rebuild-host [--target <ip>] [--arm] [--x86] <hostname> [switch|test|boot]"
         return 1
       fi
 
@@ -67,7 +77,11 @@ let
       local -a extra_flags=()
       local env_prefix=""
       if [ "$arm" -eq 1 ]; then
-        env_prefix="BUILD_ARM_NATIVE=true"
+        env_prefix="$env_prefix BUILD_ARM_NATIVE=true"
+        extra_flags=(--impure)
+      fi
+      if [ "$x86" -eq 1 ]; then
+        env_prefix="$env_prefix BUILD_X86_ON_ARM=true"
         extra_flags=(--impure)
       fi
 
@@ -80,15 +94,21 @@ let
   # Fish-specific shell function
   rebuildHostFunctionFish = ''
     # Rebuilds a remote NixOS host, piping output to nom.
-    # Usage: rebuild-host [--target <ip>] [--arm] <hostname> [switch|test|boot]
+    # Usage: rebuild-host [--target <ip>] [--arm] [--x86] <hostname> [switch|test|boot]
     #   --arm  build ON the target host (BUILD_ARM_NATIVE=true + --impure) —
     #             for aarch64 hosts rebuilt from an aarch64 machine (DGX Spark,
     #             lightships) where the target builds its own closure natively.
+    #   --x86  build an x86_64 host closure on this aarch64 machine through
+    #             FEX emulation (BUILD_X86_ON_ARM=true + --impure) — for
+    #             anchor/keep-iad-* rebuilt from an ARM box. The builder runs
+    #             the x86_64 derivations via binfmt/FEX; needs the host's
+    #             `hardware.fex.enable` + `enableNixCrossBuilds`.
     function rebuild-host
       set target ""
       set hostname ""
       set action "switch"
       set arm 0
+      set x86 0
 
       set i 1
       while test $i -le (count $argv)
@@ -102,9 +122,11 @@ let
             set target $argv[$i]
           case --arm
             set arm 1
+          case --x86
+            set x86 1
           case '-*'
             echo "Error: unknown flag $argv[$i]"
-            echo "Usage: rebuild-host [--target <ip>] [--arm] <hostname> [switch|test|boot]"
+            echo "Usage: rebuild-host [--target <ip>] [--arm] [--x86] <hostname> [switch|test|boot]"
             return 1
           case '*'
             if test -z "$hostname"
@@ -118,7 +140,7 @@ let
 
       if test -z "$hostname"
         echo "Error: Target hostname is required."
-        echo "Usage: rebuild-host [--target <ip>] [--arm] <hostname> [switch|test|boot]"
+        echo "Usage: rebuild-host [--target <ip>] [--arm] [--x86] <hostname> [switch|test|boot]"
         return 1
       end
 
@@ -129,7 +151,11 @@ let
       set extra_flags
       set env_prefix ""
       if test "$arm" -eq 1
-        set env_prefix "BUILD_ARM_NATIVE=true"
+        set env_prefix "$env_prefix BUILD_ARM_NATIVE=true"
+        set extra_flags --impure
+      end
+      if test "$x86" -eq 1
+        set env_prefix "$env_prefix BUILD_X86_ON_ARM=true"
         set extra_flags --impure
       end
 
