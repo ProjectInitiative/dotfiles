@@ -1223,6 +1223,7 @@ Remaining awake-idle suspects:
     - `2026-12-22T23:12:40` (`0047` + `0048` + `TEO` + `HZ_100` + `wakeTimerPeriod=28800`): `28,811 s` (`8.00 h`), `6,060 mWh` = **`0.76 W` raw** (single wake burst: `190 mWh`, down from `340 mWh`)
     - `2026-12-23T07:13:30` (same): `7,219 s` (`2.01 h`), `1,460 mWh` = **`0.73 W` raw**
     - **`2026-12-23T10:41:30` (`+ 0049`):** `11,902 s` (`3.31 h`), `2,250 mWh` = **`0.68 W` raw** (`−0.05 to −0.08 W`, **`−0.22 W`** vs pre-`0047` `0.90 W`, now **`~0.32 W`** above Windows `0.356 W`!)
+    - `2026-12-23T20:21:50` (`+ 0050`, `PCIB/C/D.RP0_` D3): `3,801 s` (`1.06 h`), `780 mWh` = **`0.74 W` raw** (`~0.69 W` sleep-only after `~50–60 mWh` suspend/resume overhead — ~`0.0 W` delta vs `0049`, since those empty tunnel root ports already sat under `0026`-gated host bridges).
 
 ## §27 eDP panel power / PSR / Panel Replay / ALPM investigation (2026-12-22, offline only)
 

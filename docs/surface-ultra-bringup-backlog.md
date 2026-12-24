@@ -76,6 +76,7 @@ Track observed first-boot issues and validate fixes on the actual laptop before 
 - [x] Built-in microphone works (`mt8901soundwire` DMIC via `rt1320-1` DP8).
 - [x] Camera works (`nvCCU.img` + `surface_ccu_boot go=1` + `surface_ultra_cam`; `0001`–`0005` patches staged; Firefox enabled via `media.webrtc.camera.allow-pipewire`).
 - [ ] **Camera image quality / ISP parity (`ov02c10`).** Currently using `libcamera 0.7.0` `DebayerCpu` (`ipa_soft_simple`) which lacks edge-aware demosaic, sharpening, hardware denoising, and local tone mapping (and has a mild `6500K` green tint + missing `CameraSensorHelper` for `ov02c10`). Future work: write/port our own ISP/driver pipeline (or `libcamera` `gpuisp` / `DebayerEGL` + custom denoise/sharpen/tone-mapping shaders) and tune `ov02c10.yaml`.
+- [ ] **NPU (`\_SB_.DLA0` / `NVDA200A:00`) enablement & local voice-to-text.** ACPI exposes `NVDA200A:00` (`_CID = NVDA2042`, MMIO `0x19000000` / `0x31380000`, behind `arm-smmu-v3.1.auto`) and thermal zone `TDLA`, but no Linux driver is bound and no `/dev/accel*`, `/dev/dla*`, or `/dev/npu*` device nodes exist. Investigate Windows DLA driver/firmware + Linux driver/runtime path for NPU offload. Near-term plan: system-wide **NVIDIA Parakeet-TDT-0.6B-v2** (`sherpa-onnx` INT8 CPU, Wayland `pw-record` + `wl-clipboard` + `ydotool`) — see [local-voice-dictation-parakeet-plan.md](./local-voice-dictation-parakeet-plan.md).
 - [x] Terminal text overlap fixed (`alacritty.toml` updated to `"FiraCode Nerd Font Mono"`).
 
 ## Quality of life
