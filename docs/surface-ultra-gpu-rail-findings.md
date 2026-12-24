@@ -1415,5 +1415,11 @@ Drafted and locally compile-checked an opt-in PSR / Panel Replay path:
   - **Root cause:** Linux's flat `drivers/acpi/processor_idle.c` has no hierarchical last-man-standing `genpd` state coordination (unlike `cpuidle-psci-domain.c` on DT), so TF-A rejects every `CLU`/`PKG`/`DRIPS` transition when `OSI` mode is active.
   - **Next step:** `0051` left `enable = false` in `slu-patches.nix` and temporary `specialisation.psci-osi` removed; true `OSI` mode on Linux requires hierarchical ACPI-to-`genpd` PSCI domain coordination.
 
+### Next Up (ordered)
+1. **`nvidia 000f:01:00.0` resume latency** (`869 ms` GPU + `153 ms` root port = `1,022 ms` vs `14 ms` platform exit on Windows).
+2. **Last two `CTRL_BY_SCMI` D3 devices** (`enable=1, device_state=3`): `\_SB_.ASD0` (`NVDA9022:00`, `mt8901-audio`, `dev_id=0x1c`) and `\_SB_.COM3` (`NVDA0240:01`, `mt6577-uart` / `serial0`, `dev_id=0x2a` — verify lid-wake carefully).
+3. **Hierarchical ACPI-to-`genpd` PSCI `OSI` coordination** so `psci_set_osi_mode(true)` + `0x12FF00 = "OSI"` actually work with `CLU`/`PKG`/`DRIPS` (targets the remaining `0.68 W → 0.331 W` `s2idle` gap).
+
+
 
 
