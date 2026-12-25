@@ -42,10 +42,17 @@ in
       mkIf config.home-manager.users.${cfg.name}.${namespace}.cli-apps.zsh.defaultUserShell
         true;
 
+    # Mountpoint for the out-of-band dev JuiceFS filesystem (juicefs-dev-* zsh
+    # helpers). FUSE mounts run as the user, so the directory must be writable
+    # by them; /mnt itself is root-owned 0755. Owned by the user so the helper
+    # can mount/unmount without sudo (sudo cannot run a shell function).
+    systemd.tmpfiles.rules = [
+      "d /mnt/juicefs-dev 0755 ${cfg.name} users -"
+    ];
+
     # TODO: make this user specific?
     security.sudo.wheelNeedsPassword = false;
     security.sudo-rs.wheelNeedsPassword = false;
-
     users.users.${cfg.name} = {
       isNormalUser = true;
 

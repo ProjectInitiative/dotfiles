@@ -380,8 +380,13 @@ in
       # homelab docs/juicefs-dev.md); requires an active bao-auth session
       # (BAO_ADDR/BAO_TOKEN/BAO_NAMESPACE set by the session shell). Helpers
       # run in a subshell so the pulled creds never leak into the session env.
+      # Use `bao read <mount>/data/<path>` rather than `bao kv get -mount=...`:
+      # kv get runs a preflight against sys/internal/ui/mounts/<mount> to
+      # detect the KV version, which the dev-node token is not allowed to
+      # read (403 permission denied). `bao read` goes straight to the data
+      # path. Output shape is the same KV v2 envelope.
       juicefs-dev-env() {
-        bao kv get -namespace="''${BAO_NAMESPACE:-production}" -mount=k8s -format=json juicefs-dev/config | jq -r '(.data.data // .data) | to_entries[] | "export \(.key | gsub("-"; "_") | ascii_upcase)=\(.value | @sh)"'
+        bao read -namespace="''${BAO_NAMESPACE:-production}" -format=json k8s/data/juicefs-dev/config | jq -r '(.data.data // .data) | to_entries[] | "export \(.key | gsub("-"; "_") | ascii_upcase)=\(.value | @sh)"'
       }
 
       juicefs-dev-status() {
@@ -400,7 +405,7 @@ in
           local pemf
           pemf=$(mktemp "''${XDG_RUNTIME_DIR:-/tmp}/juicefs-dev-pem.XXXXXX")
           trap 'rm -f "$pemf"' EXIT
-          if ! bao kv get -namespace="''${BAO_NAMESPACE:-production}" -mount=k8s -format=json juicefs-dev/pem | jq -er '(.data.data // .data).cert' > "$pemf"; then
+          if ! bao read -namespace="''${BAO_NAMESPACE:-production}" -format=json k8s/data/juicefs-dev/pem | jq -er '(.data.data // .data).cert' > "$pemf"; then
             echo "juicefs-dev-format: no RSA key in OpenBao (k8s/juicefs-dev/pem, key 'cert') - refusing to format unencrypted." >&2
             return 1
           fi
@@ -417,7 +422,14 @@ in
           # it (same env the format job sets).
           [ -n "''${PASSPHRASE:-}" ] && export JFS_RSA_PASSPHRASE="$PASSPHRASE"
           local mp="''${1:-''${JFS_DEV_MOUNTPOINT:-/mnt/juicefs-dev}}"
-          mkdir -p "$mp"
+          # The mountpoint is created by systemd-tmpfiles (owned by this user)
+          # so a non-root FUSE mount does not need write access to /mnt.
+          if [ ! -d "$mp" ]; then
+            mkdir -p "$mp" 2>/dev/null || {
+              echo "juicefs-dev-mount: mountpoint $mp does not exist and cannot be created (needs root; declare it via systemd.tmpfiles.rules or pass a writable path)" >&2
+              return 1
+            }
+          fi
           # Writeback is opt-in (JFS_WRITEBACK=1): staging absorbs bursts on local
       # disk but bit us when the copy source contained the staging dir itself
       # (feedback loop) — default is synchronous upload to garage.
