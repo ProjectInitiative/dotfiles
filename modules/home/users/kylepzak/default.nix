@@ -385,8 +385,17 @@ in
       # detect the KV version, which the dev-node token is not allowed to
       # read (403 permission denied). `bao read` goes straight to the data
       # path. Output shape is the same KV v2 envelope.
+      # The OpenBao record's `metaurl` points at a cluster NodePort on the
+      # private .4 VLAN (172.16.4.52:30260) — reachable from cluster nodes
+      # (and the in-cluster argo-lite sidecar, which reads the raw secret),
+      # but NOT from a workstation on the tailnet. Rewrite the host to the
+      # tailnet-exposed HA primary (postgres-rw.taildeab2.ts.net, the
+      # `postgres-rw-tailscale` LoadBalancer selecting role=primary) for
+      # local clients. Override with JFS_DEV_PG_HOST / JFS_DEV_PG_PORT.
       juicefs-dev-env() {
-        bao read -namespace="''${BAO_NAMESPACE:-production}" -format=json k8s/data/juicefs-dev/config | jq -r '(.data.data // .data) | to_entries[] | "export \(.key | gsub("-"; "_") | ascii_upcase)=\(.value | @sh)"'
+        local pg_host="''${JFS_DEV_PG_HOST:-postgres-rw.taildeab2.ts.net}"
+        local pg_port="''${JFS_DEV_PG_PORT:-5432}"
+        bao read -namespace="''${BAO_NAMESPACE:-production}" -format=json k8s/data/juicefs-dev/config | jq -r --arg host "$pg_host" --arg port "$pg_port" '(.data.data // .data) | to_entries | map(if .key == "metaurl" then .value |= sub("^postgres://(?<creds>[^@]+)@[^/]+/(?<db>.*)$"; "postgres://\(.creds)@\($host):\($port)/\(.db)") else . end) | .[] | "export \(.key | gsub("-"; "_") | ascii_upcase)=\(.value | @sh)"'
       }
 
       juicefs-dev-status() {
