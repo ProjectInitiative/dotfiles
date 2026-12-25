@@ -22,3 +22,6 @@ vendor/
 *.core
 
 __pycache__/
+
+####== local working artifacts (decompiled drivers, RE scratch) ==####
+/local/
