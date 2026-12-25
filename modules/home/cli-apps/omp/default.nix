@@ -7,7 +7,9 @@
 # Declarative surfaces:
 #   programs.omp.settings  → ~/.omp/agent/config.yml   (TUI + behavior; omp's
 #     HM module writes a writable copy so omp's runtime config lock works)
-#   ~/.omp/agent/models.yml — custom providers (openai-completions etc.)
+#   ~/.omp/agent/models.yml — custom providers (openai-completions etc.) and
+#     runtime discovery (`discovery.type: litellm|ollama|openai-models-list|…`),
+#     which populates the model picker at startup with no explicit models list
 #   ~/.omp/agent/mcp.json   — MCP servers (stdio/http/sse per omp types)
 #   ~/.omp/agent/extensions/<name>.ts — auto-scanned TS extensions; omp
 #     rewrites legacy `@earendil-works/*`/`@mariozechner/*` imports onto its
@@ -151,8 +153,10 @@ in
       default = null;
       description = ''
         Custom providers written to ~/.omp/agent/models.yml.
-        Schema mirrors pi's models.json (baseUrl, api, apiKey, models,
-        modelOverrides). Verify with `omp models <provider>`.
+        Schema: baseUrl, api, apiKey, auth, discovery, models, modelOverrides
+        (see https://github.com/can1357/oh-my-pi/blob/main/docs/models.md).
+        Note `thinkingLevelMap` is pi-only; omp uses `thinking: {mode, efforts}`.
+        Verify with `omp models <provider>`.
       '';
     };
 

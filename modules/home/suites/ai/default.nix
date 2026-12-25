@@ -101,6 +101,75 @@ let
     };
   };
 
+  # omp modelOverrides for the dgx-spark LiteLLM routes (all three providers).
+  #
+  # `api: openai-completions` is forced per model because omp's litellm
+  # discovery picks `openai-responses` for any model whose LiteLLM backend is
+  # `openai/...` (dgx-spark's is `openai/dgx-spark`). ai-proxy only routes
+  # dgx-spark on /v1/chat/completions; /v1/responses answers 404
+  # "Received Model Group=dgx-spark".
+  #
+  # `dgx-spark/DeepSeek-V4.1-Flash-1214` is the live id LiteLLM lists for the
+  # wildcard deployment. /model/info carries no limits for it, so omp fell back
+  # to 128K context and auto-compaction failed on long sessions ("cannot create
+  # headroom"). Pin it to the same 1M/32K as the dgx-spark alias.
+  # omp ignores pi's `thinkingLevelMap` (the key does not exist in omp), so
+  # these overrides must use omp's `thinking: {mode, efforts}` schema. The
+  # 1214 encoding's native tiers are low=50, high=75, max=100 (the same ladder
+  # as the engine's bench/piturn/models.json). dsfront also accepts
+  # minimal/medium/xhigh/ultra, but medium and xhigh collapse to 75 (=high);
+  # omp's generic fallback ladder (minimal..xhigh, no max) advertised those
+  # aliases and clamped max down to xhigh. Expose only the native tiers.
+  # `reasoningDisableMode: none-effort` makes `off` send reasoning_effort
+  # "none" (dsfront chat mode); the default lowest-effort mode would send
+  # "low" (budget 50) instead of disabling thinking.
+  ompDgxSparkCompat = {
+    maxTokensField = "max_tokens";
+    reasoningDisableMode = "none-effort";
+    supportsDeveloperRole = false;
+    supportsReasoningEffort = true;
+  };
+  ompDgxSparkThinking = {
+    mode = "effort";
+    efforts = [
+      "low"
+      "high"
+      "max"
+    ];
+    defaultLevel = "high";
+  };
+  ompDgxSparkOverrides = {
+    dgx-spark = {
+      api = "openai-completions";
+      compat = ompDgxSparkCompat;
+      input = [
+        "text"
+        "image"
+      ];
+      maxTokens = 32768;
+      reasoning = true;
+      thinking = ompDgxSparkThinking;
+    };
+    dgx-spark-gated = {
+      api = "openai-completions";
+      compat = ompDgxSparkCompat;
+      input = [ "text" ];
+      maxTokens = 32768;
+    };
+    "dgx-spark/DeepSeek-V4.1-Flash-1214" = {
+      api = "openai-completions";
+      compat = ompDgxSparkCompat;
+      contextWindow = 1048576;
+      input = [
+        "text"
+        "image"
+      ];
+      maxTokens = 32768;
+      reasoning = true;
+      thinking = ompDgxSparkThinking;
+    };
+  };
+
   # Build github-mcp-server wrapper that reads GITHUB_TOKEN from sops at runtime
   githubMcpWrapper = pkgs.writeShellScriptBin "github-mcp-server" ''
     export GITHUB_TOKEN="$(cat /run/secrets/github_pat)"
@@ -478,31 +547,55 @@ in
             toolSuccessBg = "#18181e";
             toolErrorBg = "#211818";
             toolTitle = "accent";
+            # Open on our self-hosted endpoint (same default as pi's
+            # defaultModel = "dgx-spark"). Override per session with /model.
+            modelRoles.default = "ai/dgx-spark";
+            # Onboarding marker. home-manager rewrites config.yml from these
+            # declared values on every switch; without setupVersion the
+            # writable copy comes back with 0 and omp re-runs its setup
+            # wizard (model/glyph/composer/theme) on every launch.
+            setupVersion = 2;
+            # Appearance picks from the wizard, kept declarative so a switch
+            # does not wipe them back to defaults.
+            theme.dark = "titanium";
+            symbolPreset = "nerd";
+            composer.shape = "band";
           };
 
           # Same providers as pi's models.json — GLM reasoning overrides ported
-          # verbatim to YAML. Verify with `omp models ai`.
+          # to YAML. omp has native LiteLLM discovery (unlike pi, which needed
+          # the remote-providers.ts extension reading models.json), so each
+          # provider gets `discovery.type: litellm`: on startup omp probes
+          # /model_group/info → /v2/model/info → /model/info → /v1/model/info and
+          # falls back to GET /v1/models, populating the model picker without
+          # any explicit `models:` list. Verify with `omp models ai`.
           models = {
             providers.ai = {
               baseUrl = "https://ai.taildeab2.ts.net/v1";
               api = "openai-completions";
               # Same sops-backed virtual key as pi (see pi block above).
               apiKey = "!cat /run/secrets/litellm_virtual_key 2>/dev/null";
-              modelOverrides.dgx-spark = glmReasoningOverride;
+              discovery.type = "litellm";
+              modelOverrides = ompDgxSparkOverrides;
             };
             providers.ai-direct = {
               baseUrl = "http://ai-direct.taildeab2.ts.net/v1";
               api = "openai-completions";
               # Second LB to the same authenticated ai-proxy pods — same key.
               apiKey = "!cat /run/secrets/litellm_virtual_key 2>/dev/null";
-              modelOverrides.dgx-spark = glmReasoningOverride;
+              discovery.type = "litellm";
+              modelOverrides = ompDgxSparkOverrides;
             };
             providers.ai-test = {
               baseUrl = "http://ai-test.taildeab2.ts.net/v1";
               api = "openai-completions";
               # Unauthenticated canary test proxy (ai-proxy-test) — deliberately
-              # no key; renamed from ai-gated 2026-10-20.
-              modelOverrides.dgx-spark = glmReasoningOverride;
+              # no key; renamed from ai-gated 2026-10-20. `auth: none` is
+              # required for omp to treat the keyless provider as available
+              # (without it discovery still runs but the provider is hidden).
+              auth = "none";
+              discovery.type = "litellm";
+              modelOverrides = ompDgxSparkOverrides;
             };
           };
 
@@ -516,8 +609,10 @@ in
           extensions.permissions.enable = true;
           extensions.dashboard-footer.text = builtins.readFile "${inputs.self}/modules/home/cli-apps/pi-coding-agent/extensions/dashboard-footer.ts";
           extensions.dashboard-footer.enable = true;
-          extensions.remote-providers.text = builtins.readFile "${inputs.self}/modules/home/cli-apps/pi-coding-agent/extensions/remote-providers.ts";
-          extensions.remote-providers.enable = true;
+          # remote-providers.ts is pi-ONLY: it reads ~/.omp/agent/models.json
+          # (doesn't exist here) and logs "[discovery] No models.json found"
+          # on every omp start. omp's native `discovery.type: litellm` above
+          # supersedes it.
           extensions.tool-renderer.text = builtins.readFile "${inputs.self}/modules/home/cli-apps/pi-coding-agent/extensions/tool-renderer.ts";
           extensions.tool-renderer.enable = true;
 
