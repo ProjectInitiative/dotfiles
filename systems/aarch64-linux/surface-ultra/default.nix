@@ -98,13 +98,32 @@ with lib.${namespace};
   # Lid-close behavior is controlled dynamically via the Insomnia Quick Settings
   # toggle (off = normal suspend on AC & battery; on = stay awake & lock/blank).
 
-  # Do NOT runtime-suspend the USB4 host routers (NVDA8100:0[0-2]).
-  # thunderbolt_platform's nhi_plat_probe() deliberately calls
-  # pm_runtime_forbid() because there is no wake interrupt support yet: a
-  # suspended host router does not notice a device being plugged in, so the
-  # Thunderbolt link never trains and a hotplugged dock's USB3/DP/PCIe
-  # tunnels never enumerate (only the dock's USB2 side appears). The ~1.3 W
-  # awake saving is not worth losing dock hotplug.
+  # Temporary AC/battery split for USB4 host routers (NVDA8100:0[0-2]):
+  # thunderbolt_platform calls pm_runtime_forbid() because there is no hotplug
+  # wake IRQ yet, so runtime-suspended routers miss TB4 dock hotplug. Keep them
+  # "on" on AC (docks work immediately) and "auto" on battery (~1.3 W awake
+  # saving). Proper long-term fix (Type-C/PD plug event or wake IRQ resuming the
+  # router) is tracked in docs/surface-ultra-bringup-backlog.md.
+  services.udev.extraRules = ''
+    ACTION=="change", SUBSYSTEM=="power_supply", KERNEL=="ADP1", ATTR{online}=="1", RUN+="${pkgs.bash}/bin/bash -c 'for d in /sys/bus/platform/devices/NVDA8100:0[0-2]/power/control; do [ -w \"$d\" ] && echo on > \"$d\"; done'"
+    ACTION=="change", SUBSYSTEM=="power_supply", KERNEL=="ADP1", ATTR{online}=="0", RUN+="${pkgs.bash}/bin/bash -c 'for d in /sys/bus/platform/devices/NVDA8100:0[0-2]/power/control; do [ -w \"$d\" ] && echo auto > \"$d\"; done'"
+  '';
+  systemd.services.slu-usb4-power-policy = {
+    description = "Set USB4 host router power/control based on AC state (ADP1)";
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig = {
+      Type = "oneshot";
+      ExecStart = pkgs.writeShellScript "slu-usb4-power-policy" ''
+        mode="on"
+        if [ -r /sys/class/power_supply/ADP1/online ] && [ "$(< /sys/class/power_supply/ADP1/online)" = "0" ]; then
+          mode="auto"
+        fi
+        for d in /sys/bus/platform/devices/NVDA8100:0[0-2]/power/control; do
+          [ -w "$d" ] && echo "$mode" > "$d"
+        done
+      '';
+    };
+  };
 
   # ------------------------------------------------------------------
   # SLU hardware enablement (options defined in nixos-on-arm)
@@ -278,11 +297,18 @@ with lib.${namespace};
     yubikey-manager
     yubioath-flutter
 
-    # Storytold ArtCraft office pair from the artcraft-nix flake (now built for
-    # aarch64 too). wordcraft-cli / gridcraft-cli build the offline recovery
-    # doc in docs/offline-recovery. More apps: add
+    # Storytold ArtCraft suite (15 apps) + solidcraft from the artcraft-nix
+    # flake (now built for aarch64 too). Mirrors the full set installed on
+    # thinkpad; wordcraft-cli / gridcraft-cli build the offline recovery doc
+    # in docs/offline-recovery. More apps: add
     # inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.<name>
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.photocraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.filmcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.soundcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.solidcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.pdfcraft
     inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.wordcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.deckcraft
     inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.gridcraft
 
     # Camera diagnostics (SLU webcam is libcamera/PipeWire based)
