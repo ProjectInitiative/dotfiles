@@ -39,6 +39,11 @@ case "\$1" in
   unlock)
     # Warm-cache unlock: only succeeds if a fake login has run (marker file)
     # and the cache is not flagged hollow by the test.
+    # .empty-unlock models bw 2026.x returning rc=0 with NO session key on
+    # a cache whose account exists but whose vault payload is missing.
+    if [ -f "\$BITWARDENCLI_APPDATA_DIR/.empty-unlock" ]; then
+      exit 0
+    fi
     if [ -f "\$BITWARDENCLI_APPDATA_DIR/.has-account" ] && [ ! -f "\$BITWARDENCLI_APPDATA_DIR/.hollow" ]; then
       echo "fake-session-token"
     else
@@ -183,6 +188,16 @@ echo '{}' > "$BITWARDENCLI_APPDATA_DIR/data.json"; touch "$BITWARDENCLI_APPDATA_
 out_warm="$(SHELL="$work/session.sh" jit-auth-run 2>&1)" || fail_test "warm-cache session failed: $out_warm"
 echo "$out_warm" | grep -q "full login" && fail_test "warm cache incorrectly triggered full login: $out_warm"
 pass "warm cache (bw status locked) takes the unlock path without full login"
+
+# 0a2. empty-session unlock: bw status says locked (account present) but
+# `bw unlock --raw` exits 0 with empty stdout (hollow payload). Must fall
+# back to full login instead of dead-ending at "failed to unlock".
+rm -rf "$BITWARDENCLI_APPDATA_DIR"; mkdir -p "$BITWARDENCLI_APPDATA_DIR"
+echo '{}' > "$BITWARDENCLI_APPDATA_DIR/data.json"; touch "$BITWARDENCLI_APPDATA_DIR/.has-account" "$BITWARDENCLI_APPDATA_DIR/.empty-unlock"
+out_empty="$(SHELL="$work/session.sh" jit-auth-run 2>&1)" || fail_test "empty-session unlock recovery failed: $out_empty"
+echo "$out_empty" | grep -q "full login" || fail_test "empty unlock output did not trigger login fallback: $out_empty"
+[ "$(grep -c 'fake-k8s-item' "$work/fetch.log")" -ge 1 ] || fail_test "empty-unlock session fetched nothing"
+pass "empty bw unlock output (rc=0, no session key) falls back to full login"
 
 # 0b. --sync flag maps to a sync call
 rm -f "$work/sync.log"

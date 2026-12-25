@@ -188,14 +188,18 @@ if [ ! -f "$BITWARDENCLI_APPDATA_DIR/data.json" ]; then
 elif [ -n "${BW_SESSION:-}" ] && bw status --session "$BW_SESSION" 2>/dev/null | grep -q '"status" *: *"unlocked"'; then
   : # parent already had an unlocked vault session; reuse it
 else
-  BW_SESSION="$(bw unlock --raw)" || {
+  # `bw unlock --raw` can exit 0 with EMPTY output when the cached account
+  # is present (bw status reports locked) but the vault payload is missing
+  # (hollow cache after a partial login, or a CLI state migration). Treat an
+  # empty session key the same as a failed unlock: the cache is not usable,
+  # so fall back to a full re-login instead of dead-ending.
+  BW_SESSION="$(bw unlock --raw)" || BW_SESSION=""
+  if [ -z "$BW_SESSION" ]; then
     unset BW_SESSION
-    # unlock failed but cache looked healthy -> stale/locked cache; last
-    # resort is a full re-login rather than a dead end.
     msg "⚠️  unlock failed — falling back to full login (2FA may prompt)..."
     rm -f "$BITWARDENCLI_APPDATA_DIR/data.json"
     BW_SESSION="$(bw login --raw)" || fail "bw login failed"
-  }
+  fi
 fi
 [ -n "$BW_SESSION" ] || { unset BW_SESSION; fail "failed to unlock Bitwarden"; }
 
