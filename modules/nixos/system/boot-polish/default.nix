@@ -153,7 +153,8 @@ for gen, spec, path in gen_entries:
     g = gens.setdefault(gen, {"base": None, "specs": []})
     if spec is None:
         g["base"] = path
-    else:
+    elif spec != "passphrase":
+        # Keep passphrase fallback in systemd-boot only so rEFInd stays clean.
         g["specs"].append((spec, path))
 for g in gens.values():
     g["specs"].sort(key=lambda s: s[0])
@@ -380,6 +381,15 @@ in
           Type = "oneshot";
           ExecStart = "${pkgs.systemd}/bin/systemctl poweroff --no-block";
         };
+      };
+    })
+
+    (mkIf (config.boot.initrd.systemd.fido2.enable && luksNames != [ ]) {
+      specialisation.passphrase.configuration = {
+        boot.initrd.systemd.fido2.enable = mkForce false;
+        boot.initrd.luks.devices = listToAttrs (
+          map (name: nameValuePair name { crypttabExtraOpts = mkForce [ ]; }) luksNames
+        );
       };
     })
   ]);
