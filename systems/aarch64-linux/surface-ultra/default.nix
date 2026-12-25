@@ -98,11 +98,13 @@ with lib.${namespace};
   # Lid-close behavior is controlled dynamically via the Insomnia Quick Settings
   # toggle (off = normal suspend on AC & battery; on = stay awake & lock/blank).
 
-  # Allow USB4 host routers to runtime-suspend when idle (~1.3 W awake saving).
-  # Match bind as well as add so it sticks after thunderbolt-platform binds.
-  services.udev.extraRules = ''
-    ACTION=="add|bind", SUBSYSTEM=="platform", KERNEL=="NVDA8100:0[0-2]", ATTR{power/control}="auto"
-  '';
+  # Do NOT runtime-suspend the USB4 host routers (NVDA8100:0[0-2]).
+  # thunderbolt_platform's nhi_plat_probe() deliberately calls
+  # pm_runtime_forbid() because there is no wake interrupt support yet: a
+  # suspended host router does not notice a device being plugged in, so the
+  # Thunderbolt link never trains and a hotplugged dock's USB3/DP/PCIe
+  # tunnels never enumerate (only the dock's USB2 side appears). The ~1.3 W
+  # awake saving is not worth losing dock hotplug.
 
   # ------------------------------------------------------------------
   # SLU hardware enablement (options defined in nixos-on-arm)
