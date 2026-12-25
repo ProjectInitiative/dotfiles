@@ -3,6 +3,7 @@
   config,
   lib,
   pkgs,
+  inputs,
   namespace,
   osConfig ? null,
   ...
@@ -73,6 +74,7 @@ in
         jq
         glow
         pkgs.${namespace}.leaf
+        pkgs.${namespace}.tern
         herdr
         mtr
         ncdu
@@ -98,6 +100,27 @@ in
         pkgs.${namespace}.nixos-image-mount
         # pkgs.${namespace}.mc
       ];
+
+      # Keep ~/.config/tern/settings.json writable for UI prefs (font_size,
+      # opacity, etc.) while declaratively merging our custom keybinds.
+      activation.ternKeybinds = inputs.home-manager.lib.hm.dag.entryAfter [ "writeBoundary" ] ''
+        tern_dir="${config.xdg.configHome}/tern"
+        tern_cfg="$tern_dir/settings.json"
+        mkdir -p "$tern_dir"
+        if [ ! -f "$tern_cfg" ]; then
+          printf '{}\n' > "$tern_cfg"
+        fi
+        tmp="$(mktemp "$tern_cfg.XXXXXX")"
+        ${pkgs.jq}/bin/jq --argjson kb '${builtins.toJSON {
+          "ctrl+alt+h" = "focus_pane:left";
+          "ctrl+alt+j" = "focus_pane:down";
+          "ctrl+alt+k" = "focus_pane:up";
+          "ctrl+alt+l" = "focus_pane:right";
+          "ctrl+shift+h" = "previous_tab";
+          "ctrl+shift+l" = "next_tab";
+        }}' '.keybinds = ((.keybinds // {}) * $kb)' "$tern_cfg" > "$tmp"
+        mv "$tmp" "$tern_cfg"
+      '';
     };
   };
 }

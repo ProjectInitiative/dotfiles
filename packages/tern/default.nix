@@ -5,14 +5,20 @@
 # thing in them is tern/tern plus the licence files.
 #
 # The binary targets generic glibc (interpreter /lib/ld-linux-aarch64.so.1,
-# needs libstdc++.so.6 + libgcc_s.so.1), so: set-interpreter + RPATH on
-# gcc-unwrapped.lib. Nothing is dlopen'd from the tarball itself.
+# needs libstdc++.so.6 + libgcc_s.so.1) and dlopens its platform libraries at
+# runtime (libwayland-client, libxcb, libxkbcommon(-x11), libEGL/GLESv2/GL,
+# libvulkan), so: set-interpreter + RPATH over all of them.
 {
   lib,
   stdenv,
   fetchurl,
   patchelf,
   gcc-unwrapped,
+  wayland,
+  libxcb,
+  libxkbcommon,
+  libglvnd,
+  vulkan-loader,
 }:
 let
   version = "1.0.2";
@@ -38,8 +44,19 @@ stdenv.mkDerivation {
   sourceRoot = "tern";
 
   nativeBuildInputs = [ patchelf ];
+  buildInputs = [
+    wayland
+    libxcb
+    libxkbcommon
+    libglvnd
+    vulkan-loader
+  ];
   dontBuild = true;
   dontStrip = true;
+  # fixupPhase's patchELF runs `patchelf --shrink-rpath`, which drops every
+  # entry that is not DT_NEEDED — exactly the dlopen'd platform libraries we
+  # just put on the RPATH. We patch the interpreter/RPATH ourselves below.
+  dontPatchELF = true;
 
   installPhase = ''
     runHook preInstall
@@ -48,7 +65,14 @@ stdenv.mkDerivation {
     cp -r ./* $out/lib/tern/
 
     interpreter="$(cat $NIX_CC/nix-support/dynamic-linker)"
-    libs="${lib.makeLibraryPath [ gcc-unwrapped.lib ]}"
+    libs="${lib.makeLibraryPath [
+      gcc-unwrapped.lib
+      wayland
+      libxcb
+      libxkbcommon
+      libglvnd
+      vulkan-loader
+    ]}"
     patchelf --set-interpreter "$interpreter" $out/lib/tern/tern
     patchelf --set-rpath "$out/lib/tern:$libs" $out/lib/tern/tern
 
