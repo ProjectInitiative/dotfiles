@@ -1420,6 +1420,19 @@ Drafted and locally compile-checked an opt-in PSR / Panel Replay path:
 2. **Last two `CTRL_BY_SCMI` D3 devices** (`enable=1, device_state=3`): `\_SB_.ASD0` (`NVDA9022:00`, `mt8901-audio`, `dev_id=0x1c`) and `\_SB_.COM3` (`NVDA0240:01`, `mt6577-uart` / `serial0`, `dev_id=0x2a` — verify lid-wake carefully).
 3. **Hierarchical ACPI-to-`genpd` PSCI `OSI` coordination** so `psci_set_osi_mode(true)` + `0x12FF00 = "OSI"` actually work with `CLU`/`PKG`/`DRIPS` (targets the remaining `0.68 W → 0.331 W` `s2idle` gap).
 
+## §30 `0052` fix: `rp_com_idle_d0=0` resolves overnight `status=Full` suspend crashes (2026-12-25)
+
+- **Pattern (2/2 crashes before `0052`):**
+  - `2026-12-23T15:29:58` (`0049`, `status=Full`): hung/reset inside `s2idle` entry.
+  - `2026-12-24T08:11:04` (`0050`, `status=Full`): woke from 8 h `n1x_wake_timer` with a `mac80211` `ieee80211_rx_list` `WARNING` on `mt7925e` (`\_SB_.PCI9.RP0_`), then hung/reset on re-suspend 40 s later.
+- **Overnight A/B test with `0052` (`rp_com_idle=Y`, `rp_com_idle_d0=N`):**
+  - `2026-12-25T00:27:15 → 08:27:26` (**8.00 h**, `status=Full`): woke cleanly on `n1x_wake_timer` wake #1.
+  - `2026-12-25T08:28:07 → 09:06:14` (**38 min**, `status=Full`): re-suspended cleanly and woke on lid open (`irq=137`).
+  - **0** `mac80211` warnings, Wi-Fi `wlP9p1s0` `UP, LOWER_UP`.
+- **Action:** flipped `rp_com_idle_d0` default to **`false`** in `0052-pci-mtk-pwrap-com-idle-param.patch` (keeps `SCMI_COM_IDLE` enabled for `PCI6.RP0_` SD in `D3cold`, skips `PCI9.RP0_` Wi-Fi in `D0` by default while preserving the live `0644` sysfs toggle).
+- **Separate observation:** `NVRM: Xid (PCI:000f:01:00): 56, CMDre 00000000 00003c48 000439a8 00000004 00800000` fires once on boot and once on each resume (non-fatal; likely from Panel Replay modeset).
+
+
 
 
 
