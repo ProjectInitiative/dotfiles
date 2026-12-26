@@ -615,6 +615,14 @@ in
           # supersedes it.
           extensions.tool-renderer.text = builtins.readFile "${inputs.self}/modules/home/cli-apps/pi-coding-agent/extensions/tool-renderer.ts";
           extensions.tool-renderer.enable = true;
+          # Dynamic dgx-spark thinking ladder: dgx-spark is a stable alias over
+          # a wildcard deployment whose resident model swaps over time (1214,
+          # 1017, V4.1, GLM-5.3, Ergo, ...). Static modelOverrides above stay
+          # as the pre-probe baseline; this extension discovers the live
+          # resident from /v1/models, probes its accepted efforts, and patches
+          # the in-memory model objects. See DEC-0067 for the probe design.
+          extensions.dgx-spark-thinking.text = builtins.readFile "${inputs.self}/modules/home/cli-apps/omp/extensions/dgx-spark-thinking.ts";
+          extensions.dgx-spark-thinking.enable = true;
 
           # context-mode — npm pi-package that ships a NATIVE omp adapter
           # (package.json "omp" manifest; OQ-0040 follow-up). Loaded from the
