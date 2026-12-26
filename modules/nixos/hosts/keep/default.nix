@@ -72,9 +72,7 @@ in
       "cilium"
     ]) "standard" "Network k3s uses for cluster communication.";
     publicIngress = mkBoolOpt false "Open 80/443 on the public interface (only after hardening sign-off).";
-    provisioningPublicSsh =
-      mkBoolOpt false
-        "TEMPORARY: open SSH 22 on the public interface during provisioning. Flip off and redeploy once tailscale is verified.";
+    provisioningPublicSsh = mkBoolOpt false "TEMPORARY: open SSH 22 on the public interface during provisioning. Flip off and redeploy once tailscale is verified.";
     clusterInterface =
       mkOpt str ""
         "Private interconnect interface to allow cluster ports on (e.g. ens4).";
@@ -87,13 +85,10 @@ in
     # files populated at runtime (e.g. by an Infisical agent or by hand).
     tailscaleAuthKeyFile = mkOpt (nullOr path) null "Runtime path to a tailscale auth key.";
     k8sTokenFile = mkOpt (nullOr path) null "Runtime path to the k3s node token (joiners only).";
-    userPasswordFile = mkOpt (nullOr path) null "Runtime path to the user's hashed password file.";
 
-    # DEC-0035 (keel): password-gated sudo is mandatory on these public-facing
-    # nodes. The hash arrives via the Infisical agent to a persistent on-disk
-    # path; initial provisioning must seed that file (nixos-anywhere
-    # --extra-files, see OQ-0021) so the first-boot users activation finds it.
-    sudoRequiresPassword = mkBoolOpt true "Require a password for sudo.";
+    # DEC-0029/DEC-0072: sudo on these public-facing nodes is FIDO2-touch-only
+    # via pam_rssh + forwarded ssh-agent. There is no password fallback.
+    fido2Sudo = mkBoolOpt true "Require a FIDO2 security-key touch for sudo (no password fallback).";
     lockKernelModules = mkBoolOpt false "Disable kernel module loading after boot. Test carefully against k3s before enabling.";
 
     # Infisical Agent wiring. Placeholders only; fill these in when ready.
@@ -105,7 +100,7 @@ in
       credentialsDir =
         mkOpt str "/var/lib/infisical"
           "Directory holding the universal-auth client-id/client-secret files.";
-      manageUserPassword = mkBoolOpt false "Render the user's hashed password via Infisical. Only enable once the agent is live, or activation will fail.";
+
     };
   };
 
@@ -121,6 +116,8 @@ in
     # STRIPPED USER / NO HOME-MANAGER
     #####################################################
     home-manager.users = mkForce { };
+    # Declarative /etc/shadow only: no user password can survive a switch.
+    users.mutableUsers = mkForce false;
     users.users.kylepzak = mkForce {
       isNormalUser = true;
       name = "kylepzak";
@@ -128,21 +125,19 @@ in
       group = "users";
       extraGroups = [ "wheel" ];
       shell = pkgs.bash;
-      openssh.authorizedKeys.keys = mkForce [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDRiGsoimWWFcrnXlN8+AcdkZba43h1D26D5Ep3KDDYe"
-      ];
-      hashedPasswordFile = mkIf (cfg.userPasswordFile != null) cfg.userPasswordFile;
-      hashedPassword = mkIf (cfg.userPasswordFile == null) "!";
+      openssh.authorizedKeys.keys = mkForce (
+        [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDRiGsoimWWFcrnXlN8+AcdkZba43h1D26D5Ep3KDDYe" ]
+        ++ (import ../../security/fido2-sudo/keys.nix)
+      );
+      hashedPassword = mkForce "!";
     };
-
     users.users.root.hashedPassword = mkForce "!";
 
-    # Password sudo (DEC-0035): wheelNeedsPassword is always true here. The
-    # hash is delivered at runtime (Infisical agent); until userPasswordFile
-    # is set the user has a locked password ("!"), and the agent's rendered
-    # file takes over once infisical.manageUserPassword is enabled.
-    security.sudo.wheelNeedsPassword = mkForce cfg.sudoRequiresPassword;
-    security.sudo-rs.wheelNeedsPassword = mkForce cfg.sudoRequiresPassword;
+    # FIDO2-gated sudo (DEC-0029/DEC-0072): wheelNeedsPassword stays true so
+    # sudoers never grants NOPASSWD; the PAM stack accepts only pam_rssh with
+    # an authorized sk-* key. The user account itself has no password.
+    security.sudo.wheelNeedsPassword = mkForce true;
+    security.sudo-rs.wheelNeedsPassword = mkForce true;
 
     # Do not apply the global sops/encryption module to these nodes.
     enableCommonEncryption = mkForce false;
@@ -272,13 +267,15 @@ in
         KbdInteractiveAuthentication = false;
         PermitRootLogin = "no";
         PermitEmptyPasswords = false;
-        AuthenticationMethods = "publickey";
         AllowUsers = [ "kylepzak" ];
+        AuthenticationMethods = "publickey";
+        # pam_rssh authenticates sudo through the forwarded ssh-agent. Keep
+        # forwarding constrained to the agent socket; no port/tunnel/X11.
+        AllowAgentForwarding = true;
         MaxAuthTries = 3;
         LoginGraceTime = 20;
         ClientAliveInterval = 300;
         ClientAliveCountMax = 2;
-        AllowAgentForwarding = false;
         AllowTcpForwarding = false;
         X11Forwarding = false;
         PermitTunnel = false;
@@ -358,16 +355,21 @@ in
     ${namespace} = {
       system.nix-config.enable = true;
 
+      # FIDO2-gated sudo: pam_rssh + forwarded ssh-agent, sk-* keys only.
+      security.fido2Sudo = mkIf cfg.fido2Sudo {
+        enable = true;
+        user = "kylepzak";
+        authorizedKeys = import ../../security/fido2-sudo/keys.nix;
+      };
+
       # Turn off the shared user module; this host defines its own stripped user.
       user.enable = mkForce false;
 
       # Infisical agent renders node secrets to a PERSISTENT on-disk path at
       # runtime (no secret material is ever embedded in the Nix store).
-      # Not /run: hashedPasswordFile is consumed by the users activation
-      # script that runs before any network service, and /run is wiped at
-      # boot — under /var/lib every boot after the first render already has
-      # the files in place. Seed them initially with nixos-anywhere
-      # --extra-files (OQ-0021 has the exact file list).
+      # Not /run: /run is wiped at boot; under /var/lib every boot after the
+      # first render already has the files in place. Seed them initially with
+      # nixos-anywhere --extra-files (OQ-0021 has the exact file list).
       services.infisical = mkIf cfg.infisical.enable {
         enable = true;
         address = cfg.infisical.address;
@@ -389,23 +391,13 @@ in
             secretPath = "/KEEP";
             path = "/var/lib/infisical-secrets/k3s_token";
           }
-          {
-            name = "USER_PASSWORD_HASH";
-            secretPath = "/KEEP";
-            path = "/var/lib/infisical-secrets/user_password";
-          }
         ];
       };
 
-      # Default the runtime seams to the agent's rendered paths. The user
-      # password is deliberately opt-in: pointing hashedPasswordFile at a file
-      # that does not exist yet can break activation on first boot.
+      # Default the runtime seams to the agent's rendered paths.
       hosts.keep = {
         tailscaleAuthKeyFile = mkIf cfg.infisical.enable "/var/lib/infisical-secrets/tailscale_auth_key";
         k8sTokenFile = mkIf cfg.infisical.enable "/var/lib/infisical-secrets/k3s_token";
-        userPasswordFile = mkIf (
-          cfg.infisical.enable && cfg.infisical.manageUserPassword
-        ) "/var/lib/infisical-secrets/user_password";
       };
 
       # Tailscale is for remote access / ssh only. Cluster traffic is left to

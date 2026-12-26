@@ -61,6 +61,8 @@ in
     #
     # DISABLE ALL DEFAULTS FOR USER
     home-manager.users = mkForce { };
+    # Declarative /etc/shadow only: no user password can survive a switch.
+    users.mutableUsers = mkForce false;
     # CREATE BAREBONES USER
     users.users.kylepzak = mkForce {
       isNormalUser = true;
@@ -74,11 +76,12 @@ in
 
       shell = pkgs.zsh;
 
-      openssh.authorizedKeys.keys = mkForce [
-        "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDRiGsoimWWFcrnXlN8+AcdkZba43h1D26D5Ep3KDDYe"
-      ];
+      openssh.authorizedKeys.keys = mkForce (
+        [ "ssh-ed25519 AAAAC3NzaC1lZDI1NTE5AAAAIDRiGsoimWWFcrnXlN8+AcdkZba43h1D26D5Ep3KDDYe" ]
+        ++ (import ../../security/fido2-sudo/keys.nix)
+      );
 
-      hashedPasswordFile = sops.secrets.user_password.path;
+      hashedPassword = mkForce "!";
     };
 
     programs.zsh.enable = true;
@@ -121,7 +124,9 @@ in
     # ROOT PASSWORD UNSETABLE
     users.users.root.hashedPassword = mkForce "!";
 
-    # ALL SUDO NEEDS AUTH
+    # FIDO2-gated sudo (DEC-0072): wheelNeedsPassword stays true so sudoers
+    # never grants NOPASSWD; the PAM stack accepts only pam_rssh with an
+    # authorized sk-* key. No user password is provisioned.
     security.sudo.wheelNeedsPassword = mkForce true;
     security.sudo-rs.wheelNeedsPassword = mkForce true;
 
@@ -131,13 +136,9 @@ in
       defaultSopsFile = ./secrets.enc.yaml;
       secrets = {
         k8s_token = { };
-        user_password = {
-          neededForUsers = true;
-        };
         tailscale_auth_key = { };
       };
     };
-
     # Enable and configure SSH, restricting access to public keys only
     services.openssh = {
       enable = true;
@@ -146,6 +147,8 @@ in
         PasswordAuthentication = false;
         KbdInteractiveAuthentication = false; # Disables keyboard-interactive auth, often a fallback for passwords.
         PermitRootLogin = "prohibit-password"; # Allows root login with a key, but not a password.
+        # pam_rssh authenticates sudo through the forwarded ssh-agent.
+        AllowAgentForwarding = true;
       };
     };
     #####################################################
@@ -203,6 +206,12 @@ in
     projectinitiative = {
 
       ## DISABLE USER GEN ##
+      # FIDO2-gated sudo: pam_rssh + forwarded ssh-agent, sk-* keys only.
+      security.fido2Sudo = {
+        enable = true;
+        user = "kylepzak";
+        authorizedKeys = import ../../security/fido2-sudo/keys.nix;
+      };
       user.enable = mkForce false;
 
       networking = {

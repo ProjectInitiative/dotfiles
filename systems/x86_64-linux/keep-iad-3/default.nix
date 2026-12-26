@@ -35,16 +35,14 @@
 
     # Infisical Agent placeholders. Set the real project ID. Seed the
     # universal-auth credentials (/var/lib/infisical/client-id + client-secret)
-    # AND the initial password hash (/var/lib/infisical-secrets/user_password)
     # at provision time via `nixos-anywhere --extra-files` (OQ-0021) — the
-    # agent re-renders the tailscale/k3s/user secret files from then on.
+    # agent re-renders the tailscale/k3s secrets from then on. Sudo is FIDO2
+    # touch-only (pam_rssh + forwarded ssh-agent); there is no user password.
     infisical = {
       enable = true;
       projectId = "4d361021-9235-415b-9ad7-fd8d74615bf8";
       environment = "prod";
       credentialsDir = "/var/lib/infisical";
-      # Password sudo (DEC-0035): render USER_PASSWORD_HASH for wheelNeedsPassword.
-      manageUserPassword = true;
     };
   };
 }
