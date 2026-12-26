@@ -73,6 +73,14 @@ with lib.${namespace};
 
   networking.hostName = "surface-ultra";
 
+  # Cap local builds so big Rust suites (ArtCraft: 20 cargo workspaces) do not
+  # OOM the 120 GiB box: each cargo build gets 5 jobs, 3 derivations at a time
+  # (15 of 20 logical cores). Daemon-wide, so orphaned builds stay capped too.
+  nix.settings = {
+    max-jobs = 3;
+    cores = 5;
+  };
+
   # Firmware/EC writes the RTC as local time; Linux defaults to UTC, which
   # caused every boot to start ~6 h slow until NTP corrected (and produced
   # phantom 6 h gaps in journals / watchdog jumps).
@@ -104,10 +112,22 @@ with lib.${namespace};
   # "on" on AC (docks work immediately) and "auto" on battery (~1.3 W awake
   # saving). Proper long-term fix (Type-C/PD plug event or wake IRQ resuming the
   # router) is tracked in docs/surface-ultra-bringup-backlog.md.
-  services.udev.extraRules = ''
-    ACTION=="change", SUBSYSTEM=="power_supply", KERNEL=="ADP1", ATTR{online}=="1", RUN+="${pkgs.bash}/bin/bash -c 'for d in /sys/bus/platform/devices/NVDA8100:0[0-2]/power/control; do [ -w \"$d\" ] && echo on > \"$d\"; done'"
-    ACTION=="change", SUBSYSTEM=="power_supply", KERNEL=="ADP1", ATTR{online}=="0", RUN+="${pkgs.bash}/bin/bash -c 'for d in /sys/bus/platform/devices/NVDA8100:0[0-2]/power/control; do [ -w \"$d\" ] && echo auto > \"$d\"; done'"
-  '';
+  services.udev.extraRules =
+    let
+      # udevadm verify rejects inline `bash -c '... $d ...'` RUN values
+      # (the `$d` looks like a bad udev substitution), so keep the loop in a
+      # real script and pass only the mode as the argument.
+      sluUsb4PowerMode = pkgs.writeShellScript "slu-usb4-power-mode" ''
+        mode="$1"
+        for d in /sys/bus/platform/devices/NVDA8100:0[0-2]/power/control; do
+          [ -w "$d" ] && echo "$mode" > "$d"
+        done
+      '';
+    in
+    ''
+      ACTION=="change", SUBSYSTEM=="power_supply", KERNEL=="ADP1", ATTR{online}=="1", RUN+="${sluUsb4PowerMode} on"
+      ACTION=="change", SUBSYSTEM=="power_supply", KERNEL=="ADP1", ATTR{online}=="0", RUN+="${sluUsb4PowerMode} auto"
+    '';
   systemd.services.slu-usb4-power-policy = {
     description = "Set USB4 host router power/control based on AC state (ADP1)";
     wantedBy = [ "multi-user.target" ];
@@ -297,10 +317,11 @@ with lib.${namespace};
     yubikey-manager
     yubioath-flutter
 
-    # Storytold ArtCraft suite (15 apps) + solidcraft from the artcraft-nix
-    # flake (now built for aarch64 too). Mirrors the full set installed on
-    # thinkpad; wordcraft-cli / gridcraft-cli build the offline recovery doc
-    # in docs/offline-recovery. More apps: add
+    # Full ArtCraft suite from the artcraft-nix flake (pinned-source builds,
+    # latest releases). Mirrors what the ArtCraft Launcher would install —
+    # every catalog app — packaged natively instead of via the launcher.
+    # wordcraft-cli / gridcraft-cli build the offline recovery doc in
+    # docs/offline-recovery. Add via
     # inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.<name>
     inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.photocraft
     inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.filmcraft
@@ -310,6 +331,19 @@ with lib.${namespace};
     inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.wordcraft
     inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.deckcraft
     inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.gridcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.vectorcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.designcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.effectcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.lightcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.materialcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.anicraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.fontcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.craft-anything
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.stencilcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.loopcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.boxcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.mailcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.notecraft
 
     # Camera diagnostics (SLU webcam is libcamera/PipeWire based)
     libcamera
