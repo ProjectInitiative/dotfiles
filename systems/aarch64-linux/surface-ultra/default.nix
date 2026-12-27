@@ -67,12 +67,10 @@ with lib.${namespace};
   boot.kernelParams = [
     "pm_debug_messages"
     "pcie_aspm.policy=powersupersave"
-    "cpuidle.governor=teo"
+    # Temporary A/B test: switch teo -> menu (ee2d277) after 4th silent s2idle
+    # freeze occurred with rp_com_idle=0 (ruling out 0049). See §32.
+    "cpuidle.governor=menu"
     "nvidia_modeset.enable_panel_replay=1"
-    # Temporary A/B test: disable 0049 root-port SCMI_COM_IDLE (PCI6.RP0_ SD in
-    # D3cold) after a 3rd silent s2idle hard-reset occurred with rp_com_idle=Y,
-    # rp_com_idle_d0=N, Discharging 66.5%. See gpu-rail-findings §31.
-    "power_wrap_drv.rp_com_idle=0"
   ];
 
   networking.hostName = "surface-ultra";

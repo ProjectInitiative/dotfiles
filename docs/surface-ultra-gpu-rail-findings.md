@@ -1456,6 +1456,25 @@ Drafted and locally compile-checked an opt-in PSR / Panel Replay path:
 - **A/B test applied:**
   - Set `power_wrap_drv.rp_com_idle=0` in `systems/aarch64-linux/surface-ultra/default.nix` (`boot.kernelParams`) to completely disable `0049` (`PCI6.RP0_`) while keeping `0050` and Panel Replay enabled.
 
+## §32 Fourth silent `s2idle` freeze (`boot -1`, `rp_com_idle=N`) — `0049` ruled out (2026-12-27)
+
+- **Crash (`boot -1`, `rp_com_idle=N`, `rp_com_idle_d0=N`):**
+  - Entered sleep at `2026-12-26T21:48:38` (`status=Not charging`, `77.88 Wh` / 80%).
+  - Zero logs after `Performing sleep operation 'suspend'...`; **no pstore entry** (latest still `Dec 21 11:44`).
+  - `energy_now` next morning (`08:52`): **`77.97 Wh` (80%)** — no overnight drain.
+  - **Key symptom:** opening the lid did **NOT** wake or reboot the machine; user had to **hit the power button**, triggering a fresh boot at `08:49:55`. Neither `n1x_wake_timer` (8 h mark at `05:48`) nor the lid sensor woke it → **dead/frozen in `s2idle`**, not a spontaneous reboot during sleep.
+  - `boot 0` came up clean (no `GspStatusQueueInit` / `FWSEC` error this time).
+- **Eliminated as sole cause across all 4 freezes:**
+  - `0049` (`rp_com_idle`) — froze on #4 with `rp_com_idle=N`.
+  - `0052` (`rp_com_idle_d0`) — froze on #1–#2 before `0052`.
+  - `0050` (`PCIB/C/D.RP0_` D3) — froze on #1 before `0050`.
+  - `0015` (Panel Replay) — froze on #1 before `0015`.
+  - `status=Full` / AC — froze on #3 while `Discharging` at 66.5%.
+- **Remaining suspects (all landed `2026-12-22`, right before the 4 freezes started):**
+  1. `0048` (`PSHI`/`PSLI` bits `[3:1]` lowered from `4` to `0`/`2` — directly alters GPU/SoC perf registers `0x051CC4DC` and `0x1C871E00`).
+  2. `ee2d277` (`cpuidle.governor=teo` + `HZ_100`).
+  3. Intermittent `n1x_wake_timer` / `s2idle` / `nvidia 000f:01:00.0` firmware hang.
+
 
 
 
