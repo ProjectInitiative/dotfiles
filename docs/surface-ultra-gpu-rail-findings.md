@@ -1432,6 +1432,30 @@ Drafted and locally compile-checked an opt-in PSR / Panel Replay path:
 - **Action:** flipped `rp_com_idle_d0` default to **`false`** in `0052-pci-mtk-pwrap-com-idle-param.patch` (keeps `SCMI_COM_IDLE` enabled for `PCI6.RP0_` SD in `D3cold`, skips `PCI9.RP0_` Wi-Fi in `D0` by default while preserving the live `0644` sysfs toggle).
 - **Separate observation:** `NVRM: Xid (PCI:000f:01:00): 56, CMDre 00000000 00003c48 000439a8 00000004 00800000` fires once on boot and once on each resume (non-fatal; likely from Panel Replay modeset).
 
+## §31 Third silent `s2idle` hard-reset (`boot -2`) & wedged GPU/GSP post-reset (`boot -1`) (2026-12-26)
+
+- **Crash (`boot -2`, `rp_com_idle=Y`, `rp_com_idle_d0=N`):**
+  - Completed **8 consecutive clean `s2idle` cycles** (including two 8 h overnight sleeps and a 6 h 06 m sleep `09:37 → 15:43`).
+  - On sleep #9 (`2026-12-26T16:19:13`, **`status=Discharging`, `63.60 Wh` / 66.5%**), logged `PM: suspend entry (s2idle)` and `Filesystems sync: 0.139 seconds`, then **zero** bytes until reset ~4 h 47 m later (`21:06`).
+  - **No pstore entry** (latest pstore is `Dec 21 11:44`) → hardware/SoC watchdog reset, not a normal Linux Oops.
+  - **Falsifies both `status=Full`/AC and `PCI9.RP0_` (Wi-Fi in D0) as the sole cause.**
+- **Correlation matrix across all 3 silent `s2idle` resets (0 resets in all 13 sleeps before `0049`):**
+  - `2026-12-23T15:29:58` (`Full`, `98.51 Wh`): `0049=ON` (`PCI6` + `PCI9`), `0050=off`, `0052=off`, `0015 Panel Replay=off`.
+  - `2026-12-24T08:11:04` (`Full`, `96.37 Wh`): `0049=ON` (`PCI6` + `PCI9`), `0050=ON`, `0052=off`, `0015 Panel Replay=ON`.
+  - `2026-12-26T16:19:13` (`Discharging`, `63.60 Wh`): `0049=ON` (`PCI6` only), `0050=ON`, `0052=ON`, `0015 Panel Replay=ON`.
+  - **`0049` (`PCI6.RP0_` SD `SCMI_COM_IDLE`)** is the only change present on all 3 crashes and absent on all 13 prior clean sleeps.
+- **Why the post-crash reboot (`boot -1`) was broken until a clean reboot (`boot 0`):**
+  - The watchdog/warm reset left GB20B (`000f:01:00.0`) GSP/FWSEC wedged:
+    - `NVRM: GPU0 GspStatusQueueInit: msgqRxLink failed: -12, nvStatus 0x00000065`
+    - `NVRM: GPU0 ksec2PrepareBootCommands_GB20B: FWSEC timed out processing COT command`
+    - `NVRM: GPU 000f:01:00.0: RmInitAdapter failed! (0x62:0x65:2208)`
+  - GNOME Shell fell back to `simpledrm` (`/dev/dri/card0`, software rendering) → wrong scaling, broken loading, apps failing to launch.
+  - A clean reboot (`boot 0`) cleanly re-initialized GPU/FWSEC.
+- **`NVRM: Xid 56` correlation:**
+  - `NVRM: Xid (PCI:000f:01:00): 56, CMDre 00000000 00003c48 000439a8 00000004 00800000` (Display Engine exception) fires on the **exact second** of every `nvidia-modeset: GPU:0: DP: enabled Panel Replay on internal panel` (Panel Replay is disabled 3 s before `s2idle` entry).
+- **A/B test applied:**
+  - Set `power_wrap_drv.rp_com_idle=0` in `systems/aarch64-linux/surface-ultra/default.nix` (`boot.kernelParams`) to completely disable `0049` (`PCI6.RP0_`) while keeping `0050` and Panel Replay enabled.
+
 
 
 

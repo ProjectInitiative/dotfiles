@@ -69,6 +69,10 @@ with lib.${namespace};
     "pcie_aspm.policy=powersupersave"
     "cpuidle.governor=teo"
     "nvidia_modeset.enable_panel_replay=1"
+    # Temporary A/B test: disable 0049 root-port SCMI_COM_IDLE (PCI6.RP0_ SD in
+    # D3cold) after a 3rd silent s2idle hard-reset occurred with rp_com_idle=Y,
+    # rp_com_idle_d0=N, Discharging 66.5%. See gpu-rail-findings §31.
+    "power_wrap_drv.rp_com_idle=0"
   ];
 
   networking.hostName = "surface-ultra";
