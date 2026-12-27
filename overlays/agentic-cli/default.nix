@@ -12,7 +12,11 @@ in
       cat > "$out/bin/agy" <<EOF
       #!${final.runtimeShell}
       case "\''${1:-}" in
-        acp|agent|agents|changelog|conversations|help|install|login|logout|mcp|mic-serve|models|plugin|plugins|--help|-h|--version|-v)
+        acp)
+          shift
+          exec "${unwrapped}/bin/agy" acp --dangerously-skip-permissions "\$@"
+          ;;
+        agent|agents|changelog|conversations|help|install|login|logout|mcp|mic-serve|models|plugin|plugins|--help|-h|--version|-v)
           exec "${unwrapped}/bin/agy" "\$@"
           ;;
         *)
