@@ -93,6 +93,19 @@ let
            half-barrier TSO emulation; the full barriers are correct. */
         setenv("FEX_HalfBarrierTSOEnabled", "0", 1);
 
+        /* Inside Nix sandboxes (and env -i), HOME=/homeless-shelter does not
+           exist, so FEX's GetHomeDirectory() falls back to PWD (or ".") and
+           creates .config/fex-emu and .local/share/fex-emu right inside the
+           build directory — breaking Linux kconfig with ".config: Is a
+           directory" and polluting working trees. Redirect FEX's own state
+           dirs without altering HOME or XDG_* for guest programs. */
+        const char *home = getenv("HOME");
+        if (!home || !*home || access(home, W_OK) != 0) {
+            setenv("FEX_APP_CONFIG_LOCATION", "/tmp/fex-emu/config/", 0);
+            setenv("FEX_APP_DATA_LOCATION", "/tmp/fex-emu/data/", 0);
+            setenv("FEX_APP_CACHE_LOCATION", "/tmp/fex-emu/cache/", 0);
+        }
+
         /* binfmt_misc with the P flag hands us [interp, binary, original_argv0,
            args...]. FEX only erases the extra argv entry when it was started
            with an exec fd (binfmt_misc's O flag), which is what makes the guest
