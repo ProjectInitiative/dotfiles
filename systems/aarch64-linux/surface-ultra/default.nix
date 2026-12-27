@@ -67,9 +67,7 @@ with lib.${namespace};
   boot.kernelParams = [
     "pm_debug_messages"
     "pcie_aspm.policy=powersupersave"
-    # Temporary A/B test: switch teo -> menu (ee2d277) after 4th silent s2idle
-    # freeze occurred with rp_com_idle=0 (ruling out 0049). See §32.
-    "cpuidle.governor=menu"
+    "cpuidle.governor=teo"
     "nvidia_modeset.enable_panel_replay=1"
   ];
 
@@ -208,8 +206,11 @@ with lib.${namespace};
     enableTools = true;
 
     # Use the tested periodic GTDT wake workaround for long s2idle sessions.
+    # 7200 s (2 h) matches ikegam/surface-ultra-misc's verified default (19.3 h /
+    # 9 cycles); 28800 s (8 h) sat too close to the ~9-10 h N1X DRIPS reset
+    # cliff (omacom/omarchy-pkgs#5964).
     enableWakeTimer = true;
-    wakeTimerPeriod = 28800;
+    wakeTimerPeriod = 7200;
 
     # Temporarily null to isolate whether nvme.quirks=15b7:5050:simple_suspend
     # prevented nvme0n1p6 from appearing in initrd.

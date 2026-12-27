@@ -1474,6 +1474,12 @@ Drafted and locally compile-checked an opt-in PSR / Panel Replay path:
   1. `0048` (`PSHI`/`PSLI` bits `[3:1]` lowered from `4` to `0`/`2` — directly alters GPU/SoC perf registers `0x051CC4DC` and `0x1C871E00`).
   2. `ee2d277` (`cpuidle.governor=teo` + `HZ_100`).
   3. Intermittent `n1x_wake_timer` / `s2idle` / `nvidia 000f:01:00.0` firmware hang.
+- **Confirmed upstream root match (2026-12-27):**
+  - `omacom/omarchy-pkgs#5964` (`linux-omarchy-aarch64: allow opting out of N1x DRIPS during suspend`) reports the **exact** same Surface Laptop Ultra symptom: journal ends at `PM: suspend entry (s2idle)`, next boot hits `GspStatusQueueInit: msgqRxLink failed: -12` → `simpledrm` fallback → clean reboot recovers.
+  - `ikegam/surface-ultra-misc/tree/main/wake-timer` confirms the same ~9–10 h N1X `DRIPS` reset across Surface Laptop Ultra, ProArt P16 (`#1958`), and Lenovo Yoga 9 16N1X11 (`amurgola/yoga-9-16n1x11-linux`). Root cause still unknown upstream; `sapd-lps0`, `osi-idle`, lid hook, and NVIDIA driver version made no difference.
+- **Fix/mitigation applied:**
+  - Reverted `cpuidle.governor=menu` → `cpuidle.governor=teo` and dropped `power_wrap_drv.rp_com_idle=0`.
+  - Lowered `wakeTimerPeriod` from `28800` (8 h, right on the cliff) to **`7200` (2 h)** matching `ikegam`'s verified default (19.3 h / 9 consecutive cycles).
 
 
 
