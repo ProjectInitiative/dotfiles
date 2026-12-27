@@ -32,7 +32,10 @@ let
       substituteInPlace Source/Tools/FEXInterpreter/FEXInterpreter.cpp \
         --replace-fail \
           'const bool InterpreterInstalled = QueryInterpreterInstalled(ExecutedWithFD, PortableInfo);' \
-          'const bool InterpreterInstalled = QueryInterpreterInstalled(ExecutedWithFD || getenv("FEX_EXECVEFD") != nullptr, PortableInfo);'
+          'const bool InterpreterInstalled = QueryInterpreterInstalled(ExecutedWithFD || getenv("FEX_EXECVEFD") != nullptr, PortableInfo);' \
+        --replace-fail \
+          '  if (ExecutedWithFD) {' \
+          "  if (ExecutedWithFD || (FEXFD != -1 && Program.ProgramPath.starts_with('/'))) {"
     '';
   });
 
