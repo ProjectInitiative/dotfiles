@@ -122,5 +122,21 @@ in
         mv "$tmp" "$tern_cfg"
       '';
     };
+
+    systemd.user.services.tern-remote = {
+      Unit = {
+        Description = "Tern remote session server (local/Tailscale only, no relay/STUN)";
+        After = [ "network-online.target" ];
+      };
+      Service = {
+        ExecStartPre = "${pkgs.coreutils}/bin/install -d -m 0700 %h/.config/tern";
+        ExecStart = "${pkgs.${namespace}.tern}/bin/tern remote serve --user --relay none --no-stun --no-portmap --authorized-keys %h/.config/tern/authorized_keys";
+        Restart = "on-failure";
+        RestartSec = 2;
+      };
+      Install = {
+        WantedBy = [ "default.target" ];
+      };
+    };
   };
 }
