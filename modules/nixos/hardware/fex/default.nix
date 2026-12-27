@@ -21,7 +21,20 @@ with lib;
 let
   cfg = config.${namespace}.hardware.fex;
 
-  fexPkg = pkgs.fex;
+  fexPkg = pkgs.fex.overrideAttrs (old: {
+    postPatch = (old.postPatch or "") + ''
+      # When binfmt_misc launches fexwrap instead of FEXInterpreter directly,
+      # AT_EXECFD is consumed by the wrapper and /proc/sys/fs/binfmt_misc is
+      # absent inside the Nix sandbox. Without this, QueryInterpreterInstalled()
+      # returns false, causing FEX's ExecveHandler to re-exec /proc/self/exe
+      # directly — bypassing fexwrap and overwriting argv[0] (which breaks
+      # every makeCWrapper --inherit-argv0 tool such as python3.withPackages).
+      substituteInPlace Source/Tools/FEXInterpreter/FEXInterpreter.cpp \
+        --replace-fail \
+          'const bool InterpreterInstalled = QueryInterpreterInstalled(ExecutedWithFD, PortableInfo);' \
+          'const bool InterpreterInstalled = QueryInterpreterInstalled(ExecutedWithFD || getenv("FEX_EXECVEFD") != nullptr, PortableInfo);'
+    '';
+  });
 
   # FEX cannot run Go binaries as-is: Go's SIGURG-based async preemption
   # corrupts guest state under FEX's signal emulation (upstream FEX-Emu/FEX
@@ -67,7 +80,9 @@ let
         snprintf(pat, sizeof pat, "%s/lib/python3.*/site-packages", prefix);
         glob_t g;
         if (glob(pat, 0, NULL, &g) == 0 && g.gl_pathc > 0) {
-            setenv("NIX_PYTHONPATH", g.gl_pathv[0], 1);
+            /* Do not overwrite: when makeCWrapper execs base python3.13, the
+               wrapper invocation already set NIX_PYTHONPATH for the -env. */
+            setenv("NIX_PYTHONPATH", g.gl_pathv[0], 0);
         }
         globfree(&g);
     }
@@ -143,7 +158,8 @@ in
         wrapInterpreterInShell = false;
       };
 
-      FEX-i686 = {
+      # Upstream FEXInterpreter checks /proc/sys/fs/binfmt_misc/FEX-x86 (not FEX-i686).
+      FEX-x86 = {
         interpreter = "${fexWrapper}/bin/fexwrap";
         magicOrExtension = "\\x7fELF\\x01\\x01\\x01\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x02\\x00\\x03\\x00";
         mask = "\\xff\\xff\\xff\\xff\\xff\\xfe\\xfe\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\x00\\xfe\\xff\\xff\\xff";
