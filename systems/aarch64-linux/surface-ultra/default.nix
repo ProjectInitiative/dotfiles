@@ -73,14 +73,6 @@ with lib.${namespace};
 
   networking.hostName = "surface-ultra";
 
-  # Cap local builds so big Rust suites (ArtCraft: 20 cargo workspaces) do not
-  # OOM the 120 GiB box: each cargo build gets 5 jobs, 3 derivations at a time
-  # (15 of 20 logical cores). Daemon-wide, so orphaned builds stay capped too.
-  nix.settings = {
-    max-jobs = 3;
-    cores = 5;
-  };
-
   # Firmware/EC writes the RTC as local time; Linux defaults to UTC, which
   # caused every boot to start ~6 h slow until NTP corrected (and produced
   # phantom 6 h gaps in journals / watchdog jumps).
