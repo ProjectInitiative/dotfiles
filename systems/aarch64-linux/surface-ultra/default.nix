@@ -97,45 +97,11 @@ with lib.${namespace};
 
   # Lid-close behavior is controlled dynamically via the Insomnia Quick Settings
   # toggle (off = normal suspend on AC & battery; on = stay awake & lock/blank).
-
-  # Temporary AC/battery split for USB4 host routers (NVDA8100:0[0-2]):
-  # thunderbolt_platform calls pm_runtime_forbid() because there is no hotplug
-  # wake IRQ yet, so runtime-suspended routers miss TB4 dock hotplug. Keep them
-  # "on" on AC (docks work immediately) and "auto" on battery (~1.3 W awake
-  # saving). Proper long-term fix (Type-C/PD plug event or wake IRQ resuming the
-  # router) is tracked in docs/surface-ultra-bringup-backlog.md.
-  services.udev.extraRules =
-    let
-      # udevadm verify rejects inline `bash -c '... $d ...'` RUN values
-      # (the `$d` looks like a bad udev substitution), so keep the loop in a
-      # real script and pass only the mode as the argument.
-      sluUsb4PowerMode = pkgs.writeShellScript "slu-usb4-power-mode" ''
-        mode="$1"
-        for d in /sys/bus/platform/devices/NVDA8100:0[0-2]/power/control; do
-          [ -w "$d" ] && echo "$mode" > "$d"
-        done
-      '';
-    in
-    ''
-      ACTION=="change", SUBSYSTEM=="power_supply", KERNEL=="ADP1", ATTR{online}=="1", RUN+="${sluUsb4PowerMode} on"
-      ACTION=="change", SUBSYSTEM=="power_supply", KERNEL=="ADP1", ATTR{online}=="0", RUN+="${sluUsb4PowerMode} auto"
-    '';
-  systemd.services.slu-usb4-power-policy = {
-    description = "Set USB4 host router power/control based on AC state (ADP1)";
-    wantedBy = [ "multi-user.target" ];
-    serviceConfig = {
-      Type = "oneshot";
-      ExecStart = pkgs.writeShellScript "slu-usb4-power-policy" ''
-        mode="on"
-        if [ -r /sys/class/power_supply/ADP1/online ] && [ "$(< /sys/class/power_supply/ADP1/online)" = "0" ]; then
-          mode="auto"
-        fi
-        for d in /sys/bus/platform/devices/NVDA8100:0[0-2]/power/control; do
-          [ -w "$d" ] && echo "$mode" > "$d"
-        done
-      '';
-    };
-  };
+  #
+  # Note: temporary AC/battery slu-usb4-power-mode udev rule removed 2026-12-28
+  # because waking NVDA8100:0[0-2] from runtime suspend with a USB4 dock attached
+  # permanently wedges the host router for the boot (-ETIMEDOUT on config space).
+  # Re-enabling the ~1.3 W battery saving requires a proper USB4 wake/reset path.
 
   # ------------------------------------------------------------------
   # SLU hardware enablement (options defined in nixos-on-arm)
