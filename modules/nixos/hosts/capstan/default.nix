@@ -124,26 +124,13 @@ in
         message = "When bonding mode is 'mellanox', `bonding.mellanoxPcieAddress` must be set.";
       }
     ];
-    # GTX 1080/1080 Ti support uses the proprietary NVIDIA kernel module;
-    # the open kernel module does not support Pascal GPUs.
-    #
-    # 595.71.05 (nixpkgs 26.05 "stable") cannot build against Linux 7.2,
-    # which removed strncpy() from include/linux/string.h; nixpkgs#554125
-    # is still open, so pin the fixed 595.99.02 release from the upstream
-    # workaround in NixOS/nixpkgs#554125 / discourse topic 79845.
-    # Drop this override once nvidiaPackages.stable >= 595.99.02.
+    # GTX 1080/1080 Ti (Pascal) requires the proprietary 580.xx legacy branch:
+    # the open module does not support Pascal, and 595.xx dropped Pascal
+    # entirely ("supported through the NVIDIA 580.xx Legacy drivers").
     hardware.nvidia = mkIf cfg.nvidiaSupport (
       let
-        nvidiaArgs = {
-          version = "595.99.02";
-          sha256_64bit = "sha256-6HR3lYv3YwcFSTJL1a1slI66btIQ5EAFs+/4SUD24ew=";
-          sha256_aarch64 = "sha256-CCqHZTN2KNOZ4yZp2rDcuRJp9pHfRw47k4m4dWnS/2w=";
-          openSha256 = "sha256-T36x/jx8yQ8l3LFp1rZIrTfcSwbGy8YSAvXOUSptpb4=";
-          settingsSha256 = "sha256-GYCcnxfKPrTCrsmd25sMyzfC5cqJQJx0c31haooyTYM=";
-          persistencedSha256 = "sha256-VyKtF/HdHPQrHHK6opSO69M72LmnGZtauuchj9uuje8=";
-        };
-        nativeNvidia = pkgs.linuxPackages_latest.nvidiaPackages.mkDriver nvidiaArgs;
-        crossNvidia = config.boot.kernelPackages.nvidiaPackages.mkDriver nvidiaArgs;
+        nativeNvidia = pkgs.linuxPackages_latest.nvidiaPackages.legacy_580;
+        crossNvidia = config.boot.kernelPackages.nvidiaPackages.legacy_580;
       in
       {
         open = false;
@@ -336,6 +323,7 @@ in
     # users.users.YOUR_USER.extraGroups = [ "tss" ];  # tss group has access to TPM devices
 
     environment.systemPackages = with pkgs; [
+      kitty.terminfo
       lmdbCompact
       bcachefs-tools
       util-linux
