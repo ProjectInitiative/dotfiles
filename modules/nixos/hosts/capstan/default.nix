@@ -1,5 +1,6 @@
 {
   config,
+  inputs,
   lib,
   pkgs,
   namespace,
@@ -11,6 +12,20 @@ let
   cfg = config.${namespace}.hosts.capstan;
   sops = config.sops;
   lmdbCompact = pkgs.callPackage ../../../../packages/lmdb-compact { };
+  # Cross-compile ONLY the kernel (aarch64-linux -> x86_64-linux, zero FEX)
+  # when building capstan from an ARM host with CROSS_X86_KERNEL=true --impure.
+  # Every userspace package stays untouched x86_64-linux.
+  crossX86Kernel = builtins.getEnv "CROSS_X86_KERNEL" == "true";
+  kernelPkgs =
+    if crossX86Kernel then
+      import inputs.nixpkgs {
+        system = "aarch64-linux";
+        crossSystem = "x86_64-linux";
+        config.allowUnfree = true;
+      }
+    else
+      pkgs;
+  kernelBuildPkgs = kernelPkgs.buildPackages;
 
   nvmeDebugCollector = pkgs.writeShellApplication {
     name = "nvme-debug-collector";
@@ -117,18 +132,37 @@ in
     # is still open, so pin the fixed 595.99.02 release from the upstream
     # workaround in NixOS/nixpkgs#554125 / discourse topic 79845.
     # Drop this override once nvidiaPackages.stable >= 595.99.02.
-    hardware.nvidia = mkIf cfg.nvidiaSupport {
-      open = false;
-      modesetting.enable = true;
-      package = config.boot.kernelPackages.nvidiaPackages.mkDriver {
-        version = "595.99.02";
-        sha256_64bit = "sha256-6HR3lYv3YwcFSTJL1a1slI66btIQ5EAFs+/4SUD24ew=";
-        sha256_aarch64 = "sha256-CCqHZTN2KNOZ4yZp2rDcuRJp9pHfRw47k4m4dWnS/2w=";
-        openSha256 = "sha256-T36x/jx8yQ8l3LFp1rZIrTfcSwbGy8YSAvXOUSptpb4=";
-        settingsSha256 = "sha256-GYCcnxfKPrTCrsmd25sMyzfC5cqJQJx0c31haooyTYM=";
-        persistencedSha256 = "sha256-VyKtF/HdHPQrHHK6opSO69M72LmnGZtauuchj9uuje8=";
-      };
-    };
+    hardware.nvidia = mkIf cfg.nvidiaSupport (
+      let
+        nvidiaArgs = {
+          version = "595.99.02";
+          sha256_64bit = "sha256-6HR3lYv3YwcFSTJL1a1slI66btIQ5EAFs+/4SUD24ew=";
+          sha256_aarch64 = "sha256-CCqHZTN2KNOZ4yZp2rDcuRJp9pHfRw47k4m4dWnS/2w=";
+          openSha256 = "sha256-T36x/jx8yQ8l3LFp1rZIrTfcSwbGy8YSAvXOUSptpb4=";
+          settingsSha256 = "sha256-GYCcnxfKPrTCrsmd25sMyzfC5cqJQJx0c31haooyTYM=";
+          persistencedSha256 = "sha256-VyKtF/HdHPQrHHK6opSO69M72LmnGZtauuchj9uuje8=";
+        };
+        nativeNvidia = pkgs.linuxPackages_latest.nvidiaPackages.mkDriver nvidiaArgs;
+        crossNvidia = config.boot.kernelPackages.nvidiaPackages.mkDriver nvidiaArgs;
+      in
+      {
+        open = false;
+        modesetting.enable = true;
+        # When CROSS_X86_KERNEL=true, keep all NVIDIA userspace (nvidia-x11,
+        # lib32, nvidia-settings) on pure x86_64-linux (no duplicate cross glibc
+        # or broken cross nvidia-settings) while swapping ONLY the kernel module
+        # (.mod/.open) to the cross-compiled module built against crossKernel.
+        package =
+          if crossX86Kernel then
+            nativeNvidia.overrideAttrs (old: {
+              passthru = (old.passthru or { }) // {
+                inherit (crossNvidia) mod open;
+              };
+            })
+          else
+            crossNvidia;
+      }
+    );
     services.xserver.videoDrivers = mkIf cfg.nvidiaSupport [ "nvidia" ];
     boot.blacklistedKernelModules = mkIf cfg.nvidiaSupport [ "nouveau" ];
 
@@ -172,22 +206,28 @@ in
     # use latest kernel - required by bcachefs
     # Route CC through ccache with the shared /var/cache/ccache dir so
     # interrupted or patched custom kernel rebuilds reuse compiled objects
-    # (mirrors nixos-on-arm's ccache-cc shim).
+    # (mirrors nixos-on-arm's ccache-cc shim). When CROSS_X86_KERNEL=true
+    # (--impure), swap ONLY the kernel derivation to aarch64->x86_64 cross so
+    # the kernel compiles natively on ARM with zero FEX emulation while
+    # kernelPackages userspace (nvidia-x11, 32-bit libs, etc.) stays x86_64.
     boot.kernelPackages = pkgs.linuxPackages_latest.extend (_final: prev: {
-      kernel = prev.kernel.overrideAttrs (old: let
+      kernel =
+        (if crossX86Kernel then kernelPkgs.linuxPackages_latest.kernel else prev.kernel).overrideAttrs
+          (old: let
         ccEntry = lib.findFirst (f: lib.hasPrefix "CC=" f)
-          "CC=${pkgs.gcc}/bin/gcc" (old.makeFlags or [ ]);
+          "CC=${kernelBuildPkgs.stdenv.cc}/bin/${kernelBuildPkgs.stdenv.cc.targetPrefix}gcc"
+          (old.makeFlags or [ ]);
         realCc = lib.removePrefix "CC=" ccEntry;
-        ccacheCc = pkgs.writeShellScript "ccache-cc" ''
+        ccacheCc = kernelBuildPkgs.writeShellScript "ccache-cc" ''
           for a in "$@"; do
             case "$a" in
               *-Wa,--version*) exec ${realCc} "$@" ;;
             esac
           done
-          exec ${pkgs.ccache}/bin/ccache ${realCc} "$@"
+          exec ${kernelBuildPkgs.ccache}/bin/ccache ${realCc} "$@"
         '';
       in {
-        nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.ccache ];
+        nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ kernelBuildPkgs.ccache ];
         makeFlags = map (f:
           if lib.hasPrefix "CC=" f then "CC=${ccacheCc}" else f
         ) (old.makeFlags or [ ]);
@@ -203,7 +243,22 @@ in
           fi
         '';
       });
+    } // lib.optionalAttrs crossX86Kernel {
+      # bcachefs-tools-1.39.7 codegen only passes --target to clang in userspace
+      # mode; Kbuild mode passes flags verbatim after `--`, so clang defaulted
+      # to the build host triple (aarch64) instead of x86_64.
+      bcachefs = prev.bcachefs.overrideAttrs (old: {
+        postPatch = (old.postPatch or "") + ''
+          substituteInPlace src/fs/bcachefs/Makefile \
+            --replace-fail "-- \$(bcachefs-codegen-cflags)" \
+                           "-- --target=x86_64-unknown-linux-gnu \$(bcachefs-codegen-cflags)"
+        '';
+      });
     });
+
+    # Ensure NixOS's bcachefs module uses our patched kernelPackages.bcachefs
+    # when cross-compiling (default calls cfg.package.kernelModule directly).
+    boot.bcachefs.modulePackage = lib.mkIf crossX86Kernel config.boot.kernelPackages.bcachefs;
 
     nix.settings.extra-sandbox-paths = [
       "/var/cache/ccache"
