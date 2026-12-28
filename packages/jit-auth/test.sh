@@ -37,6 +37,18 @@ case "\$1" in
       echo '{"status": "unauthenticated"}'
     fi ;;
   unlock)
+    # Optional gopass path: if --passwordenv was passed, the named env var
+    # must hold the fake gopass password (scoped to this child only).
+    pvname=""
+    prev=""
+    for a in "\$@"; do
+      [ "\$prev" = "--passwordenv" ] && pvname="\$a"
+      prev="\$a"
+    done
+    if [ -n "\$pvname" ]; then
+      [ "\$(printenv "\$pvname")" = "fake-gopass-password" ] || { echo "bad passwordenv" >&2; exit 1; }
+      echo "unlock:\$pvname:env-ok" >> "$work/pwenv.log"
+    fi
     # Warm-cache unlock: only succeeds if a fake login has run (marker file)
     # and the cache is not flagged hollow by the test.
     # .empty-unlock models bw 2026.x returning rc=0 with NO session key on
@@ -49,7 +61,27 @@ case "\$1" in
     else
       echo "You are not logged in." >&2; exit 1
     fi ;;
-  login)  echo "fake-session-token"; printf '{"global_account_accounts":{"u1":{"email":"x@y"}},"user_u1_ciphers_ciphers":{"c1":{"name":"n"}},"user_u1_token_accessToken":"t"}' > "\$BITWARDENCLI_APPDATA_DIR/data.json"; touch "\$BITWARDENCLI_APPDATA_DIR/.has-account" ;;
+  login)
+    if [ "\${2:-}" = "--apikey" ]; then
+      if [ -f "$work/apikey.fail" ]; then
+        echo "bw: apikey rejected" >&2; exit 1
+      fi
+      [ "\${BW_CLIENTID:-}" = "user.fake-id" ] && [ "\${BW_CLIENTSECRET:-}" = "fake-secret" ] || { echo "bad apikey env" >&2; exit 1; }
+      echo "login:apikey:env-ok" >> "$work/pwenv.log"
+      printf '{"global_account_accounts":{"u1":{"email":"x@y"}},"user_u1_ciphers_ciphers":{"c1":{"name":"n"}},"user_u1_token_accessToken":"t"}' > "\$BITWARDENCLI_APPDATA_DIR/data.json"; touch "\$BITWARDENCLI_APPDATA_DIR/.has-account"
+      exit 0
+    fi
+    pvname=""
+    prev=""
+    for a in "\$@"; do
+      [ "\$prev" = "--passwordenv" ] && pvname="\$a"
+      prev="\$a"
+    done
+    if [ -n "\$pvname" ]; then
+      [ "\$(printenv "\$pvname")" = "fake-gopass-password" ] || { echo "bad passwordenv" >&2; exit 1; }
+      echo "login:\$pvname:arg2=\${2:-none}:env-ok" >> "$work/pwenv.log"
+    fi
+    echo "fake-session-token"; printf '{"global_account_accounts":{"u1":{"email":"x@y"}},"user_u1_ciphers_ciphers":{"c1":{"name":"n"}},"user_u1_token_accessToken":"t"}' > "\$BITWARDENCLI_APPDATA_DIR/data.json"; touch "\$BITWARDENCLI_APPDATA_DIR/.has-account" ;;
   sync)   exit 0 ;;
   get)
     item="\$3"
@@ -66,6 +98,22 @@ EOF
 chmod +x "$work/fakebin/bw"
 
 # --- fake wrapped tools --------------------------------------------------
+
+# --- fake `fido2-keyring-get` -------------------------------------------
+cat > "$work/fakebin/fido2-keyring-get" <<EOF
+#!/usr/bin/env bash
+[ -f "$work/keyring.fail" ] && { echo "fido2-keyring: failed" >&2; exit 1; }
+if [ -f "$work/keyring.apikey" ]; then
+  printf 'user.fake-id\nfake-secret\nfake-gopass-password\nkyle@example.invalid\n'
+else
+  printf 'kyle@example.invalid\nfake-gopass-password\n'
+fi
+EOF
+chmod +x "$work/fakebin/fido2-keyring-get"
+
+export JIT_KEYRING_ENABLE=0
+export JIT_KEYRING_ENTRY="bitwarden/credentials"
+export JIT_KEYRING_GET_BIN="$work/fakebin/fido2-keyring-get"
 # kubectl: reads KUBECONFIG (/proc/self/fd/N), reports content; the
 # "use-context" / "use-namespace" modes MUTATE the file in place (truncate +
 # rewrite, like client-go/kubectx do) to verify shared mutable state.
@@ -139,6 +187,10 @@ env > "$work/child-env.txt"
 [ -z "\${KUBECONFIG_RAW:-}" ] || echo KUBECONFIG_RAW_LEAK
 [ -z "\${KUBECONFIG:-}" ] || echo GLOBAL_KUBECONFIG_LEAK
 [ -z "\${BAO_TOKEN:-}" ] || echo BAO_TOKEN_LEAK
+[ -z "\${BW_PASSWORD:-}" ] || echo BW_PASSWORD_LEAK
+[ -z "\${BW_CLIENTID:-}" ] || echo BW_CLIENTID_LEAK
+[ -z "\${BW_CLIENTSECRET:-}" ] || echo BW_CLIENTSECRET_LEAK
+[ -z "\${GOPASS_PW:-}" ] || echo GOPASS_PW_LEAK
 grep -q 'context: one' "$work/child-env.txt" && echo ENV_CONTENT_LEAK
 true
 EOF
@@ -328,4 +380,51 @@ out3="$(PATH="$work/fakebin:$work/jitauth-bin:$PATH" XDG_RUNTIME_DIR="$XDG_RUNTI
 echo "$out3" | grep -q KUBECTL_NOT_WRAPPED && fail_test "k8s-auth alias: kubectl not wrapped: $out3"
 pass "single-app alias k8s-auth works (kubectl wrapped, real binary)"
 
+# 11. optional decoupled keyring lookup (fido2-keyring-get): warm-cache unlock
+# passes BW_PASSWORD via --passwordenv scoped to the single bw child.
+rm -f "$work/pwenv.log" "$work/keyring.fail"
+rm -rf "$BITWARDENCLI_APPDATA_DIR"; mkdir -p "$BITWARDENCLI_APPDATA_DIR"
+echo '{}' > "$BITWARDENCLI_APPDATA_DIR/data.json"; touch "$BITWARDENCLI_APPDATA_DIR/.has-account"
+out_gp="$(JIT_KEYRING_ENABLE=1 SHELL="$work/session.sh" jit-auth-run 2>&1)" || fail_test "keyring unlock path failed: $out_gp"
+grep -q "unlock:BW_PASSWORD:env-ok" "$work/pwenv.log" || fail_test "keyring unlock did not pass BW_PASSWORD via --passwordenv: $(cat "$work/pwenv.log" 2>/dev/null)"
+grep -q "BW_PASSWORD_LEAK" "$work/child-env.txt" && fail_test "BW_PASSWORD leaked into session shell env"
+grep -q "GOPASS_PW_LEAK" "$work/child-env.txt" && fail_test "KEYRING_PW leaked into session shell env"
+pass "keyring unlock path: --passwordenv scoped to one bw child, not exported"
+
+# 11a. keyring + fresh login: email + password come from the single entry; 2FA
+# remains with bw.
+rm -f "$work/pwenv.log"
+rm -rf "$BITWARDENCLI_APPDATA_DIR"; mkdir -p "$BITWARDENCLI_APPDATA_DIR"
+out_gpl="$(JIT_KEYRING_ENABLE=1 SHELL="$work/session.sh" jit-auth-run 2>&1)" || fail_test "keyring login path failed: $out_gpl"
+grep -q "login:BW_PASSWORD:arg2=kyle@example.invalid:env-ok" "$work/pwenv.log" || fail_test "keyring login did not pass email + --passwordenv: $(cat "$work/pwenv.log" 2>/dev/null)"
+pass "keyring login path: email and password from single entry, scoped to bw login"
+
+# 11b. keyring failure fallback: failing helper must fall back to interactive
+# bw (no --passwordenv), still unlock and complete the session.
+rm -f "$work/pwenv.log"; touch "$work/keyring.fail"
+rm -rf "$BITWARDENCLI_APPDATA_DIR"; mkdir -p "$BITWARDENCLI_APPDATA_DIR"
+echo '{}' > "$BITWARDENCLI_APPDATA_DIR/data.json"; touch "$BITWARDENCLI_APPDATA_DIR/.has-account"
+out_gpf="$(JIT_KEYRING_ENABLE=1 SHELL="$work/session.sh" jit-auth-run 2>&1)" || fail_test "keyring failure fallback failed: $out_gpf"
+[ ! -s "$work/pwenv.log" ] || fail_test "failing keyring still passed --passwordenv: $(cat "$work/pwenv.log")"
+echo "$out_gpf" | grep -q "ran:get" || fail_test "keyring failure fallback did not complete session"
+rm -f "$work/keyring.fail"
+pass "keyring failure falls back to interactive bw unlock without --passwordenv"
+
+# 12. API key mode (4-line format): bypasses email + 2FA, unlocks with pw,
+# never leaks BW_CLIENTID / BW_CLIENTSECRET / BW_PASSWORD to session shell.
+rm -f "$work/pwenv.log" "$work/apikey.fail"; touch "$work/keyring.apikey"
+rm -rf "$BITWARDENCLI_APPDATA_DIR"; mkdir -p "$BITWARDENCLI_APPDATA_DIR"
+out_ak="$(JIT_KEYRING_ENABLE=1 SHELL="$work/session.sh" jit-auth-run 2>&1)" || fail_test "apikey login failed: $out_ak"
+grep -q "login:apikey:env-ok" "$work/pwenv.log" || fail_test "apikey login not invoked: $(cat "$work/pwenv.log" 2>/dev/null)"
+grep -q "unlock:BW_PASSWORD:env-ok" "$work/pwenv.log" || fail_test "unlock after apikey did not pass BW_PASSWORD: $(cat "$work/pwenv.log" 2>/dev/null)"
+grep -qE "BW_CLIENTID_LEAK|BW_CLIENTSECRET_LEAK|BW_PASSWORD_LEAK" "$work/child-env.txt" && fail_test "API key or password leaked into session shell env"
+pass "apikey login path: --apikey + unlock, zero secret leaks"
+
+# 12a. API key failure -> falls back to line-4 email + pw + 2FA (same touch!)
+rm -f "$work/pwenv.log"; touch "$work/apikey.fail" "$work/keyring.apikey"
+rm -rf "$BITWARDENCLI_APPDATA_DIR"; mkdir -p "$BITWARDENCLI_APPDATA_DIR"
+out_akf="$(JIT_KEYRING_ENABLE=1 SHELL="$work/session.sh" jit-auth-run 2>&1)" || fail_test "apikey fallback failed: $out_akf"
+grep -q "login:BW_PASSWORD:arg2=kyle@example.invalid:env-ok" "$work/pwenv.log" || fail_test "apikey failure did not fall back to email+pw: $(cat "$work/pwenv.log" 2>/dev/null)"
+rm -f "$work/apikey.fail" "$work/keyring.apikey"
+pass "apikey failure falls back to stored email+password+2FA"
 echo "ALL TESTS PASSED"

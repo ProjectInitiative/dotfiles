@@ -65,6 +65,7 @@ in
 
       security = {
         sops = enabled;
+        fido2-keyring = enabled;
         bitwarden = {
           enable = true;
           kubernetes.kubeconfigItem = "3ab9fe60-6a48-477b-bf2d-b4d10040ae6c";
@@ -74,6 +75,12 @@ in
             tokenItem = "db6764da-f16c-4325-ae2a-b4e201561ca8";
             address = "http://openbao-ts.taildeab2.ts.net";
             namespace = "production";
+          };
+          # Optional external local keyring lookup (projectinitiative.security.fido2-keyring);
+          # entry name only — no email or password in git.
+          keyring = {
+            enable = true;
+            entry = "bitwarden/credentials";
           };
         };
       };

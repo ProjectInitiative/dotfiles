@@ -97,6 +97,42 @@ projectinitiative.security.bitwarden = {
 };
 ```
 
+### Optional: External FIDO2 keyring (`fido2-keyring` / `passage`)
+
+`jit-auth` stays decoupled from the keyring itself — it simply invokes
+`fido2-keyring-get <entry>` once per `bw login` / `bw unlock` and passes
+credentials only to the single `bw` child process (never exported, never on
+disk, never logged). 3-tier login fallback from **one** PIN + touch:
+
+1. **API key mode** (line 1 starts with `user.`): `client_id` / `client_secret`
+   / `master_password` / optional `email` → `bw login --apikey` + `bw unlock`
+   (no email, no 2FA prompt).
+2. **Email/password fallback** (2-line format, or line 4 when API key fails):
+   `bw login <email> --passwordenv BW_PASSWORD` (interactive 2FA).
+3. **Manual interactive fallback** (no keyring entry or decrypt failure):
+   normal `bw login --raw` / `bw unlock --raw`.
+
+See `projectinitiative.security.fido2-keyring` (`packages/fido2-keyring`) for
+multi-key enrollment (`primary`, `backup`, `nano`) using standard `passage`
+layout (`~/.passage/identities` + `~/.passage/store/.age-recipients`):
+
+```sh
+fido2-keyring-add primary                     # or --import ~/.config/jit-auth/fido2-identity.txt
+fido2-keyring-set bitwarden/credentials --bw-apikey  # or --lines for email+pw only
+fido2-keyring-add backup                      # auto-reencrypts store so backup key works too
+fido2-keyring-ls
+```
+
+Enable in Nix (entry name only — no email or password in git):
+
+```nix
+projectinitiative.security.fido2-keyring.enable = true;
+projectinitiative.security.bitwarden.keyring = {
+  enable = true;
+  entry = "bitwarden/credentials";
+};
+```
+
 The raw kubeconfig / rclone.conf live in the vault as **secure notes**. To
 change extraction (e.g. a custom field), edit `bw_fetch_config()` in
 `packages/jit-auth/jit-auth-run`.

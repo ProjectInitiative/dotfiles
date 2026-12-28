@@ -131,6 +131,9 @@ let
     baoBitwardenItem = cfg.bao.tokenItem;
     baoAddress = cfg.bao.address;
     baoNamespace = cfg.bao.namespace;
+    keyringEnable = cfg.keyring.enable;
+    keyringEntry = cfg.keyring.entry;
+    keyringGetBin = "${cfg.keyring.getCommand}";
   };
 in
 {
@@ -152,6 +155,18 @@ in
       mkOpt (types.nullOr types.path) null
         "Custom rbw config file; when null a standard one is generated.";
 
+
+    keyring = {
+      enable =
+        mkOpt types.bool false
+          "Read Bitwarden email (line 1) and master password (line 2) from an external local keyring helper (e.g. fido2-keyring-get). Falls back to interactive bw prompts on any failure.";
+      entry =
+        mkOpt types.str "bitwarden/credentials"
+          "Keyring entry name holding line 1 = Bitwarden email, line 2 = master password (value never stored in Nix/git).";
+      getCommand =
+        mkOpt types.str "fido2-keyring-get"
+          "Executable invoked as `<getCommand> <entry>` to print credentials to stdout on one-shot login/unlock.";
+    };
     rclone = {
       enable =
         mkOpt types.bool true

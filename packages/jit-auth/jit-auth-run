@@ -46,6 +46,15 @@ WRAPPERS="${JIT_WRAPPERS:?JIT_WRAPPERS not set}"
 BINDINGS="${JIT_BINDINGS:-}"
 BROKER="${JIT_BROKER:?JIT_BROKER not set}"
 
+# Optional decoupled local keyring lookup (e.g. `fido2-keyring-get <entry>`).
+# Entry returns line 1 = Bitwarden email, line 2 = master password. Values are
+# read one-shot into local vars and passed only to the single child `bw`
+# process via BW_PASSWORD / --passwordenv — never exported, never written to
+# disk, never logged.
+KEYRING_ENABLE="${JIT_KEYRING_ENABLE:-@keyringEnable@}"
+KEYRING_ENTRY="${JIT_KEYRING_ENTRY:-@keyringEntry@}"
+KEYRING_GET_BIN="${JIT_KEYRING_GET_BIN:-@keyringGetBin@}"
+
 msg() { printf '%s\n' "$*"; }
 fail() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
@@ -60,6 +69,102 @@ for var in ${JIT_REQUIRED_ENV:-}; do
   [ -n "${!var:-}" ] || fail "$var is not set (static session config — set it in the module options)"
 done
 
+
+# Calls the external keyring helper (`fido2-keyring-get <entry>`) once so a
+# single FIDO2 PIN + touch serves the full fallback chain. Supported formats:
+#   - API key mode (line 1 starts with "user."):
+#       line 1 = BW_CLIENTID (user.<uuid>)
+#       line 2 = BW_CLIENTSECRET
+#       line 3 = Bitwarden master password
+#       line 4 = optional Bitwarden email (fallback to email+pw+2FA)
+#   - Email/password mode (legacy 2-line format):
+#       line 1 = Bitwarden email
+#       line 2 = Bitwarden master password
+# Stderr stays attached so FIDO2 PIN / touch prompts are visible to the user.
+keyring_fetch() {
+  [ "$KEYRING_ENABLE" = "1" ] || return 1
+  [ -n "$KEYRING_ENTRY" ] || return 1
+  command -v "$KEYRING_GET_BIN" >/dev/null 2>&1 || return 1
+  local raw l1 l2 l3 l4
+  raw="$("$KEYRING_GET_BIN" "$KEYRING_ENTRY")" || return 1
+  l1="$(printf '%s\n' "$raw" | sed -n '1p')"
+  l2="$(printf '%s\n' "$raw" | sed -n '2p')"
+  l3="$(printf '%s\n' "$raw" | sed -n '3p')"
+  l4="$(printf '%s\n' "$raw" | sed -n '4p')"
+  unset raw
+  KEYRING_CLIENT_ID="" KEYRING_CLIENT_SECRET="" KEYRING_EMAIL="" KEYRING_PW=""
+  case "$l1" in
+    user.*)
+      KEYRING_CLIENT_ID="$l1"
+      KEYRING_CLIENT_SECRET="$l2"
+      KEYRING_PW="$l3"
+      KEYRING_EMAIL="$l4"
+      ;;
+    *)
+      KEYRING_EMAIL="$l1"
+      KEYRING_PW="$l2"
+      ;;
+  esac
+  unset l1 l2 l3 l4
+  [ -n "$KEYRING_PW" ] || { unset KEYRING_CLIENT_ID KEYRING_CLIENT_SECRET KEYRING_EMAIL KEYRING_PW; return 1; }
+  return 0
+}
+
+# One-shot login with 3-tier fallback (1 PIN + 1 touch total):
+#   1. Bitwarden personal API key (`bw login --apikey` + `bw unlock`) — no 2FA
+#   2. Email + password from keyring (`bw login <email> --passwordenv`) — interactive 2FA
+#   3. Manual interactive `bw login --raw`
+bw_login_once() {
+  local cid="" csec="" pw="" email="" rc=0
+  if keyring_fetch; then
+    cid="$KEYRING_CLIENT_ID"; csec="$KEYRING_CLIENT_SECRET"
+    pw="$KEYRING_PW"; email="$KEYRING_EMAIL"
+    unset KEYRING_CLIENT_ID KEYRING_CLIENT_SECRET KEYRING_PW KEYRING_EMAIL
+
+    if [ -n "$cid" ] && [ -n "$csec" ]; then
+      printf '🔑 keyring: logging in with Bitwarden API key (no 2FA)\n' >&2
+      if BW_CLIENTID="$cid" BW_CLIENTSECRET="$csec" bw login --apikey >/dev/null; then
+        unset cid csec
+        rc=0
+        BW_PASSWORD="$pw" bw unlock --passwordenv BW_PASSWORD --raw || rc=$?
+        unset pw email
+        [ "$rc" -eq 0 ] && return 0
+        printf '⚠️  unlock after API key login failed — falling back to interactive login...\n' >&2
+        bw login --raw
+        return $?
+      fi
+      unset cid csec
+      printf '⚠️  API key login failed — trying email/password + 2FA fallback...\n' >&2
+    fi
+
+    if [ -n "$email" ]; then
+      printf '🔑 keyring: using stored Bitwarden email/password (2FA may prompt)\n' >&2
+      rc=0
+      BW_PASSWORD="$pw" bw login "$email" --passwordenv BW_PASSWORD --raw || rc=$?
+      unset pw email
+      [ "$rc" -eq 0 ] && return 0
+      printf '⚠️  keyring email/password login failed — falling back to interactive login...\n' >&2
+    else
+      unset pw email
+    fi
+  fi
+  bw login --raw
+}
+
+# One-shot unlock: same scoping/fallback contract as bw_login_once.
+bw_unlock_once() {
+  local pw rc=0
+  if keyring_fetch; then
+    pw="$KEYRING_PW"
+    unset KEYRING_CLIENT_ID KEYRING_CLIENT_SECRET KEYRING_PW KEYRING_EMAIL
+    printf '🔑 keyring: using stored Bitwarden password\n' >&2
+    BW_PASSWORD="$pw" bw unlock --passwordenv BW_PASSWORD --raw || rc=$?
+    unset pw
+    [ "$rc" -eq 0 ] && return 0
+    printf '⚠️  keyring unlock attempt failed — falling back to interactive unlock...\n' >&2
+  fi
+  bw unlock --raw
+}
 RUNTIME_BASE="$XDG_RUNTIME_DIR/jit-auth-$SESSION-$$"
 BIN_DIR="$RUNTIME_BASE/bin"
 mkdir -p "$BIN_DIR"
@@ -174,7 +279,7 @@ if [ ! -f "$BITWARDENCLI_APPDATA_DIR/data.json" ]; then
   # data.json into the RAM cache and yields a session key directly (--raw).
   # Every later session this boot takes the plain-unlock path below.
   msg "📥 No vault cache yet — full login (2FA may prompt)..."
-  BW_SESSION="$(bw login --raw)" || { unset BW_SESSION; fail "bw login failed"; }
+  BW_SESSION="$(bw_login_once)" || { unset BW_SESSION; fail "bw login failed"; }
   # Post-login sanity: the login must have actually populated the vault.
   # Positive check = a real vault READ (`bw get` on the first slot); `bw
   # status` can lie (reports unlocked over a stripped vault on some builds,
@@ -193,12 +298,12 @@ else
   # (hollow cache after a partial login, or a CLI state migration). Treat an
   # empty session key the same as a failed unlock: the cache is not usable,
   # so fall back to a full re-login instead of dead-ending.
-  BW_SESSION="$(bw unlock --raw)" || BW_SESSION=""
+  BW_SESSION="$(bw_unlock_once)" || BW_SESSION=""
   if [ -z "$BW_SESSION" ]; then
     unset BW_SESSION
     msg "⚠️  unlock failed — falling back to full login (2FA may prompt)..."
     rm -f "$BITWARDENCLI_APPDATA_DIR/data.json"
-    BW_SESSION="$(bw login --raw)" || fail "bw login failed"
+    BW_SESSION="$(bw_login_once)" || fail "bw login failed"
   fi
 fi
 [ -n "$BW_SESSION" ] || { unset BW_SESSION; fail "failed to unlock Bitwarden"; }

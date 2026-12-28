@@ -21,6 +21,11 @@
   baoAddress ? "",
   # Optional OpenBao namespace (BAO_NAMESPACE). Exported only when set.
   baoNamespace ? "",
+  # Optional external local keyring lookup (e.g. `fido2-keyring-get <entry>`).
+  # Entry name only — line 1 = Bitwarden email, line 2 = master password.
+  keyringEnable ? false,
+  keyringEntry ? "bitwarden/credentials",
+  keyringGetBin ? "fido2-keyring-get",
 }:
 
 # jit-auth — temporary authenticated development shells.
@@ -119,7 +124,11 @@ stdenv.mkDerivation {
       mkdir -p $out/bin/auth-fragments
 
       install -Dm755 ${./jit-auth-broker} $out/bin/jit-auth-broker
-      install -Dm755 ${./jit-auth-run} $out/bin/jit-auth-run
+      substitute ${./jit-auth-run} $out/bin/jit-auth-run \
+        --subst-var-by keyringEnable ${if keyringEnable then "1" else "0"} \
+        --subst-var-by keyringEntry "${keyringEntry}" \
+        --subst-var-by keyringGetBin "${keyringGetBin}"
+      chmod +x $out/bin/jit-auth-run
       patchShebangs $out/bin
 
       # make_fragment <app> <secrets> <wrappers> <bindings> <required_env> <static_env>
