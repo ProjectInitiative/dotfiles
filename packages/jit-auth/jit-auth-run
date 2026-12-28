@@ -3,10 +3,15 @@
 # JIT_* environment variables set by the thin Nix-built frontends).
 #
 #   JIT_SESSION_NAME   short label (k8s, rclone, bao, ...) for messages/prompt
-#   JIT_SECRETS        space-separated "slot:BW_ITEM" pairs; EACH slot is one
-#                      Bitwarden secure note and gets its own broker + memfd.
+#   JIT_SECRETS        space-separated slot specs; EACH slot gets its own
+#                      broker + memfd. Formats:
+#                        slot:<BW_ITEM>                Bitwarden note (default)
+#                        slot:bw:<BW_ITEM>             Bitwarden note (explicit)
+#                        slot:bao:<path>#<field>       OpenBao KV read via jq
+#                        slot:bao-self                 minted OpenBao session token
 #                      This is what makes combo sessions (openbao + k8s, ...)
-#                      possible: unlock once, fetch every item once, wrap all.
+#                      possible: unlock each needed backend once, fetch every
+#                      item once, wrap all.
 #   JIT_WRAPPERS       space-separated "cmd:/abs/path" pairs to wrap via PATH
 #   JIT_BINDINGS       space-separated "cmd:VAR=slot" pairs binding each
 #                      wrapped command to its credential slot(s):
@@ -18,6 +23,10 @@
 #   JIT_REQUIRED_ENV   optional space-separated env var names that must be
 #                      set (non-secret static config, e.g. BAO_ADDR) — the
 #                      frontend exports them; this is a fail-fast check only.
+#   JIT_WRITEBACK_SLOTS optional space-separated slot names whose final memfd
+#                      content is written back to the upstream store on exit
+#                      IF changed and non-empty (OpenBao KV v2 uses CAS;
+#                      Bitwarden updates item .notes).
 #   JIT_BROKER         path to jit-auth-broker
 #
 # Lifecycle: unlock Bitwarden once -> fetch EVERY item once -> hand each one
@@ -54,15 +63,18 @@ BROKER="${JIT_BROKER:?JIT_BROKER not set}"
 KEYRING_ENABLE="${JIT_KEYRING_ENABLE:-@keyringEnable@}"
 KEYRING_ENTRY="${JIT_KEYRING_ENTRY:-@keyringEntry@}"
 KEYRING_GET_BIN="${JIT_KEYRING_GET_BIN:-@keyringGetBin@}"
+BAO_KEYRING_ENABLE="${JIT_BAO_KEYRING_ENABLE:-@baoKeyringEnable@}"
+BAO_KEYRING_ENTRY="${JIT_BAO_KEYRING_ENTRY:-@baoKeyringEntry@}"
+BAO_AUTH_MOUNT="${JIT_BAO_AUTH_MOUNT:-@baoAuthMount@}"
+BAO_REVOKE_ON_EXIT="${JIT_BAO_REVOKE_ON_EXIT:-1}"
 
 msg() { printf '%s\n' "$*"; }
 fail() { printf 'error: %s\n' "$*" >&2; exit 1; }
 
-[ -n "$SECRETS" ] || fail "$SESSION auth is not configured: set the Bitwarden item(s) in the module options"
+[ -n "$SECRETS" ] || fail "$SESSION auth is not configured: set the secret item(s) in the module options"
 [ -n "$WRAPPERS" ] || fail "$SESSION auth is not configured: no wrapped commands"
 [ -n "$BINDINGS" ] || fail "$SESSION auth is not configured: no credential bindings"
 [ -d "${XDG_RUNTIME_DIR:-}" ] || fail "XDG_RUNTIME_DIR is not set"
-command -v bw >/dev/null 2>&1 || fail "bitwarden CLI (bw) not found in PATH"
 
 # Fail fast on missing static (non-secret) config the session depends on.
 for var in ${JIT_REQUIRED_ENV:-}; do
@@ -170,41 +182,91 @@ BIN_DIR="$RUNTIME_BASE/bin"
 mkdir -p "$BIN_DIR"
 chmod 700 "$RUNTIME_BASE"
 
-# Bitwarden CLI state lives in RAM, never on disk: BITWARDENCLI_APPDATA_DIR
-# (where bw keeps data.json — its encrypted vault cache) points at a FIXED
-# tmpfs path under /run/user, shared by ALL jit-auth sessions and by any
-# in-session manual `bw` (the env var is inherited by the session shell).
-# The vault is downloaded ONCE PER BOOT: the first session after a reboot
-# finds no cache and does a full `bw login` (2FA as configured); every later
-# session just `bw unlock`s (master password only) against the warm cache.
-# On reboot the tmpfs empties and the next session re-logins — no encrypted
-# vault copies persist anywhere. The vault cache is shared; the SECRETS are
-# not: each session's configs still live only in broker memfds, exactly
-# as before. (macOS has no /run/user; a hdiutil ram:// disk would be needed
-# there. This fleet is Linux-only — see the module's platforms.)
-export BITWARDENCLI_APPDATA_DIR="${BITWARDENCLI_APPDATA_DIR:-/run/user/$(id -u)/bitwarden}"
-mkdir -p "$BITWARDENCLI_APPDATA_DIR" || fail "cannot create tmpfs vault cache dir (is /run/user/<uid> mounted?)"
-chmod 700 "$BITWARDENCLI_APPDATA_DIR" 2>/dev/null || true
-
-declare -A SLOT_ITEM SLOT_CONFIG SLOT_PID SLOT_SOCKET
+declare -A SLOT_SOURCE SLOT_ITEM SLOT_CONFIG SLOT_PID SLOT_SOCKET
+declare -A SLOT_WRITEBACK SLOT_INIT_HASH SLOT_BAO_DATA SLOT_BAO_VERSION
+NEED_BW=0
+NEED_BAO=0
+NEED_BW_WRITEBACK=0
+HAS_WRITEBACK=0
+BAO_SESSION_TOKEN=""
+BAO_AUTH_MINTED=0
+BW_SESSION=""
+CLEANUP_DONE=0
 
 # ── Parse secret slots ────────────────────────────────────────────────────
 for entry in $SECRETS; do
   slot="${entry%%:*}"
-  item="${entry#*:}"
-  [ -n "$slot" ] && [ "$slot" != "$entry" ] || fail "malformed JIT_SECRETS entry: $entry (want slot:BW_ITEM)"
-  [ -n "$item" ] && [ "$item" != "REPLACE-ME" ] || fail "slot '$slot' has no Bitwarden item (set it in the module options)"
+  rest="${entry#*:}"
+  [ -n "$slot" ] && [ "$slot" != "$entry" ] || fail "malformed JIT_SECRETS entry: $entry (want slot:<spec>)"
+  [ -n "$rest" ] && [ "$rest" != "REPLACE-ME" ] || fail "slot '$slot' has no secret configured (set it in the module options)"
   # shellcheck disable=SC2199
   [ -z "${SLOT_ITEM[$slot]+x}" ] || fail "duplicate secret slot: $slot"
-  SLOT_ITEM[$slot]="$item"
+  case "$rest" in
+    bao-self)
+      SLOT_SOURCE[$slot]="bao-self"
+      SLOT_ITEM[$slot]="self"
+      NEED_BAO=1
+      ;;
+    bao:*)
+      spec="${rest#bao:}"
+      bao_path="${spec%%#*}"
+      bao_field=""
+      [[ "$spec" == *#* ]] && bao_field="${spec#*#}"
+      [ -n "$bao_path" ] && [ "$bao_path" != "REPLACE-ME" ] || fail "slot '$slot' has empty OpenBao path (want bao:<path>#<field>)"
+      [ -n "$bao_field" ] || fail "slot '$slot' missing OpenBao field (want bao:<path>#<field>)"
+      SLOT_SOURCE[$slot]="bao"
+      SLOT_ITEM[$slot]="$spec"
+      NEED_BAO=1
+      ;;
+    bw:*)
+      item="${rest#bw:}"
+      [ -n "$item" ] && [ "$item" != "REPLACE-ME" ] || fail "slot '$slot' has no Bitwarden item (set it in the module options)"
+      SLOT_SOURCE[$slot]="bw"
+      SLOT_ITEM[$slot]="$item"
+      NEED_BW=1
+      ;;
+    *)
+      SLOT_SOURCE[$slot]="bw"
+      SLOT_ITEM[$slot]="$rest"
+      NEED_BW=1
+      ;;
+  esac
 done
 [ "${#SLOT_ITEM[@]}" -gt 0 ] || fail "no secret slots configured"
-# First slot (lexicographic): used for the post-login/post-sync positive
-# vault-read sanity checks (a real `bw get` is the only trustworthy cache
-# check).
-SLOT_FIRST=""
+
+# ── Parse opt-in writeback slots ──────────────────────────────────────────
+for _wb in ${JIT_WRITEBACK_SLOTS:-}; do
+  [ -n "${SLOT_ITEM[$_wb]+x}" ] || fail "JIT_WRITEBACK_SLOTS references unknown slot: $_wb"
+  [ "${SLOT_SOURCE[$_wb]}" != "bao-self" ] || fail "slot '$_wb' (bao-self) does not support writeback"
+  SLOT_WRITEBACK[$_wb]=1
+  HAS_WRITEBACK=1
+  [ "${SLOT_SOURCE[$_wb]}" = "bw" ] && NEED_BW_WRITEBACK=1
+done
+
+if [ "$NEED_BW_WRITEBACK" -eq 1 ]; then
+  command -v jq >/dev/null 2>&1 || fail "jq not found in PATH (required for Bitwarden writeback)"
+fi
+
+if [ "$NEED_BW" -eq 1 ]; then
+  command -v bw >/dev/null 2>&1 || fail "bitwarden CLI (bw) not found in PATH"
+  # Bitwarden CLI state lives in RAM, never on disk (tmpfs under /run/user).
+  export BITWARDENCLI_APPDATA_DIR="${BITWARDENCLI_APPDATA_DIR:-/run/user/$(id -u)/bitwarden}"
+  mkdir -p "$BITWARDENCLI_APPDATA_DIR" || fail "cannot create tmpfs vault cache dir (is /run/user/<uid> mounted?)"
+  chmod 700 "$BITWARDENCLI_APPDATA_DIR" 2>/dev/null || true
+fi
+
+if [ "$NEED_BAO" -eq 1 ]; then
+  command -v bao >/dev/null 2>&1 || fail "openbao CLI (bao) not found in PATH"
+  command -v jq >/dev/null 2>&1 || fail "jq not found in PATH (required for OpenBao slots)"
+  [ -n "${BAO_ADDR:-}" ] || fail "BAO_ADDR is not set (required for OpenBao slots)"
+fi
+
+# First Bitwarden slot (lexicographic): used for the post-login/post-sync
+# positive vault-read sanity checks.
+BW_SLOT_FIRST=""
 for _slot in "${!SLOT_ITEM[@]}"; do
-  [[ -z "$SLOT_FIRST" || "$_slot" < "$SLOT_FIRST" ]] && SLOT_FIRST="$_slot"
+  [ "${SLOT_SOURCE[$_slot]}" = "bw" ] || continue
+  [[ -z "$BW_SLOT_FIRST" || "$_slot" < "$BW_SLOT_FIRST" ]] && BW_SLOT_FIRST="$_slot"
 done
 
 # ── Parse bindings: cmd:VAR=slot (fd path) or cmd:VAR=+slot (literal) ─────
@@ -235,7 +297,95 @@ done
 
 # ── Lifecycle traps ───────────────────────────────────────────────────────
 BROKER_PIDS=()
+run_writebacks() {
+  local slot sock new_val new_hash
+  local -a ns_args=()
+  [ -n "${BAO_NAMESPACE:-}" ] && ns_args=(-namespace="$BAO_NAMESPACE")
+
+  for slot in "${!SLOT_WRITEBACK[@]}"; do
+    sock="${SLOT_SOCKET[$slot]:-}"
+    [ -S "$sock" ] || continue
+    new_val="$("$BROKER" dump --socket "$sock" 2>/dev/null)" || {
+      printf '⚠️  writeback: failed to read final state for slot '\''%s'\''\n' "$slot" >&2
+      continue
+    }
+    if [ -z "$new_val" ]; then
+      printf '⚠️  writeback: refusing to persist empty content for slot '\''%s'\''\n' "$slot" >&2
+      continue
+    fi
+    new_hash="$(printf '%s' "$new_val" | sha256sum | awk '{print $1}')"
+    if [ "$new_hash" = "${SLOT_INIT_HASH[$slot]:-}" ]; then
+      unset new_val
+      continue
+    fi
+    case "${SLOT_SOURCE[$slot]}" in
+      bao)
+        if [ -z "${BAO_SESSION_TOKEN:-}" ]; then
+          printf '⚠️  writeback: no OpenBao token available for slot '\''%s'\''\n' "$slot" >&2
+          unset new_val
+          continue
+        fi
+        local spec path field ver payload
+        spec="${SLOT_ITEM[$slot]}"
+        path="${spec%%#*}"
+        field="${spec#*#}"
+        ver="${SLOT_BAO_VERSION[$slot]:-}"
+        if [ -n "$ver" ]; then
+          payload="$(jq -n --argjson old "${SLOT_BAO_DATA[$slot]}" --argjson cas "$ver" --arg f "$field" --arg v "$new_val" \
+            '{options:{cas:$cas}, data:($old + {($f):$v})}')"
+        else
+          payload="$(jq -n --argjson old "${SLOT_BAO_DATA[$slot]}" --arg f "$field" --arg v "$new_val" \
+            '$old + {($f):$v}')"
+        fi
+        if printf '%s' "$payload" | timeout 10 env BAO_TOKEN="$BAO_SESSION_TOKEN" \
+            bao write "${ns_args[@]+"${ns_args[@]}"}" -format=json "$path" - >/dev/null 2>&1; then
+          if [ -n "$ver" ]; then
+            printf '💾 writeback: updated slot '\''%s'\'' in OpenBao (%s, cas=%s)\n' "$slot" "$path" "$ver" >&2
+          else
+            printf '💾 writeback: updated slot '\''%s'\'' in OpenBao (%s)\n' "$slot" "$path" >&2
+          fi
+        else
+          printf '⚠️  writeback: OpenBao update failed for slot '\''%s'\'' (%s%s) — remote left unchanged\n' \
+            "$slot" "$path" "${ver:+, cas=$ver}" >&2
+        fi
+        unset payload
+        ;;
+      bw)
+        if [ -z "${BW_SESSION:-}" ]; then
+          printf '⚠️  writeback: no Bitwarden session available for slot '\''%s'\''\n' "$slot" >&2
+          unset new_val
+          continue
+        fi
+        local item item_json item_id updated
+        item="${SLOT_ITEM[$slot]}"
+        item_json="$(timeout 10 bw get item "$item" --session "$BW_SESSION" 2>/dev/null)" || item_json=""
+        item_id="$(printf '%s' "$item_json" | jq -er '.id // empty' 2>/dev/null)" || item_id=""
+        if [ -z "$item_id" ]; then
+          printf '⚠️  writeback: could not load Bitwarden item for slot '\''%s'\''\n' "$slot" >&2
+          unset new_val item_json
+          continue
+        fi
+        updated="$(printf '%s' "$item_json" | jq --arg n "$new_val" '.notes = $n')"
+        if printf '%s' "$updated" | bw encode 2>/dev/null | timeout 10 bw edit item "$item_id" --session "$BW_SESSION" >/dev/null 2>&1; then
+          printf '💾 writeback: updated slot '\''%s'\'' in Bitwarden\n' "$slot" >&2
+        else
+          printf '⚠️  writeback: Bitwarden edit failed for slot '\''%s'\'' — remote left unchanged\n' "$slot" >&2
+        fi
+        unset item_json updated
+        ;;
+    esac
+    unset new_val
+  done
+}
+
 cleanup() {
+  [ "$CLEANUP_DONE" -eq 0 ] || return 0
+  CLEANUP_DONE=1
+  # Run opt-in writebacks BEFORE stopping brokers (so memfds are readable) and
+  # BEFORE revoking any ephemeral OpenBao token.
+  if [ "$HAS_WRITEBACK" -eq 1 ]; then
+    run_writebacks || true
+  fi
   # Brokers die first so nothing can serve credentials afterwards (their
   # memfds — the only copies of the configs — close with them), then the
   # session dir (sockets, wrappers, lifecycle fifo) goes away.
@@ -246,94 +396,253 @@ cleanup() {
     wait "$pid" 2>/dev/null || true
   done
   rm -rf "$RUNTIME_BASE"
+  if [ "$BAO_AUTH_MINTED" -eq 1 ] && [ "$BAO_REVOKE_ON_EXIT" != "0" ] && [ -n "${BAO_SESSION_TOKEN:-}" ]; then
+    if command -v bao >/dev/null 2>&1; then
+      if command -v timeout >/dev/null 2>&1; then
+        timeout 5 env BAO_TOKEN="$BAO_SESSION_TOKEN" bao token revoke -self >/dev/null 2>&1 || true
+      else
+        BAO_TOKEN="$BAO_SESSION_TOKEN" bao token revoke -self >/dev/null 2>&1 || true
+      fi
+    fi
+  fi
+  unset BAO_SESSION_TOKEN BW_SESSION
 }
 trap cleanup EXIT
 trap 'cleanup; exit 130' INT
 trap 'cleanup; exit 143' TERM
 
-msg "🔐 Unlocking Bitwarden..."
-# Reuse a valid unlocked session from the parent env if present; never pass
-# BW_SESSION down into the auth shell (unset before exec).
-# Warm-cache probe: asks `bw status` (its own judgment — no data.json schema
-# parsing; the internal keys churn every release, see the 2026.3.0 state
-# migration). "unauthenticated" means the cache carries no account (missing,
-# hollow after a failed login, or written by a different CLI generation):
-# `bw unlock` against it would dead-end with "You are not logged in", so the
-# caller must take the full-login path. Anything else (locked/unlocked) is a
-# usable warm cache.
-# NOTE: do not rely on `bw status` alone to certify a HEALTHY cache — on some
-# CLI builds it can report unlocked over a stripped/empty vault (upstream
-# bitwarden/clients#20703 discussion). It is only used here to detect the
-# definitively-bad "unauthenticated" state; the post-login/post-sync vault
-# reads below are the positive check.
-bw_cache_has_account() {
-  [ -f "$BITWARDENCLI_APPDATA_DIR/data.json" ] || return 1
-  bw status 2>/dev/null | grep -q '"status" *: *"\(locked\|unlocked\)"'
+# ── OpenBao backend helpers ───────────────────────────────────────────────
+# Supported keyring formats for `openbao/credentials`:
+#   - approle (recommended):
+#       line 1 = approle
+#       line 2 = role_id
+#       line 3 = secret_id
+#       line 4 = optional auth mount (defaults to BAO_AUTH_MOUNT or "approle")
+#   - userpass:
+#       line 1 = userpass
+#       line 2 = username
+#       line 3 = password
+#       line 4 = optional auth mount (defaults to BAO_AUTH_MOUNT or "userpass")
+#   - token (explicit or raw single line):
+#       line 1 = token, line 2 = <token>   OR   line 1 = <token>
+bao_keyring_fetch() {
+  [ "$BAO_KEYRING_ENABLE" = "1" ] || return 1
+  [ -n "$BAO_KEYRING_ENTRY" ] || return 1
+  command -v "$KEYRING_GET_BIN" >/dev/null 2>&1 || return 1
+  local raw l1 l2 l3 l4
+  raw="$("$KEYRING_GET_BIN" "$BAO_KEYRING_ENTRY")" || return 1
+  l1="$(printf '%s\n' "$raw" | sed -n '1p')"
+  l2="$(printf '%s\n' "$raw" | sed -n '2p')"
+  l3="$(printf '%s\n' "$raw" | sed -n '3p')"
+  l4="$(printf '%s\n' "$raw" | sed -n '4p')"
+  unset raw
+  BAO_KR_MODE="" BAO_KR_A="" BAO_KR_B="" BAO_KR_MOUNT=""
+  case "$l1" in
+    approle)
+      [ -n "$l2" ] && [ -n "$l3" ] || { unset l1 l2 l3 l4; return 1; }
+      BAO_KR_MODE="approle"
+      BAO_KR_A="$l2"
+      BAO_KR_B="$l3"
+      BAO_KR_MOUNT="${l4:-${BAO_AUTH_MOUNT:-approle}}"
+      ;;
+    userpass)
+      [ -n "$l2" ] && [ -n "$l3" ] || { unset l1 l2 l3 l4; return 1; }
+      BAO_KR_MODE="userpass"
+      BAO_KR_A="$l2"
+      BAO_KR_B="$l3"
+      BAO_KR_MOUNT="${l4:-${BAO_AUTH_MOUNT:-userpass}}"
+      ;;
+    token)
+      [ -n "$l2" ] || { unset l1 l2 l3 l4; return 1; }
+      BAO_KR_MODE="token"
+      BAO_KR_A="$l2"
+      ;;
+    "")
+      unset l1 l2 l3 l4
+      return 1
+      ;;
+    *)
+      BAO_KR_MODE="token"
+      BAO_KR_A="$l1"
+      ;;
+  esac
+  unset l1 l2 l3 l4
+  return 0
 }
-bw_cache_has_account || { rm -f "$BITWARDENCLI_APPDATA_DIR/data.json"; }
-BW_SESSION=""
-if [ ! -f "$BITWARDENCLI_APPDATA_DIR/data.json" ]; then
-  # First session since boot (or hollow cache just cleared): the shared tmpfs
-  # cache is empty, so `bw unlock` would have nothing to decrypt. Do the full
-  # login once — server auth with 2FA as configured — which downloads
-  # data.json into the RAM cache and yields a session key directly (--raw).
-  # Every later session this boot takes the plain-unlock path below.
-  msg "📥 No vault cache yet — full login (2FA may prompt)..."
-  BW_SESSION="$(bw_login_once)" || { unset BW_SESSION; fail "bw login failed"; }
-  # Post-login sanity: the login must have actually populated the vault.
-  # Positive check = a real vault READ (`bw get` on the first slot); `bw
-  # status` can lie (reports unlocked over a stripped vault on some builds,
-  # upstream bitwarden/clients#20703).
-  if ! bw get notes "${SLOT_ITEM[$SLOT_FIRST]}" --session "$BW_SESSION" >/dev/null 2>&1; then
-    msg "⚠️  login produced an empty vault cache — forcing sync..."
-    bw sync --session "$BW_SESSION" >/dev/null 2>&1 || true
-    bw get notes "${SLOT_ITEM[$SLOT_FIRST]}" --session "$BW_SESSION" >/dev/null 2>&1 \
-      || { unset BW_SESSION; fail "vault cache still empty after login+sync (check bw login / server status)"; }
+
+# Authenticates directly into caller globals BAO_SESSION_TOKEN / BAO_AUTH_MINTED
+# (never called in a subshell, so minted-token tracking persists for cleanup).
+bao_login_once() {
+  local mode="" a="" b="" mount="" tok=""
+  local -a ns_args=()
+  [ -n "${BAO_NAMESPACE:-}" ] && ns_args=(-namespace="$BAO_NAMESPACE")
+  BAO_SESSION_TOKEN=""
+  BAO_AUTH_MINTED=0
+
+  if bao_keyring_fetch; then
+    mode="$BAO_KR_MODE"; a="$BAO_KR_A"; b="$BAO_KR_B"; mount="$BAO_KR_MOUNT"
+    unset BAO_KR_MODE BAO_KR_A BAO_KR_B BAO_KR_MOUNT
+    case "$mode" in
+      approle)
+        printf '🔑 keyring: logging in to OpenBao with AppRole (%s)\n' "$mount" >&2
+        tok="$(jq -n --arg r "$a" --arg s "$b" '{role_id:$r,secret_id:$s}' \
+          | bao write "${ns_args[@]+"${ns_args[@]}"}" -format=json "auth/${mount}/login" - 2>/dev/null \
+          | jq -er '.auth.client_token // empty')" || tok=""
+        unset a b
+        if [ -n "$tok" ]; then
+          BAO_SESSION_TOKEN="$tok"
+          BAO_AUTH_MINTED=1
+          unset tok
+          return 0
+        fi
+        printf '⚠️  OpenBao AppRole login failed — falling back to interactive token prompt...\n' >&2
+        ;;
+      userpass)
+        printf '🔑 keyring: logging in to OpenBao with userpass (%s)\n' "$mount" >&2
+        tok="$(jq -n --arg p "$b" '{password:$p}' \
+          | bao write "${ns_args[@]+"${ns_args[@]}"}" -format=json "auth/${mount}/login/${a}" - 2>/dev/null \
+          | jq -er '.auth.client_token // empty')" || tok=""
+        unset a b
+        if [ -n "$tok" ]; then
+          BAO_SESSION_TOKEN="$tok"
+          BAO_AUTH_MINTED=1
+          unset tok
+          return 0
+        fi
+        printf '⚠️  OpenBao userpass login failed — falling back to interactive token prompt...\n' >&2
+        ;;
+      token)
+        printf '🔑 keyring: using stored OpenBao token\n' >&2
+        BAO_SESSION_TOKEN="$a"
+        BAO_AUTH_MINTED=0
+        unset a b
+        return 0
+        ;;
+    esac
   fi
-elif [ -n "${BW_SESSION:-}" ] && bw status --session "$BW_SESSION" 2>/dev/null | grep -q '"status" *: *"unlocked"'; then
-  : # parent already had an unlocked vault session; reuse it
-else
-  # `bw unlock --raw` can exit 0 with EMPTY output when the cached account
-  # is present (bw status reports locked) but the vault payload is missing
-  # (hollow cache after a partial login, or a CLI state migration). Treat an
-  # empty session key the same as a failed unlock: the cache is not usable,
-  # so fall back to a full re-login instead of dead-ending.
-  BW_SESSION="$(bw_unlock_once)" || BW_SESSION=""
-  if [ -z "$BW_SESSION" ]; then
-    unset BW_SESSION
-    msg "⚠️  unlock failed — falling back to full login (2FA may prompt)..."
-    rm -f "$BITWARDENCLI_APPDATA_DIR/data.json"
-    BW_SESSION="$(bw_login_once)" || fail "bw login failed"
+
+  # Interactive fallback: hidden prompt on /dev/tty (or stdin when piped in tests).
+  if [ -t 2 ] && [ -r /dev/tty ]; then
+    printf 'OpenBao token (hidden): ' >&2
+    stty -echo < /dev/tty
+    IFS= read -r tok < /dev/tty || true
+    stty echo < /dev/tty
+    printf '\n' >&2
+  else
+    IFS= read -r tok || true
+  fi
+  [ -n "$tok" ] || return 1
+  BAO_SESSION_TOKEN="$tok"
+  BAO_AUTH_MINTED=0
+  unset tok
+  return 0
+}
+
+# Reads KV JSON directly via `bao read` (avoids `bao kv get` preflight on
+# sys/internal/ui/mounts which restricted tokens cannot access).
+bao_fetch_json() {
+  local path="$1"
+  local -a ns_args=()
+  [ -n "${BAO_NAMESPACE:-}" ] && ns_args=(-namespace="$BAO_NAMESPACE")
+  BAO_TOKEN="$BAO_SESSION_TOKEN" bao read "${ns_args[@]+"${ns_args[@]}"}" -format=json "$path"
+}
+
+bao_fetch_config() {
+  local spec="$1" path field
+  path="${spec%%#*}"
+  field="${spec#*#}"
+  bao_fetch_json "$path" \
+    | jq -er --arg f "$field" '(.data.data // .data) | if has($f) and (.[$f] != null) then .[$f] else error("missing field: " + $f) end'
+}
+
+# ── Authenticate required backend(s) ──────────────────────────────────────
+if [ "$NEED_BW" -eq 1 ]; then
+  msg "🔐 Unlocking Bitwarden..."
+  # Reuse a valid unlocked session from the parent env if present; never pass
+  # BW_SESSION down into the auth shell (unset before exec).
+  bw_cache_has_account() {
+    [ -f "$BITWARDENCLI_APPDATA_DIR/data.json" ] || return 1
+    bw status 2>/dev/null | grep -q '"status" *: *"\(locked\|unlocked\)"'
+  }
+  bw_cache_has_account || { rm -f "$BITWARDENCLI_APPDATA_DIR/data.json"; }
+  if [ ! -f "$BITWARDENCLI_APPDATA_DIR/data.json" ]; then
+    msg "📥 No vault cache yet — full login (2FA may prompt)..."
+    BW_SESSION="$(bw_login_once)" || { unset BW_SESSION; fail "bw login failed"; }
+    if ! bw get notes "${SLOT_ITEM[$BW_SLOT_FIRST]}" --session "$BW_SESSION" >/dev/null 2>&1; then
+      msg "⚠️  login produced an empty vault cache — forcing sync..."
+      bw sync --session "$BW_SESSION" >/dev/null 2>&1 || true
+      bw get notes "${SLOT_ITEM[$BW_SLOT_FIRST]}" --session "$BW_SESSION" >/dev/null 2>&1 \
+        || { unset BW_SESSION; fail "vault cache still empty after login+sync (check bw login / server status)"; }
+    fi
+  elif [ -n "${BW_SESSION:-}" ] && bw status --session "$BW_SESSION" 2>/dev/null | grep -q '"status" *: *"unlocked"'; then
+    : # parent already had an unlocked vault session; reuse it
+  else
+    BW_SESSION="$(bw_unlock_once)" || BW_SESSION=""
+    if [ -z "$BW_SESSION" ]; then
+      unset BW_SESSION
+      msg "⚠️  unlock failed — falling back to full login (2FA may prompt)..."
+      rm -f "$BITWARDENCLI_APPDATA_DIR/data.json"
+      BW_SESSION="$(bw_login_once)" || fail "bw login failed"
+    fi
+  fi
+  [ -n "$BW_SESSION" ] || { unset BW_SESSION; fail "failed to unlock Bitwarden"; }
+
+  if [ "${JIT_AUTH_SYNC:-0}" = "1" ]; then
+    msg "🔄 Syncing Bitwarden vault..."
+    bw sync --session "$BW_SESSION" >/dev/null 2>&1 || { unset BW_SESSION; fail "Bitwarden sync failed"; }
+    bw get notes "${SLOT_ITEM[$BW_SLOT_FIRST]}" --session "$BW_SESSION" >/dev/null 2>&1 \
+      || { unset BW_SESSION; fail "vault empty after sync (sync did not populate the vault)"; }
   fi
 fi
-[ -n "$BW_SESSION" ] || { unset BW_SESSION; fail "failed to unlock Bitwarden"; }
 
-# Vault freshness is once per boot by design: the shared tmpfs cache is
-# downloaded by the first session's `bw login`, and later sessions reuse it
-# as-is. Force a re-sync for this session via JIT_AUTH_SYNC=1 (the `auth`
-# composer maps its --sync flag to this), or JIT_AUTH_FORCE_LOGIN=1 to skip
-# the warm-cache path entirely. Costs ~3-5s: one extra Node startup + network
-# + full vault rewrite; secrets changed elsewhere mid-boot are not visible
-# until then.
-if [ "${JIT_AUTH_SYNC:-0}" = "1" ]; then
-  msg "🔄 Syncing Bitwarden vault..."
-  bw sync --session "$BW_SESSION" >/dev/null 2>&1 || { unset BW_SESSION; fail "Bitwarden sync failed"; }
-  bw get notes "${SLOT_ITEM[$SLOT_FIRST]}" --session "$BW_SESSION" >/dev/null 2>&1 \
-    || { unset BW_SESSION; fail "vault empty after sync (sync did not populate the vault)"; }
+if [ "$NEED_BAO" -eq 1 ]; then
+  msg "🔐 Authenticating to OpenBao..."
+  bao_login_once || fail "OpenBao authentication failed"
+  [ -n "$BAO_SESSION_TOKEN" ] || fail "failed to obtain OpenBao token"
 fi
 
-# Single extraction point: adjust here if a secret lives in a custom field.
+# Single extraction point for Bitwarden: adjust here if a secret lives in a custom field.
 bw_fetch_config() { bw get notes "$1" --session "$BW_SESSION"; }
 
-# Fetch every slot's secret exactly once (Bitwarden is queried once per
-# session entry per item, not per command).
+# Fetch every slot's secret exactly once per session.
 for slot in "${!SLOT_ITEM[@]}"; do
-  CONFIG="$(bw_fetch_config "${SLOT_ITEM[$slot]}")" || { unset BW_SESSION; fail "failed to retrieve slot '$slot' from Bitwarden"; }
-  [ -n "$CONFIG" ] || { unset BW_SESSION; fail "failed to retrieve slot '$slot' from Bitwarden (empty)"; }
+  case "${SLOT_SOURCE[$slot]}" in
+    bw)
+      CONFIG="$(bw_fetch_config "${SLOT_ITEM[$slot]}")" || { unset BW_SESSION; fail "failed to retrieve slot '$slot' from Bitwarden"; }
+      [ -n "$CONFIG" ] || { unset BW_SESSION; fail "failed to retrieve slot '$slot' from Bitwarden (empty)"; }
+      ;;
+    bao)
+      if [ "${SLOT_WRITEBACK[$slot]:-0}" -eq 1 ]; then
+        bao_spec="${SLOT_ITEM[$slot]}"
+        bao_path="${bao_spec%%#*}"
+        bao_field="${bao_spec#*#}"
+        raw_json="$(bao_fetch_json "$bao_path")" || { unset BW_SESSION; fail "failed to retrieve slot '$slot' from OpenBao ($bao_spec)"; }
+        CONFIG="$(printf '%s' "$raw_json" | jq -er --arg f "$bao_field" '(.data.data // .data) | if has($f) and (.[$f] != null) then .[$f] else error("missing field: " + $f) end')" \
+          || { unset raw_json BW_SESSION; fail "failed to retrieve field '$bao_field' for slot '$slot' from OpenBao ($bao_path)"; }
+        SLOT_BAO_DATA[$slot]="$(printf '%s' "$raw_json" | jq -ec '(.data.data // .data)')"
+        SLOT_BAO_VERSION[$slot]="$(printf '%s' "$raw_json" | jq -r '.data.metadata.version // empty')"
+        unset raw_json
+      else
+        CONFIG="$(bao_fetch_config "${SLOT_ITEM[$slot]}")" || { unset BW_SESSION; fail "failed to retrieve slot '$slot' from OpenBao (${SLOT_ITEM[$slot]})"; }
+      fi
+      [ -n "$CONFIG" ] || { unset BW_SESSION; fail "failed to retrieve slot '$slot' from OpenBao (empty)"; }
+      ;;
+    bao-self)
+      CONFIG="$BAO_SESSION_TOKEN"
+      ;;
+  esac
+  if [ "${SLOT_WRITEBACK[$slot]:-0}" -eq 1 ]; then
+    SLOT_INIT_HASH[$slot]="$(printf '%s' "$CONFIG" | sha256sum | awk '{print $1}')"
+  fi
   SLOT_CONFIG[$slot]="$CONFIG"
 done
-unset CONFIG BW_SESSION  # the auth shell never sees the vault session key
-# (No `bw lock` needed: without BW_SESSION the CLI holds no unlocked state.)
+unset CONFIG
+if [ "$NEED_BW_WRITEBACK" -eq 0 ]; then
+  unset BW_SESSION  # the auth shell never sees the vault session key
+fi
+# NOTE: BAO_SESSION_TOKEN (and BW_SESSION when NEED_BW_WRITEBACK=1) are
+# intentionally NOT exported (invisible to $SHELL and all children) and stay
+# unexported here only so cleanup() can run writeback / revoke on exit.
 
 # ── Brokers: one per slot ─────────────────────────────────────────────────
 # Each config arrives on fd 3 (process-substitution pipe — the plaintext

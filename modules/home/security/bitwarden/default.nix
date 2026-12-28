@@ -126,14 +126,32 @@ let
 
   jitAuth = pkgs.${namespace}.jit-auth.override {
     k8sBitwardenItem = cfg.kubernetes.kubeconfigItem;
+    k8sSource = cfg.kubernetes.source;
+    k8sBaoPath = cfg.kubernetes.baoPath;
+    k8sBaoField = cfg.kubernetes.baoField;
+    k8sWriteback = cfg.kubernetes.writeback;
     rcloneBitwardenItem = cfg.rclone.configItem;
+    rcloneSource = cfg.rclone.source;
+    rcloneBaoPath = cfg.rclone.baoPath;
+    rcloneBaoField = cfg.rclone.baoField;
+    rcloneWriteback = cfg.rclone.writeback;
     sopsBitwardenItem = cfg.sops.keyItem;
+    sopsSource = cfg.sops.source;
+    sopsBaoPath = cfg.sops.baoPath;
+    sopsBaoField = cfg.sops.baoField;
+    sopsWriteback = cfg.sops.writeback;
     baoBitwardenItem = cfg.bao.tokenItem;
+    baoSource = cfg.bao.source;
+    baoBaoPath = cfg.bao.baoPath;
+    baoBaoField = cfg.bao.baoField;
     baoAddress = cfg.bao.address;
     baoNamespace = cfg.bao.namespace;
     keyringEnable = cfg.keyring.enable;
     keyringEntry = cfg.keyring.entry;
     keyringGetBin = "${cfg.keyring.getCommand}";
+    baoKeyringEnable = cfg.bao.keyring.enable;
+    baoKeyringEntry = cfg.bao.keyring.entry;
+    baoAuthMount = cfg.bao.keyring.authMount;
   };
 in
 {
@@ -171,40 +189,96 @@ in
       enable =
         mkOpt types.bool true
           "Enable rclone helpers (rclone-load one-shot + rclone-auth session shell).";
+      source =
+        mkOpt (types.enum [ "bitwarden" "openbao" ]) "bitwarden"
+          "Upstream secret store for the rclone session slot.";
       configItem =
         mkOpt types.str "REPLACE-ME"
           "Bitwarden item (secure note) holding the raw rclone.conf.";
+      baoPath =
+        mkOpt types.str ""
+          "OpenBao KV path when source = \"openbao\" (e.g. \"k8s/data/rclone/config\").";
+      baoField =
+        mkOpt types.str "config"
+          "OpenBao KV field holding the raw rclone.conf.";
+      writeback =
+        mkOpt types.bool false
+          "If true, persist modified non-empty rclone.conf back on session exit (OpenBao KV v2 uses CAS; Bitwarden edits item .notes).";
     };
 
     sops = {
       enable =
         mkOpt types.bool true
-          "Enable the sops-auth session shell (raw age secret key from Bitwarden).";
+          "Enable the sops-auth session shell (raw age secret key from Bitwarden or OpenBao).";
+      source =
+        mkOpt (types.enum [ "bitwarden" "openbao" ]) "bitwarden"
+          "Upstream secret store for the sops session slot.";
       keyItem =
         mkOpt types.str "REPLACE-ME"
           "Bitwarden item (secure note) holding ONLY the age secret key line (AGE-SECRET-KEY-...)";
+      baoPath =
+        mkOpt types.str ""
+          "OpenBao KV path when source = \"openbao\" (e.g. \"k8s/data/sops/age\").";
+      baoField =
+        mkOpt types.str "key"
+          "OpenBao KV field holding the raw age secret key.";
+      writeback =
+        mkOpt types.bool false
+          "If true, persist modified non-empty age key back on session exit.";
     };
 
     bao = {
       enable =
         mkOpt types.bool true
-          "Enable the bao-auth and bao-k8s-auth session shells (OpenBao token from Bitwarden).";
+          "Enable the bao-auth and bao-k8s-auth session shells.";
+      source =
+        mkOpt (types.enum [ "bitwarden" "openbao" "openbao-self" ]) "bitwarden"
+          "Upstream source for the bao slot (\"openbao-self\" injects the ephemeral token minted from bao.keyring).";
       tokenItem =
         mkOpt types.str "REPLACE-ME"
           "Bitwarden item (secure note) holding ONLY the raw OpenBao token.";
+      baoPath =
+        mkOpt types.str ""
+          "OpenBao KV path when source = \"openbao\".";
+      baoField =
+        mkOpt types.str "token"
+          "OpenBao KV field holding the raw OpenBao token.";
       address =
         mkOpt types.str ""
           "Internal OpenBao address (BAO_ADDR), e.g. https://bao.internal:8200. Not a secret — safe for the store.";
       namespace =
         mkOpt types.str ""
           "Optional OpenBao namespace (BAO_NAMESPACE). Exported into the session shell only when set.";
+      keyring = {
+        enable =
+          mkOpt types.bool false
+            "Read OpenBao auth credentials (approle / userpass / token) from the external local keyring helper.";
+        entry =
+          mkOpt types.str "openbao/credentials"
+            "Keyring entry name holding OpenBao auth material (never stored in Nix/git).";
+        authMount =
+          mkOpt types.str ""
+            "Optional default OpenBao auth mount override (e.g. \"approle\").";
+      };
     };
 
     kubernetes = {
-      enable = mkOpt types.bool true "Enable the k8s-auth session shell (raw kubeconfig from Bitwarden).";
+      enable = mkOpt types.bool true "Enable the k8s-auth session shell (raw kubeconfig from Bitwarden or OpenBao).";
+      source =
+        mkOpt (types.enum [ "bitwarden" "openbao" ]) "bitwarden"
+          "Upstream secret store for the k8s session slot.";
       kubeconfigItem =
         mkOpt types.str "REPLACE-ME"
           "Bitwarden item (secure note) holding the raw kubeconfig.";
+      baoPath =
+        mkOpt types.str ""
+          "OpenBao KV path when source = \"openbao\" (e.g. \"k8s/data/kubeconfig\").";
+      baoField =
+        mkOpt types.str "kubeconfig"
+          "OpenBao KV field holding the raw kubeconfig.";
+      writeback =
+        mkOpt types.bool false
+          "If true, persist modified non-empty kubeconfig back on session exit (usually leave false so kubectx/kubens switches stay session-local).";
       argoCd = {
         enable = mkOpt types.bool true "Install the argocd-login one-shot helper.";
         item = mkOpt types.str "argocd-password" "Bitwarden item holding the Argo CD password.";

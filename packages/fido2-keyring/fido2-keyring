@@ -9,7 +9,8 @@
 #                               age-plugin-fido2-hmac stub) and re-encrypt store
 #   rm <label> [--force]        remove a key label and re-encrypt store
 #   ls                          list enrolled key labels + public keys
-#   set <entry> [--lines]       encrypt stdin / prompted value to all keys
+#   set <entry> [--lines|--bw-apikey|--bao-approle]
+#                               encrypt stdin / prompted value to all keys
 #                               (no key touch needed to write)
 #   get <entry>                 decrypt <entry> to stdout (1 PIN + touch)
 #   reencrypt                   re-encrypt every .age file to .age-recipients
@@ -301,20 +302,32 @@ cmd_set() {
     case "$1" in
       --lines) mode="lines" ;;
       --bw-apikey) mode="bw-apikey" ;;
-      -h|--help) die "usage: fido2-keyring-set <entry> [--lines|--bw-apikey]   (or pipe stdin)" ;;
+      --bao-approle) mode="bao-approle" ;;
+      -h|--help) die "usage: fido2-keyring-set <entry> [--lines|--bw-apikey|--bao-approle]   (or pipe stdin)" ;;
       *)
         [ -z "$entry" ] || die "unexpected argument: $1"
         entry="$1" ;;
     esac
     shift
   done
-  [ -n "$entry" ] || die "usage: fido2-keyring-set <entry> [--lines|--bw-apikey]"
+  [ -n "$entry" ] || die "usage: fido2-keyring-set <entry> [--lines|--bw-apikey|--bao-approle]"
   valid_entry "$entry" || die "invalid entry name: $entry"
   cmd_init
   local dst="$STORE_DIR/$entry.age"
 
   if [ ! -t 0 ]; then
     encrypt_file_to_all "$dst"
+  elif [ "$mode" = "bao-approle" ]; then
+    local rid sid mount
+    printf 'OpenBao AppRole role_id: ' >&2; IFS= read -r rid
+    printf 'OpenBao AppRole secret_id (hidden): ' >&2; stty -echo; IFS= read -r sid; stty echo; printf '\n' >&2
+    printf 'Auth mount (optional, Enter for approle): ' >&2; IFS= read -r mount
+    if [ -n "$mount" ]; then
+      printf 'approle\n%s\n%s\n%s\n' "$rid" "$sid" "$mount" | encrypt_file_to_all "$dst"
+    else
+      printf 'approle\n%s\n%s\n' "$rid" "$sid" | encrypt_file_to_all "$dst"
+    fi
+    unset rid sid mount
   elif [ "$mode" = "bw-apikey" ]; then
     local cid csec pw email
     printf 'Bitwarden client_id (user.xxx): ' >&2; IFS= read -r cid

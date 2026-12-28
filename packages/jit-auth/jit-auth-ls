@@ -23,13 +23,13 @@ if [ ! -d "$FRAG_DIR" ]; then
   exit 0
 fi
 
-echo "jit-auth session shells (bw unlock -> per-slot broker memfds -> PATH wrappers;"
+echo "jit-auth session shells (backend auth -> per-slot broker memfds -> PATH wrappers;"
 echo "secrets live only in per-session RAM, exit destroys them):"
 echo
-echo "  compose:  auth <app> [<app>...]   # any subset, ONE unlock"
+echo "  compose:  auth <app> [<app>...]   # any subset, ONE unlock per backend"
 echo "  shortcut: <app>-auth              # single app"
 echo
-printf '  %-10s %-30s %-22s %s\n' "APP" "WRAPS" "CREDENTIAL ENV" "BW ITEM(S)"
+printf '  %-10s %-30s %-22s %s\n' "APP" "WRAPS" "CREDENTIAL ENV" "SECRET SOURCE(S)"
 for f in "$FRAG_DIR"/*.sh; do
   [ -f "$f" ] || continue
   # Stub the register call and source the fragment in a subshell to extract
@@ -47,7 +47,7 @@ for f in "$FRAG_DIR"/*.sh; do
       cut -d= -f1 | sort -u | paste -sd, -
   )"
   items="$(
-    printf '%s\n' "$secrets" | tr ' ' '\n' | grep -v '^$' | cut -d: -f2 |
+    printf '%s\n' "$secrets" | tr ' ' '\n' | grep -v '^$' | cut -d: -f2- |
       sort -u | tr '\n' ' '
   )"
   if [ -z "${items// /}" ] || [[ "$secrets" == *REPLACE-ME* ]]; then

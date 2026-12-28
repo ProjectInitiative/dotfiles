@@ -84,13 +84,28 @@ case "\$1" in
     echo "fake-session-token"; printf '{"global_account_accounts":{"u1":{"email":"x@y"}},"user_u1_ciphers_ciphers":{"c1":{"name":"n"}},"user_u1_token_accessToken":"t"}' > "\$BITWARDENCLI_APPDATA_DIR/data.json"; touch "\$BITWARDENCLI_APPDATA_DIR/.has-account" ;;
   sync)   exit 0 ;;
   get)
+    if [ "\${2:-}" = "item" ]; then
+      item="\$3"
+      printf '{"id":"%s","name":"%s","notes":"initial-bw-note"}\n' "\$item" "\$item"
+      exit 0
+    fi
     item="\$3"
     echo "\$item" >> "$work/fetch.log"
     case "\$item" in
       fake-k8s-item)  printf 'context: one\nnamespace: default\n' ;;
       fake-bao-item)  printf 'fake-bao-token' ;;
+      fake-rclone-item) printf '[gd]\ntoken = old\n' ;;
       *)              exit 1 ;;
     esac
+    ;;
+  encode)
+    base64 -w0
+    ;;
+  edit)
+    [ "\${2:-}" = "item" ] || exit 1
+    item="\$3"
+    decoded="\$(cat | base64 -d)"
+    printf 'edit:%s:%s\n' "\$item" "\$(printf '%s' "\$decoded" | jq -r '.notes' | tr '\n' '|')" >> "$work/bwedit.log"
     ;;
   *)      exit 1 ;;
 esac
@@ -103,6 +118,18 @@ chmod +x "$work/fakebin/bw"
 cat > "$work/fakebin/fido2-keyring-get" <<EOF
 #!/usr/bin/env bash
 [ -f "$work/keyring.fail" ] && { echo "fido2-keyring: failed" >&2; exit 1; }
+entry="\${1:-}"
+if [ "\$entry" = "openbao/credentials" ]; then
+  mode="\$(cat "$work/bao.mode" 2>/dev/null || echo approle)"
+  case "\$mode" in
+    approle)  printf 'approle\nfake-role-id\nfake-secret-id\n' ;;
+    userpass) printf 'userpass\nfake-user\nfake-pass\n' ;;
+    token)    printf 'token\nfake-static-bao-token\n' ;;
+    rawtoken) printf 'fake-static-bao-token\n' ;;
+    fail)     echo "fido2-keyring: bao entry missing" >&2; exit 1 ;;
+  esac
+  exit 0
+fi
 if [ -f "$work/keyring.apikey" ]; then
   printf 'user.fake-id\nfake-secret\nfake-gopass-password\nkyle@example.invalid\n'
 else
@@ -111,9 +138,68 @@ fi
 EOF
 chmod +x "$work/fakebin/fido2-keyring-get"
 
+# --- fake `bao` CLI (backend calls from jit-auth-run) --------------------
+cat > "$work/fakebin/bao" <<EOF
+#!/usr/bin/env bash
+args=("\$@")
+cmd=""
+for a in "\${args[@]}"; do
+  case "\$a" in
+    write|read|token) cmd="\$a"; break ;;
+  esac
+done
+case "\$cmd" in
+  write)
+    path=""
+    for a in "\${args[@]}"; do
+      case "\$a" in auth/*|k8s/data/*) path="\$a" ;; esac
+    done
+    body="\$(cat)"
+    echo "write:\$path" >> "$work/bao.log"
+    case "\$path" in
+      auth/approle/login)
+        [ -f "$work/bao.login.fail" ] && { echo "permission denied" >&2; exit 1; }
+        echo "\$body" | jq -e '.role_id == "fake-role-id" and .secret_id == "fake-secret-id"' >/dev/null || { echo "bad approle json: \$body" >&2; exit 1; }
+        echo '{"auth":{"client_token":"fake-minted-bao-token"}}'
+        ;;
+      auth/userpass/login/fake-user)
+        echo "\$body" | jq -e '.password == "fake-pass"' >/dev/null || { echo "bad userpass json: \$body" >&2; exit 1; }
+        echo '{"auth":{"client_token":"fake-userpass-bao-token"}}'
+        ;;
+      k8s/data/rclone)
+        echo "\$body" > "$work/bao-wb.json"
+        echo '{"data":{"version":8}}'
+        ;;
+      *) echo "unexpected bao write path: \$path" >&2; exit 1 ;;
+    esac
+    ;;
+  read)
+    [ -n "\${BAO_TOKEN:-}" ] || { echo "missing BAO_TOKEN on bao read" >&2; exit 1; }
+    path="\${args[\${#args[@]}-1]}"
+    echo "read:\$path:tok=\$BAO_TOKEN" >> "$work/bao.log"
+    case "\$path" in
+      k8s/data/kubeconfig)
+        echo '{"data":{"data":{"kubeconfig":"context: one\ncurrent: two\nnamespace: default\n"}}}'
+        ;;
+      k8s/data/rclone)
+        echo '{"data":{"data":{"config":"[s3]\ntype = s3\n","keep":"yes"},"metadata":{"version":7}}}'
+        ;;
+      *) echo "unknown bao path: \$path" >&2; exit 1 ;;
+    esac
+    ;;
+  token)
+    echo "revoke:\${BAO_TOKEN:-none}" >> "$work/bao.log"
+    ;;
+  *) echo "unexpected fake bao cmd: \$*" >&2; exit 1 ;;
+esac
+EOF
+chmod +x "$work/fakebin/bao"
+
 export JIT_KEYRING_ENABLE=0
 export JIT_KEYRING_ENTRY="bitwarden/credentials"
 export JIT_KEYRING_GET_BIN="$work/fakebin/fido2-keyring-get"
+export JIT_BAO_KEYRING_ENABLE=0
+export JIT_BAO_KEYRING_ENTRY="openbao/credentials"
 # kubectl: reads KUBECONFIG (/proc/self/fd/N), reports content; the
 # "use-context" / "use-namespace" modes MUTATE the file in place (truncate +
 # rewrite, like client-go/kubectx do) to verify shared mutable state.
@@ -427,4 +513,260 @@ out_akf="$(JIT_KEYRING_ENABLE=1 SHELL="$work/session.sh" jit-auth-run 2>&1)" || 
 grep -q "login:BW_PASSWORD:arg2=kyle@example.invalid:env-ok" "$work/pwenv.log" || fail_test "apikey failure did not fall back to email+pw: $(cat "$work/pwenv.log" 2>/dev/null)"
 rm -f "$work/apikey.fail" "$work/keyring.apikey"
 pass "apikey failure falls back to stored email+password+2FA"
+
+# 13. OpenBao-only session (AppRole + bao-self): never calls bw, mints via
+# stdin JSON, reads KV v2 via `bao read` + jq, revokes ephemeral token on exit.
+cat > "$work/realbin/bao-check" <<'EOF'
+#!/usr/bin/env bash
+[ "${BAO_TOKEN:-}" = "${EXPECT_BAO_TOKEN:-fake-minted-bao-token}" ] || { echo "BAD_BAO_TOKEN:${BAO_TOKEN:-empty}" >&2; exit 1; }
+echo "bao-check:ok"
+EOF
+chmod +x "$work/realbin/bao-check"
+cat > "$work/session-bao.sh" <<EOF
+#!/usr/bin/env bash
+kubectl get pods | grep -q 'ctx=two' || { echo "BAO_K8S_FAILED"; exit 1; }
+bao-check | grep -q 'bao-check:ok' || { echo "BAO_SELF_FAILED"; exit 1; }
+[ -z "\${BAO_SESSION_TOKEN:-}" ] || echo "BAO_SESSION_TOKEN_LEAK"
+[ -z "\${BAO_TOKEN:-}" ] || echo "BAO_TOKEN_LEAK"
+true
+EOF
+chmod +x "$work/session-bao.sh"
+
+rm -f "$work/bao.log" "$work/fetch.log" "$work/bao.login.fail"
+echo approle > "$work/bao.mode"
+out_bao="$(
+  PATH="$work/fakebin:$JIT_BIN/bin:$PATH" \
+  BITWARDENCLI_APPDATA_DIR="$work/bwdata-empty" \
+  JIT_SESSION_NAME=bao-only \
+  JIT_SECRETS="k8s:bao:k8s/data/kubeconfig#kubeconfig bao:bao-self" \
+  JIT_WRAPPERS="kubectl:$work/realbin/kubectl bao-check:$work/realbin/bao-check" \
+  JIT_BINDINGS="kubectl:KUBECONFIG=k8s bao-check:BAO_TOKEN=+bao" \
+  JIT_REQUIRED_ENV="BAO_ADDR" \
+  BAO_ADDR="https://bao.internal:8200" \
+  BAO_NAMESPACE="production" \
+  JIT_BAO_KEYRING_ENABLE=1 \
+  SHELL="$work/session-bao.sh" \
+  jit-auth-run 2>&1
+)" || fail_test "OpenBao AppRole session failed: $out_bao"
+echo "$out_bao" | grep -qE "BAO_K8S_FAILED|BAO_SELF_FAILED|BAO_SESSION_TOKEN_LEAK|BAO_TOKEN_LEAK" && fail_test "OpenBao session hygiene/content error: $out_bao"
+[ ! -s "$work/fetch.log" ] || fail_test "OpenBao-only session unexpectedly called bw!"
+grep -q '^write:auth/approle/login$' "$work/bao.log" || fail_test "AppRole login not logged: $(cat "$work/bao.log")"
+grep -q '^read:k8s/data/kubeconfig:tok=fake-minted-bao-token$' "$work/bao.log" || fail_test "OpenBao KV read missing: $(cat "$work/bao.log")"
+grep -q '^revoke:fake-minted-bao-token$' "$work/bao.log" || fail_test "ephemeral AppRole token was not revoked on exit: $(cat "$work/bao.log")"
+pass "OpenBao-only AppRole + bao-self session: zero bw calls, KV read ok, token revoked on exit, zero env leaks"
+
+# 13a. OpenBao userpass login + revoke
+rm -f "$work/bao.log"
+echo userpass > "$work/bao.mode"
+out_baou="$(
+  PATH="$work/fakebin:$JIT_BIN/bin:$PATH" \
+  JIT_SESSION_NAME=bao-up \
+  JIT_SECRETS="k8s:bao:k8s/data/kubeconfig#kubeconfig bao:bao-self" \
+  JIT_WRAPPERS="kubectl:$work/realbin/kubectl bao-check:$work/realbin/bao-check" \
+  JIT_BINDINGS="kubectl:KUBECONFIG=k8s bao-check:BAO_TOKEN=+bao" \
+  JIT_REQUIRED_ENV="BAO_ADDR" \
+  BAO_ADDR="https://bao.internal:8200" \
+  EXPECT_BAO_TOKEN="fake-userpass-bao-token" \
+  JIT_BAO_KEYRING_ENABLE=1 \
+  SHELL="$work/session-bao.sh" \
+  jit-auth-run 2>&1
+)" || fail_test "OpenBao userpass session failed: $out_baou"
+grep -q '^write:auth/userpass/login/fake-user$' "$work/bao.log" || fail_test "userpass login missing: $(cat "$work/bao.log")"
+grep -q '^revoke:fake-userpass-bao-token$' "$work/bao.log" || fail_test "userpass token not revoked: $(cat "$work/bao.log")"
+pass "OpenBao userpass login + exit revoke"
+
+# 13b. OpenBao static token mode: must NOT revoke on exit!
+rm -f "$work/bao.log"
+echo token > "$work/bao.mode"
+out_baot="$(
+  PATH="$work/fakebin:$JIT_BIN/bin:$PATH" \
+  JIT_SESSION_NAME=bao-tok \
+  JIT_SECRETS="k8s:bao:k8s/data/kubeconfig#kubeconfig bao:bao-self" \
+  JIT_WRAPPERS="kubectl:$work/realbin/kubectl bao-check:$work/realbin/bao-check" \
+  JIT_BINDINGS="kubectl:KUBECONFIG=k8s bao-check:BAO_TOKEN=+bao" \
+  JIT_REQUIRED_ENV="BAO_ADDR" \
+  BAO_ADDR="https://bao.internal:8200" \
+  EXPECT_BAO_TOKEN="fake-static-bao-token" \
+  JIT_BAO_KEYRING_ENABLE=1 \
+  SHELL="$work/session-bao.sh" \
+  jit-auth-run 2>&1
+)" || fail_test "OpenBao static token session failed: $out_baot"
+grep -q '^revoke:' "$work/bao.log" && fail_test "static OpenBao token was unexpectedly revoked: $(cat "$work/bao.log")"
+pass "OpenBao static token mode skips revoke on exit"
+
+# 13c. Mixed combo session: Bitwarden (k8s) + OpenBao (rclone) in one shell
+rm -f "$work/bao.log" "$work/fetch.log"
+echo approle > "$work/bao.mode"
+rm -rf "$BITWARDENCLI_APPDATA_DIR"; mkdir -p "$BITWARDENCLI_APPDATA_DIR"
+echo '{}' > "$BITWARDENCLI_APPDATA_DIR/data.json"; touch "$BITWARDENCLI_APPDATA_DIR/.has-account"
+out_mix="$(
+  PATH="$work/fakebin:$JIT_BIN/bin:$PATH" \
+  JIT_SESSION_NAME=mixed \
+  JIT_SECRETS="k8s:bw:fake-k8s-item rclone:bao:k8s/data/rclone#config" \
+  JIT_WRAPPERS="kubectl:$work/realbin/kubectl" \
+  JIT_BINDINGS="kubectl:KUBECONFIG=k8s" \
+  BAO_ADDR="https://bao.internal:8200" \
+  JIT_BAO_KEYRING_ENABLE=1 \
+  SHELL="$work/true-session.sh" \
+  jit-auth-run 2>&1
+)" || fail_test "Mixed bw+bao session failed: $out_mix"
+grep -q '^fake-k8s-item$' "$work/fetch.log" || fail_test "mixed session did not fetch bw slot"
+grep -q '^read:k8s/data/rclone:tok=fake-minted-bao-token$' "$work/bao.log" || fail_test "mixed session did not fetch bao slot: $(cat "$work/bao.log")"
+grep -q '^revoke:fake-minted-bao-token$' "$work/bao.log" || fail_test "mixed session did not revoke bao token"
+pass "mixed combo session (bw + bao) authenticates both backends once and revokes bao token"
+
+# 13d. Malformed OpenBao slot (missing #field) rejected cleanly
+out_badbao="$(
+  PATH="$work/fakebin:$JIT_BIN/bin:$PATH" \
+  JIT_SESSION_NAME=bao-bad \
+  JIT_SECRETS="k8s:bao:k8s/data/kubeconfig" \
+  JIT_WRAPPERS="kubectl:$work/realbin/kubectl" \
+  JIT_BINDINGS="kubectl:KUBECONFIG=k8s" \
+  BAO_ADDR="https://bao.internal:8200" \
+  SHELL="$work/true-session.sh" \
+  jit-auth-run 2>&1 || true
+)"
+echo "$out_badbao" | grep -q "missing OpenBao field" || fail_test "missing #field was not rejected: $out_badbao"
+pass "malformed OpenBao slot without #field rejected"
+
+# 13e. AppRole failure falls back to interactive stdin token prompt
+rm -f "$work/bao.log"; touch "$work/bao.login.fail"
+echo approle > "$work/bao.mode"
+out_baof="$(
+  printf 'fake-fallback-token\n' | \
+  PATH="$work/fakebin:$JIT_BIN/bin:$PATH" \
+  JIT_SESSION_NAME=bao-fb \
+  JIT_SECRETS="k8s:bao:k8s/data/kubeconfig#kubeconfig bao:bao-self" \
+  JIT_WRAPPERS="kubectl:$work/realbin/kubectl bao-check:$work/realbin/bao-check" \
+  JIT_BINDINGS="kubectl:KUBECONFIG=k8s bao-check:BAO_TOKEN=+bao" \
+  JIT_REQUIRED_ENV="BAO_ADDR" \
+  BAO_ADDR="https://bao.internal:8200" \
+  EXPECT_BAO_TOKEN="fake-fallback-token" \
+  JIT_BAO_KEYRING_ENABLE=1 \
+  SHELL="$work/session-bao.sh" \
+  jit-auth-run 2>&1
+)" || fail_test "OpenBao AppRole fallback failed: $out_baof"
+grep -q '^revoke:' "$work/bao.log" && fail_test "fallback user token was unexpectedly revoked"
+rm -f "$work/bao.login.fail"
+pass "OpenBao AppRole failure falls back to manual token prompt"
+
+# 14. Opt-in OpenBao KV v2 writeback (CAS + sibling key preservation + runs BEFORE revoke)
+cat > "$work/realbin/rclone" <<'EOF'
+#!/usr/bin/env bash
+case "${1:-}" in
+  mutate) printf '[gd]\ntoken = refreshed\n' > "$RCLONE_CONFIG" ;;
+  truncate) : > "$RCLONE_CONFIG" ;;
+  noop) cat "$RCLONE_CONFIG" >/dev/null ;;
+esac
+EOF
+chmod +x "$work/realbin/rclone"
+cat > "$work/session-wb-mutate.sh" <<'EOF'
+#!/usr/bin/env bash
+rclone mutate
+[ -z "${BW_SESSION:-}" ] || echo BW_SESSION_LEAK
+[ -z "${BAO_SESSION_TOKEN:-}" ] || echo BAO_SESSION_TOKEN_LEAK
+true
+EOF
+cat > "$work/session-wb-noop.sh" <<'EOF'
+#!/usr/bin/env bash
+rclone noop
+true
+EOF
+cat > "$work/session-wb-trunc.sh" <<'EOF'
+#!/usr/bin/env bash
+rclone truncate
+true
+EOF
+chmod +x "$work/session-wb-mutate.sh" "$work/session-wb-noop.sh" "$work/session-wb-trunc.sh"
+
+rm -f "$work/bao.log" "$work/bao-wb.json"
+echo approle > "$work/bao.mode"
+out_wb="$(
+  PATH="$work/fakebin:$JIT_BIN/bin:$PATH" \
+  JIT_SESSION_NAME=bao-wb \
+  JIT_SECRETS="rclone:bao:k8s/data/rclone#config" \
+  JIT_WRAPPERS="rclone:$work/realbin/rclone" \
+  JIT_BINDINGS="rclone:RCLONE_CONFIG=rclone" \
+  JIT_WRITEBACK_SLOTS="rclone" \
+  BAO_ADDR="https://bao.internal:8200" \
+  JIT_BAO_KEYRING_ENABLE=1 \
+  SHELL="$work/session-wb-mutate.sh" \
+  jit-auth-run 2>&1
+)" || fail_test "OpenBao writeback session failed: $out_wb"
+echo "$out_wb" | grep -qE "BW_SESSION_LEAK|BAO_SESSION_TOKEN_LEAK" && fail_test "writeback leaked token into shell: $out_wb"
+[ -s "$work/bao-wb.json" ] || fail_test "OpenBao writeback did not call bao write: $out_wb"
+jq -e '.options.cas == 7 and .data.keep == "yes" and .data.config == "[gd]\ntoken = refreshed"' "$work/bao-wb.json" >/dev/null \
+  || fail_test "OpenBao writeback payload wrong: $(cat "$work/bao-wb.json")"
+wb_line="$(grep -n '^write:k8s/data/rclone$' "$work/bao.log" | cut -d: -f1)"
+rev_line="$(grep -n '^revoke:fake-minted-bao-token$' "$work/bao.log" | cut -d: -f1)"
+[ "$wb_line" -lt "$rev_line" ] || fail_test "writeback ran AFTER token revoke: $(cat "$work/bao.log")"
+pass "OpenBao KV v2 writeback: CAS=7, sibling key preserved, runs before revoke"
+
+# 14a. Unchanged memfd skips OpenBao writeback
+rm -f "$work/bao.log" "$work/bao-wb.json"
+PATH="$work/fakebin:$JIT_BIN/bin:$PATH" \
+  JIT_SESSION_NAME=bao-wb-noop \
+  JIT_SECRETS="rclone:bao:k8s/data/rclone#config" \
+  JIT_WRAPPERS="rclone:$work/realbin/rclone" \
+  JIT_BINDINGS="rclone:RCLONE_CONFIG=rclone" \
+  JIT_WRITEBACK_SLOTS="rclone" \
+  BAO_ADDR="https://bao.internal:8200" \
+  JIT_BAO_KEYRING_ENABLE=1 \
+  SHELL="$work/session-wb-noop.sh" \
+  jit-auth-run >/dev/null 2>&1 || fail_test "OpenBao noop writeback session failed"
+[ ! -e "$work/bao-wb.json" ] || fail_test "unchanged memfd triggered OpenBao writeback"
+pass "OpenBao writeback skipped when memfd is unchanged"
+
+# 14b. Truncated/empty memfd refuses to overwrite remote secret
+rm -f "$work/bao.log" "$work/bao-wb.json"
+out_tr="$(
+  PATH="$work/fakebin:$JIT_BIN/bin:$PATH" \
+  JIT_SESSION_NAME=bao-wb-trunc \
+  JIT_SECRETS="rclone:bao:k8s/data/rclone#config" \
+  JIT_WRAPPERS="rclone:$work/realbin/rclone" \
+  JIT_BINDINGS="rclone:RCLONE_CONFIG=rclone" \
+  JIT_WRITEBACK_SLOTS="rclone" \
+  BAO_ADDR="https://bao.internal:8200" \
+  JIT_BAO_KEYRING_ENABLE=1 \
+  SHELL="$work/session-wb-trunc.sh" \
+  jit-auth-run 2>&1
+)" || fail_test "OpenBao truncate guard session failed"
+[ ! -e "$work/bao-wb.json" ] || fail_test "empty memfd overwrote OpenBao secret!"
+echo "$out_tr" | grep -q "refusing to persist empty content" || fail_test "missing empty-content warning: $out_tr"
+pass "OpenBao writeback refuses to persist empty/truncated memfd"
+
+# 14c. Bitwarden opt-in writeback (bw get item -> bw encode -> bw edit item)
+rm -f "$work/bwedit.log"
+rm -rf "$BITWARDENCLI_APPDATA_DIR"; mkdir -p "$BITWARDENCLI_APPDATA_DIR"
+echo '{}' > "$BITWARDENCLI_APPDATA_DIR/data.json"; touch "$BITWARDENCLI_APPDATA_DIR/.has-account"
+out_bwwb="$(
+  PATH="$work/fakebin:$JIT_BIN/bin:$PATH" \
+  JIT_SESSION_NAME=bw-wb \
+  JIT_SECRETS="rclone:bw:fake-rclone-item" \
+  JIT_WRAPPERS="rclone:$work/realbin/rclone" \
+  JIT_BINDINGS="rclone:RCLONE_CONFIG=rclone" \
+  JIT_WRITEBACK_SLOTS="rclone" \
+  SHELL="$work/session-wb-mutate.sh" \
+  jit-auth-run 2>&1
+)" || fail_test "Bitwarden writeback session failed: $out_bwwb"
+echo "$out_bwwb" | grep -q "BW_SESSION_LEAK" && fail_test "BW_SESSION leaked into shell with writeback enabled"
+grep -q '^edit:fake-rclone-item:\[gd\]|token = refreshed|$' "$work/bwedit.log" \
+  || fail_test "Bitwarden writeback did not edit item properly: $(cat "$work/bwedit.log" 2>/dev/null)"
+pass "Bitwarden opt-in writeback updates item .notes without leaking BW_SESSION"
+
+# 14d. bao-self rejects writeback
+out_badwb="$(
+  PATH="$work/fakebin:$JIT_BIN/bin:$PATH" \
+  JIT_SESSION_NAME=bad-wb \
+  JIT_SECRETS="bao:bao-self" \
+  JIT_WRAPPERS="bao:$work/realbin/bao" \
+  JIT_BINDINGS="bao:BAO_TOKEN=+bao" \
+  JIT_WRITEBACK_SLOTS="bao" \
+  BAO_ADDR="https://bao.internal:8200" \
+  SHELL="$work/true-session.sh" \
+  jit-auth-run 2>&1 || true
+)"
+echo "$out_badwb" | grep -q "does not support writeback" || fail_test "bao-self writeback not rejected: $out_badwb"
+pass "bao-self slot rejects writeback cleanly"
+
 echo "ALL TESTS PASSED"

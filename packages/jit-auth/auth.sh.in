@@ -19,8 +19,8 @@ set -euo pipefail
 SELF_DIR="$(cd "$(dirname "$(readlink -f "${BASH_SOURCE[0]}")")" && pwd)"
 FRAG_DIR="$SELF_DIR/auth-fragments"
 
-# Real bw appended (not prepended) so test/PATH shims can shadow it.
-export PATH="$PATH:@bitwardenCli@/bin"
+# Real CLIs appended (not prepended) so test/PATH shims can shadow them.
+export PATH="$PATH:@bitwardenCli@/bin:@openbao@/bin:@jq@/bin"
 export JIT_BROKER="@out@/bin/jit-auth-broker"
 
 usage() {
@@ -56,10 +56,11 @@ SECRETS=()
 WRAPPERS=()
 BINDINGS=()
 REQUIRED=""
+WRITEBACK=""
 
 # Called by each sourced fragment.
 jit_auth_register() {
-  local app="$1" secrets="$2" wrappers="$3" bindings="$4" required_env="$5" static_env="$6"
+  local app="$1" secrets="$2" wrappers="$3" bindings="$4" required_env="$5" static_env="$6" writeback_slots="${7:-}"
   [ -z "${SEEN_APP[$app]+x}" ] || return 0 # same app listed twice: idempotent
   local entry slot cmd
   for entry in $secrets; do
@@ -84,6 +85,7 @@ jit_auth_register() {
   WRAPPERS+=("$wrappers")
   BINDINGS+=("$bindings")
   [ -n "$required_env" ] && REQUIRED+="$required_env "
+  [ -n "$writeback_slots" ] && WRITEBACK+="$writeback_slots "
   [ -n "$static_env" ] && eval "$static_env" # export lines generated at build time
   return 0
 }
@@ -103,5 +105,6 @@ export JIT_SECRETS="${SECRETS[*]}"
 export JIT_WRAPPERS="${WRAPPERS[*]}"
 export JIT_BINDINGS="${BINDINGS[*]}"
 export JIT_REQUIRED_ENV="${REQUIRED% }"
+export JIT_WRITEBACK_SLOTS="${WRITEBACK% }"
 
 exec "@out@/bin/jit-auth-run"

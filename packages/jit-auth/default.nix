@@ -10,22 +10,43 @@
   rclone,
   sops,
   openbao,
+  jq,
   # Bitwarden item identifiers (UUID or name). Identifiers only — secret
   # contents never enter the store. Overridden from the module.
   k8sBitwardenItem ? "REPLACE-ME",
   rcloneBitwardenItem ? "REPLACE-ME",
   sopsBitwardenItem ? "REPLACE-ME",
   baoBitwardenItem ? "REPLACE-ME",
+  # Optional per-slot upstream source ("bitwarden" default; "openbao" reads KV
+  # via `bao read <path>` + jq; "openbao-self" reuses the minted BAO_TOKEN).
+  k8sSource ? "bitwarden",
+  k8sBaoPath ? "",
+  k8sBaoField ? "kubeconfig",
+  k8sWriteback ? false,
+  rcloneSource ? "bitwarden",
+  rcloneBaoPath ? "",
+  rcloneBaoField ? "config",
+  rcloneWriteback ? false,
+  sopsSource ? "bitwarden",
+  sopsBaoPath ? "",
+  sopsBaoField ? "key",
+  sopsWriteback ? false,
+  baoSource ? "bitwarden",
+  baoBaoPath ? "",
+  baoBaoField ? "token",
   # Internal OpenBao address (BAO_ADDR). An identifier, not a secret — safe
-  # for the store; the TOKEN is the secret and lives in Bitwarden.
+  # for the store; the TOKEN is the secret and lives in Bitwarden / keyring.
   baoAddress ? "",
   # Optional OpenBao namespace (BAO_NAMESPACE). Exported only when set.
   baoNamespace ? "",
   # Optional external local keyring lookup (e.g. `fido2-keyring-get <entry>`).
-  # Entry name only — line 1 = Bitwarden email, line 2 = master password.
+  # Entry name only — credentials never enter the store.
   keyringEnable ? false,
   keyringEntry ? "bitwarden/credentials",
   keyringGetBin ? "fido2-keyring-get",
+  baoKeyringEnable ? false,
+  baoKeyringEntry ? "openbao/credentials",
+  baoAuthMount ? "",
 }:
 
 # jit-auth — temporary authenticated development shells.
@@ -66,37 +87,50 @@ let
       (lib.optionalString (baoNamespace != "") ''export BAO_NAMESPACE="${baoNamespace}"'')
     ]
   );
-  # App registry: slot:BW_ITEM secrets, cmd:/abs/path wrappers,
+  mkSlot =
+    slot: source: bwItem: baoPath: baoField:
+    if source == "openbao-self" then
+      "${slot}:bao-self"
+    else if source == "openbao" then
+      "${slot}:bao:${baoPath}#${baoField}"
+    else
+      "${slot}:${bwItem}";
+  usesBao = source: source == "openbao" || source == "openbao-self";
+  # App registry: slot:<spec> secrets, cmd:/abs/path wrappers,
   # cmd:VAR[=+]<slot> bindings, required static env names, static exports.
   # One fragment + one <app>-auth shortcut generated per app.
   apps = {
     k8s = {
-      secrets = "k8s:${k8sBitwardenItem}";
+      secrets = mkSlot "k8s" k8sSource k8sBitwardenItem k8sBaoPath k8sBaoField;
       wrappers = k8sWrappers;
       bindings = k8sBindings;
-      requiredEnv = "";
-      staticEnv = "";
+      requiredEnv = lib.optionalString (usesBao k8sSource) "BAO_ADDR";
+      staticEnv = lib.optionalString (usesBao k8sSource) baoStaticEnv;
+      writebackSlots = lib.optionalString k8sWriteback "k8s";
     };
     rclone = {
-      secrets = "rclone:${rcloneBitwardenItem}";
+      secrets = mkSlot "rclone" rcloneSource rcloneBitwardenItem rcloneBaoPath rcloneBaoField;
       wrappers = "rclone:${rclone}/bin/rclone";
       bindings = "rclone:RCLONE_CONFIG=rclone";
-      requiredEnv = "";
-      staticEnv = "";
+      requiredEnv = lib.optionalString (usesBao rcloneSource) "BAO_ADDR";
+      staticEnv = lib.optionalString (usesBao rcloneSource) baoStaticEnv;
+      writebackSlots = lib.optionalString rcloneWriteback "rclone";
     };
     sops = {
-      secrets = "sops:${sopsBitwardenItem}";
+      secrets = mkSlot "sops" sopsSource sopsBitwardenItem sopsBaoPath sopsBaoField;
       wrappers = "sops:${sops}/bin/sops";
       bindings = "sops:SOPS_AGE_KEY_FILE=sops";
-      requiredEnv = "";
-      staticEnv = "";
+      requiredEnv = lib.optionalString (usesBao sopsSource) "BAO_ADDR";
+      staticEnv = lib.optionalString (usesBao sopsSource) baoStaticEnv;
+      writebackSlots = lib.optionalString sopsWriteback "sops";
     };
     bao = {
-      secrets = "bao:${baoBitwardenItem}";
+      secrets = mkSlot "bao" baoSource baoBitwardenItem baoBaoPath baoBaoField;
       wrappers = "bao:${openbao}/bin/bao";
       bindings = "bao:BAO_TOKEN=+bao";
       requiredEnv = "BAO_ADDR";
       staticEnv = baoStaticEnv;
+      writebackSlots = "";
     };
   };
 in
@@ -115,7 +149,7 @@ stdenv.mkDerivation {
       fragmentCalls = lib.concatStringsSep "\n" (
         lib.mapAttrsToList (
           name: a:
-          ''make_fragment ${name} "${a.secrets}" "${a.wrappers}" "${a.bindings}" "${a.requiredEnv}" ${lib.escapeShellArg a.staticEnv}''
+          ''make_fragment ${name} "${a.secrets}" "${a.wrappers}" "${a.bindings}" "${a.requiredEnv}" ${lib.escapeShellArg a.staticEnv} "${a.writebackSlots}"''
         ) apps
       );
     in
@@ -127,20 +161,23 @@ stdenv.mkDerivation {
       substitute ${./jit-auth-run} $out/bin/jit-auth-run \
         --subst-var-by keyringEnable ${if keyringEnable then "1" else "0"} \
         --subst-var-by keyringEntry "${keyringEntry}" \
-        --subst-var-by keyringGetBin "${keyringGetBin}"
+        --subst-var-by keyringGetBin "${keyringGetBin}" \
+        --subst-var-by baoKeyringEnable ${if baoKeyringEnable then "1" else "0"} \
+        --subst-var-by baoKeyringEntry "${baoKeyringEntry}" \
+        --subst-var-by baoAuthMount "${baoAuthMount}"
       chmod +x $out/bin/jit-auth-run
       patchShebangs $out/bin
 
-      # make_fragment <app> <secrets> <wrappers> <bindings> <required_env> <static_env>
+      # make_fragment <app> <secrets> <wrappers> <bindings> <required_env> <static_env> <writeback_slots>
       # Writes the registry fragment and the single-app <app>-auth shortcut.
       make_fragment() {
-        local app="$1" secrets="$2" wrappers="$3" bindings="$4" required_env="$5" static_env="$6"
+        local app="$1" secrets="$2" wrappers="$3" bindings="$4" required_env="$5" static_env="$6" writeback_slots="$7"
         # static_env is embedded inside a double-quoted fragment argument and
         # later eval'd by the composer; escape embedded double quotes.
         static_env="''${static_env//\"/\\\"}"
         cat > $out/bin/auth-fragments/$app.sh <<FRAG_EOF
       # jit-auth app registry fragment (generated; identifiers/store paths only)
-      jit_auth_register "$app" "$secrets" "$wrappers" "$bindings" "$required_env" "$static_env"
+      jit_auth_register "$app" "$secrets" "$wrappers" "$bindings" "$required_env" "$static_env" "$writeback_slots"
       FRAG_EOF
         cat > $out/bin/$app-auth <<ALIAS_EOF
       #!/usr/bin/env bash
@@ -155,7 +192,9 @@ stdenv.mkDerivation {
       # fragments themselves, so new apps appear automatically).
       substitute ${./auth.sh.in} $out/bin/auth \
         --subst-var out \
-        --subst-var-by bitwardenCli ${bitwarden-cli}
+        --subst-var-by bitwardenCli ${bitwarden-cli} \
+        --subst-var-by openbao ${openbao} \
+        --subst-var-by jq ${jq}
       chmod +x $out/bin/auth
 
       # jit-auth-ls — introspection helper: lists registered apps and one-shot

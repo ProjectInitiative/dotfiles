@@ -117,9 +117,10 @@ multi-key enrollment (`primary`, `backup`, `nano`) using standard `passage`
 layout (`~/.passage/identities` + `~/.passage/store/.age-recipients`):
 
 ```sh
-fido2-keyring-add primary                     # or --import ~/.config/jit-auth/fido2-identity.txt
+fido2-keyring-add primary                     # enroll primary YubiKey
 fido2-keyring-set bitwarden/credentials --bw-apikey  # or --lines for email+pw only
-fido2-keyring-add backup                      # auto-reencrypts store so backup key works too
+fido2-keyring-set openbao/credentials --bao-approle  # optional OpenBao AppRole auth
+fido2-keyring-add backup --no-reencrypt       # swap back to primary, then fido2-keyring-reencrypt
 fido2-keyring-ls
 ```
 
@@ -133,9 +134,57 @@ projectinitiative.security.bitwarden.keyring = {
 };
 ```
 
-The raw kubeconfig / rclone.conf live in the vault as **secure notes**. To
-change extraction (e.g. a custom field), edit `bw_fetch_config()` in
+The raw kubeconfig / rclone.conf live in Bitwarden as **secure notes** by
+default. To change Bitwarden extraction, edit `bw_fetch_config()` in
 `packages/jit-auth/jit-auth-run`.
+
+### Optional: OpenBao upstream (per-slot cutover)
+
+Any slot (`kubernetes`, `rclone`, `sops`, `bao`) can be switched independently
+from Bitwarden to OpenBao without changing how the broker, memfds, or wrappers
+work:
+
+- `source = "openbao"` with `baoPath = "<mount>/data/<path>"` and `baoField = "<key>"`
+  fetches via `bao read -format=json` + `jq` (skips `bao kv get`'s
+  `sys/internal/ui/mounts` preflight so restricted tokens work).
+- `source = "openbao-self"` (on `bao` only) injects the freshly minted
+  ephemeral token directly into `BAO_TOKEN` and revokes it on exit.
+- `bao.keyring` reads `openbao/credentials` from `fido2-keyring-get` (auto-detects
+  `approle`, `userpass`, `token`, or raw single-line token). AppRole/userpass
+  tokens are minted per session via stdin JSON and revoked on shell exit.
+- Pure OpenBao sessions never invoke `bw`; mixed combo sessions (`auth bao k8s`
+  with one slot on each backend) unlock both once.
+
+```nix
+projectinitiative.security.bitwarden = {
+  bao.keyring.enable = true;
+  bao.source = "openbao-self";
+  kubernetes = {
+    source = "openbao";
+    baoPath = "k8s/data/kubeconfig";
+    baoField = "kubeconfig";
+  };
+  rclone = {
+    source = "openbao";
+    baoPath = "k8s/data/rclone/config";
+    baoField = "config";
+    writeback = true; # optional: persist refreshed tokens on exit (KV v2 CAS)
+  };
+};
+```
+
+**Opt-in writeback (`writeback = true`, default `false`):** if a slot's memfd
+changed during the session and is non-empty on exit, `jit-auth-run` reads it
+back via `jit-auth-broker dump` before stopping the broker or revoking any
+ephemeral OpenBao token:
+
+- **OpenBao KV v2:** writes `{options:{cas:<version>}, data:<merged>}`
+  (preserves sibling keys, rejects concurrent overwrites). Requires `update`
+  capability on that secret path.
+- **Bitwarden:** updates item `.notes` via `bw encode | bw edit item` (no CAS;
+  last writer wins).
+- Leave `writeback = false` for `kubernetes` so `kubectx`/`kubens` context
+  switches remain session-local and don't create noisy versions.
 
 ## Trust model / security limitations (read this)
 
