@@ -170,7 +170,44 @@ in
       "bcachefs"
     ];
     # use latest kernel - required by bcachefs
-    boot.kernelPackages = pkgs.linuxPackages_latest;
+    # Route CC through ccache with the shared /var/cache/ccache dir so
+    # interrupted or patched custom kernel rebuilds reuse compiled objects
+    # (mirrors nixos-on-arm's ccache-cc shim).
+    boot.kernelPackages = pkgs.linuxPackages_latest.extend (_final: prev: {
+      kernel = prev.kernel.overrideAttrs (old: let
+        ccEntry = lib.findFirst (f: lib.hasPrefix "CC=" f)
+          "CC=${pkgs.gcc}/bin/gcc" (old.makeFlags or [ ]);
+        realCc = lib.removePrefix "CC=" ccEntry;
+        ccacheCc = pkgs.writeShellScript "ccache-cc" ''
+          for a in "$@"; do
+            case "$a" in
+              *-Wa,--version*) exec ${realCc} "$@" ;;
+            esac
+          done
+          exec ${pkgs.ccache}/bin/ccache ${realCc} "$@"
+        '';
+      in {
+        nativeBuildInputs = (old.nativeBuildInputs or [ ]) ++ [ pkgs.ccache ];
+        makeFlags = map (f:
+          if lib.hasPrefix "CC=" f then "CC=${ccacheCc}" else f
+        ) (old.makeFlags or [ ]);
+        preConfigure = (old.preConfigure or "") + ''
+          export CCACHE_DIR=/var/cache/ccache
+          export CCACHE_TEMPDIR="$TMPDIR"
+          export CCACHE_UMASK=000
+          export CCACHE_NOHASHDIR=1
+          export CCACHE_COMPILERCHECK=content
+          if ! mkdir -p "$CCACHE_DIR" 2>/dev/null || [ ! -w "$CCACHE_DIR" ]; then
+            export CCACHE_DIR="$PWD/.ccache"
+            mkdir -p "$CCACHE_DIR"
+          fi
+        '';
+      });
+    });
+
+    nix.settings.extra-sandbox-paths = [
+      "/var/cache/ccache"
+    ];
 
     # Tailscale ProxyGroup ingress requires the legacy IPv4 iptables mangle
     # table. Linux 7.2's default kernel configuration omits these modules,
@@ -563,7 +600,10 @@ in
     };
     # Dedicated cache directory for the Argo data ring. Root keeps the existing
     # /mnt/jfs-cache/argo cache; never let two mounts manage the same path.
-    systemd.tmpfiles.rules = [ "d /mnt/jfs-cache/argo-data 0755 root root -" ];
+    systemd.tmpfiles.rules = [
+      "d /mnt/jfs-cache/argo-data 0755 root root -"
+      "d /var/cache/ccache 0777 root root -"
+    ];
 
     # Keep the 92G agent dir on the shared pool while k3s defaults data-dir to
     # local ext4. Idempotent: creates the agent symlink only when missing and pool copy
