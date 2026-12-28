@@ -42,6 +42,10 @@ in
       mkIf config.home-manager.users.${cfg.name}.${namespace}.cli-apps.zsh.defaultUserShell
         true;
 
+    # Tern (and Kitty) forward TERM=xterm-kitty over SSH; install kitty.terminfo
+    # on every NixOS host so remote zsh/curses sessions don't break or warn.
+    environment.systemPackages = [ pkgs.kitty.terminfo ];
+
     # Mountpoint for the out-of-band dev JuiceFS filesystem (juicefs-dev-* zsh
     # helpers). FUSE mounts run as the user, so the directory must be writable
     # by them; /mnt itself is root-owned 0755. Owned by the user so the helper

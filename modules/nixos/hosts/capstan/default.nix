@@ -323,7 +323,6 @@ in
     # users.users.YOUR_USER.extraGroups = [ "tss" ];  # tss group has access to TPM devices
 
     environment.systemPackages = with pkgs; [
-      kitty.terminfo
       lmdbCompact
       bcachefs-tools
       util-linux
