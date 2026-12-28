@@ -318,6 +318,9 @@ with lib.${namespace};
     # wordcraft-cli / gridcraft-cli build the offline recovery doc in
     # docs/offline-recovery. Add via
     # inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.<name>
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.cadcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.figcraft
+    inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.texturecraft
     inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.photocraft
     inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.filmcraft
     inputs.artcraft.packages.${pkgs.stdenv.hostPlatform.system}.soundcraft
