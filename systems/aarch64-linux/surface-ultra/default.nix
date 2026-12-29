@@ -64,12 +64,24 @@ with lib.${namespace};
   # Keep pm_debug_messages in dmesg/journalctl for s2idle wake IRQ attribution;
   # enable PCIe ASPM powersupersave (~1.1 W awake idle saving measured) and
   # eDP Panel Replay (nvidia-open 0015; drops awake idle to 9.92 W at bri=1).
-  boot.kernelParams = [
-    "pm_debug_messages"
-    "pcie_aspm.policy=powersupersave"
-    "cpuidle.governor=teo"
-    "nvidia_modeset.enable_panel_replay=1"
+  boot.kernelParams = lib.mkMerge [
+    [
+      "pm_debug_messages"
+      "pcie_aspm.policy=powersupersave"
+      "cpuidle.governor=teo"
+      "nvidia_modeset.enable_panel_replay=1"
+    ]
+    (lib.mkAfter [ "loglevel=4" ])
   ];
+
+  # Keep lockup/RCU/oops diagnostics usable (without forcing panic while
+  # efi_pstore/ramoops is unreliable on Project Mu).
+  boot.kernel.sysctl = {
+    "kernel.sysrq" = 244;
+    "kernel.softlockup_all_cpu_backtrace" = 1;
+    "kernel.hardlockup_all_cpu_backtrace" = 1;
+    "kernel.hung_task_timeout_secs" = 60;
+  };
 
   networking.hostName = "surface-ultra";
 
@@ -432,6 +444,8 @@ with lib.${namespace};
     description = "Create and prune read-only bcachefs snapshots in /snapshots";
     serviceConfig = {
       Type = "oneshot";
+      IOSchedulingClass = "idle";
+      IOWeight = 10;
       ExecStart = pkgs.writeShellScript "slu-bcachefs-snapshot" ''
         set -euo pipefail
         BCH="${pkgs.bcachefs-tools}/bin/bcachefs"
@@ -466,7 +480,8 @@ with lib.${namespace};
     wantedBy = [ "timers.target" ];
     timerConfig = {
       OnCalendar = "hourly";
-      Persistent = true;
+      Persistent = false;
+      RandomizedDelaySec = "10m";
     };
   };
 
