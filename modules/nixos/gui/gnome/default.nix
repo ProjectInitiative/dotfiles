@@ -44,7 +44,13 @@ in
         };
       };
 
+      # Use native OpenSSH ssh-agent instead of GNOME's gcr-ssh-agent so FIDO2
+      # `-O verify-required` (PIN + touch) keys work properly with pam_rssh.
+      gnome.gcr-ssh-agent.enable = false;
+
     };
+
+    programs.ssh.startAgent = true;
 
     # Unstable
     # Enable the GNOME Desktop Environment

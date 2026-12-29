@@ -61,8 +61,10 @@ in
     #
     # DISABLE ALL DEFAULTS FOR USER
     home-manager.users = mkForce { };
-    # Declarative /etc/shadow only: no user password can survive a switch.
-    users.mutableUsers = mkForce false;
+    # Allow a manually-set break-glass root password (via `passwd root`) to
+    # survive rebuilds for console/`su -` recovery only. SSH stays key-only,
+    # kylepzak stays locked, and sudo stays FIDO2-only.
+    users.mutableUsers = mkForce true;
     # CREATE BAREBONES USER
     users.users.kylepzak = mkForce {
       isNormalUser = true;
@@ -121,8 +123,9 @@ in
       };
     };
 
-    # ROOT PASSWORD UNSETABLE
-    users.users.root.hashedPassword = mkForce "!";
+    # Keep root locked on fresh installs, but preserve a manually-set
+    # break-glass password across switches (mutableUsers = true).
+    users.users.root.initialHashedPassword = "!";
 
     # FIDO2-gated sudo (DEC-0072): wheelNeedsPassword stays true so sudoers
     # never grants NOPASSWD; the PAM stack accepts only pam_rssh with an

@@ -116,8 +116,10 @@ in
     # STRIPPED USER / NO HOME-MANAGER
     #####################################################
     home-manager.users = mkForce { };
-    # Declarative /etc/shadow only: no user password can survive a switch.
-    users.mutableUsers = mkForce false;
+    # Allow a manually-set break-glass root password (via `passwd root`) to
+    # survive rebuilds for console/`su -` recovery only. SSH stays key-only with
+    # PermitRootLogin = "no", kylepzak stays locked, and sudo stays FIDO2-only.
+    users.mutableUsers = mkForce true;
     users.users.kylepzak = mkForce {
       isNormalUser = true;
       name = "kylepzak";
@@ -131,11 +133,15 @@ in
       );
       hashedPassword = mkForce "!";
     };
-    users.users.root.hashedPassword = mkForce "!";
+    users.users.root.initialHashedPassword = "!";
 
     # FIDO2-gated sudo (DEC-0029/DEC-0072): wheelNeedsPassword stays true so
     # sudoers never grants NOPASSWD; the PAM stack accepts only pam_rssh with
     # an authorized sk-* key. The user account itself has no password.
+    # Classic sudo (rather than sudo-rs) allows non-TTY pam_rssh authentication
+    # so `nixos-rebuild --sudo` works without forcing `-t`.
+    security.sudo.enable = mkForce true;
+    security.sudo-rs.enable = mkForce false;
     security.sudo.wheelNeedsPassword = mkForce true;
     security.sudo-rs.wheelNeedsPassword = mkForce true;
 
@@ -321,6 +327,7 @@ in
       firewall = mkForce {
         enable = true;
         allowPing = false;
+        checkReversePath = "loose";
         allowedTCPPorts =
           (optionals cfg.publicIngress [
             80
@@ -349,6 +356,24 @@ in
       serviceConfig.Restart = mkForce "on-failure";
       serviceConfig.RestartSec = "10s";
     };
+
+    # k3s reads /var/lib/infisical-secrets/k3s_token, which infisical-agent
+    # renders asynchronously. Wait for a non-empty file so cold boots don't
+    # fail-race the agent.
+    systemd.services.k3s.serviceConfig.ExecStartPre = mkIf (cfg.k8sEnable && cfg.infisical.enable) [
+      (pkgs.writeShellScript "k3s-wait-infisical-token" ''
+        for i in $(seq 1 90); do
+          if [ -s ${cfg.k8sTokenFile} ]; then
+            echo "k3s token present: ${cfg.k8sTokenFile}"
+            exit 0
+          fi
+          echo "waiting for ${cfg.k8sTokenFile} (attempt $i/90)..."
+          sleep 2
+        done
+        echo "timed out waiting for ${cfg.k8sTokenFile}; letting systemd retry" >&2
+        exit 1
+      '')
+    ];
 
     # Everything under the projectinitiative namespace for this host. It must
     # live in a single dynamic attr; Nix rejects two `${namespace}.x` paths.
@@ -424,6 +449,10 @@ in
         networkType = cfg.networkType;
         nodeIp = cfg.nodeIp;
         nodeIface = cfg.nodeIface;
+        coreDnsUpstreams = [
+          "1.1.1.1"
+          "9.9.9.9"
+        ];
         environmentFile = k3sEnvFile;
         extraArgs = [
           "--tls-san=k8s.projectinitiative.io"

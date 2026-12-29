@@ -357,6 +357,47 @@ in
       };
     };
 
+    programs.ssh = {
+      enable = true;
+      enableDefaultConfig = false;
+      settings = {
+        "*" = {
+          ForwardAgent = "no";
+        };
+        "keep-iad-* lighthouse-*" = {
+          User = "kylepzak";
+          ForwardAgent = "yes";
+          IdentitiesOnly = "yes";
+          IdentityFile = "~/.ssh/id_ed25519";
+        };
+        "beefcake" = {
+          HostName = "172.16.1.15";
+          User = "admin";
+          IdentityFile = "~/.ssh/id_rsa_brocade";
+          IdentitiesOnly = "yes";
+          KexAlgorithms = "+diffie-hellman-group1-sha1";
+          HostKeyAlgorithms = "+ssh-rsa";
+          PubkeyAcceptedKeyTypes = "+ssh-rsa";
+        };
+        "openwrt" = {
+          HostName = "172.16.1.1";
+          User = "root";
+        };
+        "pikvm" = {
+          HostName = "pikvm";
+          User = "root";
+        };
+        "pikvm-cargohold" = {
+          HostName = "pikvm-cargohold";
+          User = "root";
+        };
+        "kvm" = {
+          HostName = "172.16.1.85";
+          User = "root";
+        };
+      };
+    };
+
     programs.zsh.initContent = ''
       if [ ! -f "$HOME/.config/sops/age/keys.txt" ]; then
         mkdir -p "$HOME/.config/sops/age"
@@ -404,6 +445,13 @@ in
 
         echo "Bucket '$bucket_name' created with read-write key '$rw_key_name' and read-only key '$ro_key_name'."
         echo "Credentials have been saved to ''${bucket_name}-rw.key.txt and ''${bucket_name}-ro.key.txt in the current directory."
+      }
+
+      # ssh-pin-mux: zero-GUI terminal PTY mux + SSH_ASKPASS for FIDO2 -O verify-required keys.
+      # Auto-loads ~/.ssh/id_*_sk* stubs into its private agent so login stays silent
+      # and only remote `sudo` prompts for PIN + touch in the terminal.
+      sshp() {
+        ssh-pin-mux ssh "$@"
       }
 
       # Dev JuiceFS filesystem (separate from the cluster's juicefs-sc).
@@ -499,6 +547,10 @@ in
 
       # # remove warning
       # enableNixpkgsReleaseCheck = false;
+
+      packages = [
+        (pkgs.callPackage ../../../../packages/ssh-pin-mux { })
+      ];
 
       shellAliases = {
         garage = "kubectl --context=mc exec -n garage -c garage -it garage-0 -- /garage";

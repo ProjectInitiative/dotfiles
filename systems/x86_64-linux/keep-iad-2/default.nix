@@ -14,24 +14,20 @@
     role = "server";
     isFirstK8sNode = false;
 
-    # TODO: set to the head of the private interconnect (or tailnet) once known.
-    k8sServerAddr = "";
+    # Join keep-iad-1 over Tailscale (mirrors the lighthouse clusters).
+    k8sServerAddr = "https://100.83.104.37:6443";
+    networkType = "tailscale";
+    k8sEnable = true;
 
-    # "wireguard" = flannel wireguard-native: cluster comms stay encrypted even
-    # though the OVH vRack is private (DEC-0035). UDP 51871 opened by the role.
-    networkType = "wireguard";
-    k8sEnable = false;
-
-    # TODO after provisioning
+    # Unused with networkType = "tailscale" (k3s derives --node-ip from tailscale0).
     clusterInterface = "";
     nodeIp = "";
     nodeIface = "";
 
     publicIngress = false;
 
-    # TEMPORARY install-day hatch (DEC-0029): flip false + redeploy after
-    # tailscale login is verified.
-    provisioningPublicSsh = true;
+    # Tailscale-only SSH (verified on keep-iad-1 on 2026-12-29).
+    provisioningPublicSsh = false;
 
     # Infisical Agent placeholders. Set the real project ID. Seed the
     # universal-auth credentials (/var/lib/infisical/client-id + client-secret)

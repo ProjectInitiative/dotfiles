@@ -16,30 +16,20 @@
     role = "server";
     isFirstK8sNode = true;
 
-    # Cluster networking is left to the fast private interconnect (OVH vRack).
-    # "wireguard" = flannel wireguard-native: cluster comms stay encrypted even
-    # though the vRack is private (DEC-0035). The role opens UDP 51871 on the
-    # cluster interfaces for this.
-    networkType = "wireguard";
+    # Cluster networking over Tailscale (mirrors the lighthouse clusters).
+    networkType = "tailscale";
+    k8sEnable = true;
 
-    # Provision first, enable after confirming the internal network layout.
-    k8sEnable = false;
-
-    # TODO after provisioning: e.g. "ens4"
+    # Unused with networkType = "tailscale" (k3s derives --node-ip from tailscale0).
     clusterInterface = "";
-    # TODO after provisioning: the private IP and NIC for this node
     nodeIp = "";
     nodeIface = "";
 
     # No public ingress until hardening tests pass.
     publicIngress = false;
 
-    # TEMPORARY install-day hatch (DEC-0029): public 22 so OVH-default-key SSH
-    # works for provisioning + verification BEFORE tailscale is confirmed.
-    # After first successful `ssh kylepzak@<tailscale>` + `sudo -v`, set to
-    # false and redeploy (deploy-rs or nixos-rebuild). Key-only auth +
-    # fail2ban aggressive keep the window low-risk.
-    provisioningPublicSsh = true;
+    # Closed after verifying Tailscale SSH + FIDO2 sudo on 2026-12-29.
+    provisioningPublicSsh = false;
 
     # Infisical Agent placeholders. Set the real project ID. Seed the
     # universal-auth credentials (/var/lib/infisical/client-id + client-secret)

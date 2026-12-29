@@ -19,7 +19,29 @@ final: prev: {
       fetchSubmodules = true;
     };
 
-    cargoHash = "sha256-hECaJs/iAa854yNnKxjBpR3Q/gWlEPHOmZvqq4+ijKM=";
+    # Work around FEX-x86_64 binfmt losing python3-env argv[0] whenever a `#!`
+    # shebang script executes (directly or via wrapper): invoke the interpreter
+    # straight from buildCommand so sys.prefix stays on python3-env.
+    cargoDeps =
+      (final.rustPlatform.fetchCargoVendor {
+        inherit pname version src;
+        hash = "sha256-hECaJs/iAa854yNnKxjBpR3Q/gWlEPHOmZvqq4+ijKM=";
+      }).overrideAttrs
+        (
+          old:
+          let
+            utilPkg = builtins.head (
+              builtins.filter (p: (p.name or "") == "fetch-cargo-vendor-util") (old.nativeBuildInputs or [ ])
+            );
+          in
+          {
+            buildCommand = ''
+              util="${utilPkg}/bin/fetch-cargo-vendor-util"
+              py="$(${final.coreutils}/bin/head -n 1 "$util" | ${final.gnused}/bin/sed 's/^#! *//')"
+              "$py" "$util" create-vendor "$vendorStaging" "$out"
+            '';
+          }
+        );
 
     nativeBuildInputs = [
       final.pkg-config

@@ -21,6 +21,7 @@ in
   options.${namespace}.security.fido2Sudo = with types; {
     enable = mkBoolOpt false "Require a FIDO2 security-key touch for sudo via pam_rssh and a forwarded ssh-agent. No password fallback.";
     user = mkOpt str "kylepzak" "User allowed to authenticate sudo with a FIDO2 security key.";
+    cue = mkBoolOpt false "Emit pam_rssh's PAM_TEXT_INFO touch cue (can trip non-TTY sudo calls).";
     authorizedKeys =
       mkOpt (listOf str) [ ]
         "OpenSSH FIDO2 sk-* public keys allowed for sudo. Must not contain no-touch-required.";
@@ -56,7 +57,7 @@ in
     security.pam.rssh.enable = true;
     security.pam.rssh.settings = {
       auth_key_file = "${sudoAuthorizedKeysDir}/$ruser";
-      cue = true;
+      cue = cfg.cue;
     };
 
     # Authentication is FIDO2-only. unixAuth = false removes pam_unix from the

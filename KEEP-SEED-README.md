@@ -61,9 +61,10 @@ nixos-anywhere --flake ~/dotfiles#keep-iad-1 --extra-files seed root@<PUBLIC_IP>
 ## Verify (after ~3 min post-boot)
 
 ```bash
-ssh root@<PUBLIC_IP> 'systemctl is-active infisical-agent tailscaled; ls /var/lib/infisical-secrets/'
-# from a tailnet machine: load the FIDO2 key into your agent, then forward it
-ssh-add -L | grep -q sk-ssh-ed25519 || ssh-add ~/.ssh/id_ed25519_sk
+# load the FIDO2 key into your agent, then forward it (PermitRootLogin = "no")
+ssh-add -L | grep -q sk-ssh-ed25519 || ssh-add ~/.ssh/id_ed25519_sk_primary
+ssh -A kylepzak@<PUBLIC_IP> 'sudo systemctl is-active infisical-agent tailscaled && sudo ls /var/lib/infisical-secrets/'
+# from a tailnet machine:
 ssh -A kylepzak@keep-iad-1 && sudo -v
 ```
 
