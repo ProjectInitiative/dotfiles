@@ -225,6 +225,9 @@ in
       tokenItem =
         mkOpt types.str "REPLACE-ME"
           "Bitwarden item (secure note) holding ONLY the raw OpenBao token.";
+      adminTokenItem =
+        mkOpt types.str ""
+          "Optional Bitwarden item holding a backup/admin OpenBao token. When set, exposes a separate bao-admin-auth shell alongside bao-auth.";
       baoPath =
         mkOpt types.str ""
           "OpenBao KV path when source = \"openbao\".";
@@ -342,6 +345,13 @@ in
             field = cfg.bao.baoField;
             writeback = false;
           };
+        }
+        // optionalAttrs (cfg.bao.enable && cfg.bao.adminTokenItem != "") {
+          bao-admin = {
+            source = "bitwarden";
+            item = cfg.bao.adminTokenItem;
+            writeback = false;
+          };
         };
 
       apps =
@@ -376,7 +386,7 @@ in
                 cmd = "rclone";
                 var = "RCLONE_CONFIG";
                 slot = "rclone";
-                mode = "fd";
+                mode = if cfg.rclone.writeback then "tmpfile" else "fd";
               }
             ];
           };
@@ -408,6 +418,22 @@ in
                 cmd = "bao";
                 var = "BAO_TOKEN";
                 slot = "bao";
+                mode = "value";
+              }
+            ];
+          };
+        }
+        // optionalAttrs (cfg.bao.enable && cfg.bao.adminTokenItem != "") {
+          bao-admin = {
+            slots = [ "bao-admin" ];
+            wrappers.bao = "${pkgs.openbao}/bin/bao";
+            required_env = [ "BAO_ADDR" ];
+            static_env = baoStaticEnv;
+            bindings = [
+              {
+                cmd = "bao";
+                var = "BAO_TOKEN";
+                slot = "bao-admin";
                 mode = "value";
               }
             ];
