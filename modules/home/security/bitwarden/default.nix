@@ -33,6 +33,7 @@
   config,
   lib,
   pkgs,
+  inputs,
   namespace,
   ...
 }:
@@ -124,35 +125,22 @@ let
     printf '%s' "$password" | ${pkgs.kubernetes-helm}/bin/helm registry login --username "''${HELM_REGISTRY_USER:-${cfg.kubernetes.helmRegistry.username}}" --password-stdin "$registry"
   '';
 
-  jitAuth = pkgs.${namespace}.jit-auth.override {
-    k8sBitwardenItem = cfg.kubernetes.kubeconfigItem;
-    k8sSource = cfg.kubernetes.source;
-    k8sBaoPath = cfg.kubernetes.baoPath;
-    k8sBaoField = cfg.kubernetes.baoField;
-    k8sWriteback = cfg.kubernetes.writeback;
-    rcloneBitwardenItem = cfg.rclone.configItem;
-    rcloneSource = cfg.rclone.source;
-    rcloneBaoPath = cfg.rclone.baoPath;
-    rcloneBaoField = cfg.rclone.baoField;
-    rcloneWriteback = cfg.rclone.writeback;
-    sopsBitwardenItem = cfg.sops.keyItem;
-    sopsSource = cfg.sops.source;
-    sopsBaoPath = cfg.sops.baoPath;
-    sopsBaoField = cfg.sops.baoField;
-    sopsWriteback = cfg.sops.writeback;
-    baoBitwardenItem = cfg.bao.tokenItem;
-    baoSource = cfg.bao.source;
-    baoBaoPath = cfg.bao.baoPath;
-    baoBaoField = cfg.bao.baoField;
-    baoAddress = cfg.bao.address;
-    baoNamespace = cfg.bao.namespace;
-    keyringEnable = cfg.keyring.enable;
-    keyringEntry = cfg.keyring.entry;
-    keyringGetBin = "${cfg.keyring.getCommand}";
-    baoKeyringEnable = cfg.bao.keyring.enable;
-    baoKeyringEntry = cfg.bao.keyring.entry;
-    baoAuthMount = cfg.bao.keyring.authMount;
-  };
+  jitAuthPkg = inputs.jit-auth.packages.${pkgs.stdenv.hostPlatform.system}.default;
+
+  # Muscle-memory shims for the old shell composer & ls command.
+  authShim = pkgs.writeShellScriptBin "auth" ''
+    exec ${jitAuthPkg}/bin/jit-auth run "$@"
+  '';
+  jitAuthLsShim = pkgs.writeShellScriptBin "jit-auth-ls" ''
+    exec ${jitAuthPkg}/bin/jit-auth ls "$@"
+  '';
+
+  baoStaticEnv =
+    optionalAttrs (cfg.bao.address != "") { BAO_ADDR = cfg.bao.address; }
+    // optionalAttrs (cfg.bao.namespace != "") { BAO_NAMESPACE = cfg.bao.namespace; };
+  k8sUsesBao = cfg.kubernetes.source == "openbao";
+  rcloneUsesBao = cfg.rclone.source == "openbao";
+  sopsUsesBao = cfg.sops.source == "openbao";
 in
 {
   options.${namespace}.security.bitwarden = with types; {
@@ -296,12 +284,144 @@ in
   };
 
   config = mkIf cfg.enable {
+    programs.jit-auth = {
+      enable = true;
+      package = jitAuthPkg;
+
+      backend.bitwarden = {
+        server_url = cfg.serverUrl;
+        bw_bin = "${pkgs.bitwarden-cli}/bin/bw";
+        keyring_enable = cfg.keyring.enable;
+        keyring_entry = cfg.keyring.entry;
+        keyring_get_bin = cfg.keyring.getCommand;
+      };
+
+      backend.openbao = {
+        addr = cfg.bao.address;
+        namespace = cfg.bao.namespace;
+        keyring_enable = cfg.bao.keyring.enable;
+        keyring_entry = cfg.bao.keyring.entry;
+        keyring_get_bin = cfg.keyring.getCommand;
+        auth_mount = cfg.bao.keyring.authMount;
+        revoke_on_exit = true;
+      };
+
+      slots =
+        optionalAttrs cfg.kubernetes.enable {
+          k8s = {
+            source = cfg.kubernetes.source;
+            item = cfg.kubernetes.kubeconfigItem;
+            path = cfg.kubernetes.baoPath;
+            field = cfg.kubernetes.baoField;
+            writeback = cfg.kubernetes.writeback;
+          };
+        }
+        // optionalAttrs cfg.rclone.enable {
+          rclone = {
+            source = cfg.rclone.source;
+            item = cfg.rclone.configItem;
+            path = cfg.rclone.baoPath;
+            field = cfg.rclone.baoField;
+            writeback = cfg.rclone.writeback;
+          };
+        }
+        // optionalAttrs cfg.sops.enable {
+          sops = {
+            source = cfg.sops.source;
+            item = cfg.sops.keyItem;
+            path = cfg.sops.baoPath;
+            field = cfg.sops.baoField;
+            writeback = cfg.sops.writeback;
+          };
+        }
+        // optionalAttrs cfg.bao.enable {
+          bao = {
+            source = if cfg.bao.source == "openbao-self" then "openbao_self" else cfg.bao.source;
+            item = cfg.bao.tokenItem;
+            path = cfg.bao.baoPath;
+            field = cfg.bao.baoField;
+            writeback = false;
+          };
+        };
+
+      apps =
+        optionalAttrs cfg.kubernetes.enable {
+          k8s = {
+            slots = [ "k8s" ];
+            wrappers = {
+              kubectl = "${pkgs.kubectl}/bin/kubectl";
+              kubectx = "${pkgs.kubectx}/bin/kubectx";
+              kubens = "${pkgs.kubectx}/bin/kubens";
+              k9s = "${pkgs.k9s}/bin/k9s";
+              virtctl = "${pkgs.kubevirt}/bin/virtctl";
+            };
+            required_env = optional k8sUsesBao "BAO_ADDR";
+            static_env = optionalAttrs k8sUsesBao baoStaticEnv;
+            bindings = map (cmd: {
+              inherit cmd;
+              var = "KUBECONFIG";
+              slot = "k8s";
+              mode = "fd";
+            }) [ "kubectl" "kubectx" "kubens" "k9s" "virtctl" ];
+          };
+        }
+        // optionalAttrs cfg.rclone.enable {
+          rclone = {
+            slots = [ "rclone" ];
+            wrappers.rclone = "${pkgs.rclone}/bin/rclone";
+            required_env = optional rcloneUsesBao "BAO_ADDR";
+            static_env = optionalAttrs rcloneUsesBao baoStaticEnv;
+            bindings = [
+              {
+                cmd = "rclone";
+                var = "RCLONE_CONFIG";
+                slot = "rclone";
+                mode = "fd";
+              }
+            ];
+          };
+        }
+        // optionalAttrs cfg.sops.enable {
+          sops = {
+            slots = [ "sops" ];
+            wrappers.sops = "${pkgs.sops}/bin/sops";
+            required_env = optional sopsUsesBao "BAO_ADDR";
+            static_env = optionalAttrs sopsUsesBao baoStaticEnv;
+            bindings = [
+              {
+                cmd = "sops";
+                var = "SOPS_AGE_KEY_FILE";
+                slot = "sops";
+                mode = "fd";
+              }
+            ];
+          };
+        }
+        // optionalAttrs cfg.bao.enable {
+          bao = {
+            slots = [ "bao" ];
+            wrappers.bao = "${pkgs.openbao}/bin/bao";
+            required_env = [ "BAO_ADDR" ];
+            static_env = baoStaticEnv;
+            bindings = [
+              {
+                cmd = "bao";
+                var = "BAO_TOKEN";
+                slot = "bao";
+                mode = "value";
+              }
+            ];
+          };
+        };
+    };
+
     home = {
       packages = [
         pkgs.rbw
         pkgs.pinentry-curses
         pkgs.bitwarden-cli
-        jitAuth
+        authShim
+        jitAuthLsShim
         unlockScript
         lockScript
         grabScript

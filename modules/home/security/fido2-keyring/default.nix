@@ -10,9 +10,6 @@ with lib;
 with lib.${namespace};
 let
   cfg = config.${namespace}.security.fido2-keyring;
-  pkg = pkgs.${namespace}.fido2-keyring.override {
-    includeYubikeyPiv = cfg.fido2Plugin == "yubikey";
-  };
 in
 {
   options.${namespace}.security.fido2-keyring = with types; {
@@ -23,8 +20,9 @@ in
   };
 
   config = mkIf cfg.enable {
+    # The Rust `fido2-keyring` companion binary (and `fido2-keyring-*` symlinks)
+    # are installed by `inputs.jit-auth`; keep its runtime tools here.
     home.packages = [
-      pkg
       pkgs.passage
       pkgs.age
       pkgs.age-plugin-fido2-hmac
