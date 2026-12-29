@@ -1129,11 +1129,11 @@
         "nixpkgs": "nixpkgs_5"
       },
       "locked": {
-        "lastModified": 1798520611,
-        "narHash": "sha256-LMogaODCJJSeNjlMAUFQrd0qAYTRV2F3R6InPQCMM9A=",
+        "lastModified": 1798523731,
+        "narHash": "sha256-eN/tpF+gG9KPANqFA9ySgsQCny9lExgSkCDkLME+TYE=",
         "owner": "ProjectInitiative",
         "repo": "jit-auth",
-        "rev": "731fcc6bf6c6c83911024f5f71557cd6ac54592f",
+        "rev": "6734b3d7b3a269409982d2e7390ce50b3b8a949f",
         "type": "github"
       },
       "original": {
