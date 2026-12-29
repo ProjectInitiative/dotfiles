@@ -65,7 +65,21 @@ in
       packages = with pkgs; [
         appimage-run
         htop
-        btop
+        # Wrap btop on Linux so dlopen("libnvidia-ml.so.1") finds NixOS's
+        # GPU driver libs without pulling in the full CUDA toolkit.
+        (
+          if pkgs.stdenv.isLinux then
+            pkgs.symlinkJoin {
+              name = "btop-gpu";
+              paths = [ pkgs.btop ];
+              nativeBuildInputs = [ pkgs.makeWrapper ];
+              postBuild = ''
+                wrapProgram $out/bin/btop --suffix LD_LIBRARY_PATH : /run/opengl-driver/lib
+              '';
+            }
+          else
+            pkgs.btop
+        )
         # busybox
         dool
         doggo
