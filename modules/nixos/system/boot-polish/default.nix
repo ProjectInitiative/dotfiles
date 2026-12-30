@@ -274,8 +274,11 @@ ${optionalString cfg.secureBoot.enable ''
       /boot/EFI/known-good/kernel.efi \
       /boot/EFI/nixos/*-Image.efi; do
       [ -f "$efi" ] || continue
-      if ! ${pkgs.sbctl}/bin/sbctl verify "$efi" >/dev/null 2>&1; then
-        ${pkgs.sbctl}/bin/sbctl sign -s "$efi" || true
+      if ! ${pkgs.sbctl}/bin/sbctl verify "$efi" 2>&1 | ${pkgs.gnugrep}/bin/grep -q "is signed"; then
+        if ! ${pkgs.sbctl}/bin/sbctl sign -s "$efi"; then
+          echo "ERROR: failed to sign $efi — aborting syncRefindConf to avoid staging unsigned EFI" >&2
+          exit 1
+        fi
       fi
     done
   fi
@@ -332,7 +335,7 @@ in
 
     (mkIf cfg.refind.enable {
       boot.loader.systemd-boot.extraInstallCommands = mkIf config.boot.loader.systemd-boot.enable ''
-        ${syncRefindConf} || echo "warning: extraInstallCommands syncRefindConf failed" >&2
+        ${syncRefindConf}
       '';
 
       system.activationScripts.installRefind = {

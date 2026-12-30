@@ -46,29 +46,58 @@ with lib.${namespace};
   boot.loader.grub.enable = false;
 
   # ------------------------------------------------------------------
-  # TPM: the SLU firmware exposes a TPM2 table for EFI (bootctl: "firmware
-  # only, driver unavailable") but NO ACPI device ever enumerates — there is
-  # no MSFT0101 node, so no TCG driver can bind and /dev/tpm{0,rm0} never
-  # appear. Upstream tpm2.target unconditionally Wants those devices, so each
-  # systemd pass (initrd + real root) stalls 90 s on the device-job timeout
-  # (~3 min per boot). Override the target without the device sync in both;
-  # re-enable the upstream unit once the firmware TPM becomes enumerable.
+  # TPM: NTC0702:00 (Nuvoton firmware TPM) enumerates via ACPI, but
+  # tpm_crb_acpi times out on cmdReady / TPM_LOC_STATE_x.Relinquish (-62
+  # ETIME), so /dev/tpm{0,rm0} never appear. Upstream tpm2.target stalls
+  # 90 s waiting on them, so mask the target and disable the built-in
+  # crb_acpi_driver_init probe (CONFIG_TCG_CRB=y) for now.
+  # TODO: debug Nuvoton NTC0702:00 cmdReady timeout and re-enable TPM2.
   # ------------------------------------------------------------------
-  # The empty-assignment drop-in reset did NOT take effect at runtime
-  # (dev-tpm0.device kept WantedBy=tpm2.target and the initrd unit never
-  # deployed), so mask the target outright: nothing else depends on it, and
-  # systemd skips masked units in Wants= chains without a timeout.
   systemd.units."tpm2.target".enable = false;
   boot.initrd.systemd.units."tpm2.target".enable = false;
 
+  # Light the keyboard backlight (level 3 via HID output report [0xD5, 0x03]
+  # on MSHW0794 / 045E:0CC7) during stage 1 so keys are readable at the LUKS
+  # passphrase prompt. Best-effort; never blocks boot.
+  boot.initrd.systemd.services.surface-kbd-backlight-init = {
+    description = "Enable keyboard backlight (level 3) for LUKS prompt";
+    wantedBy = [ "cryptsetup-pre.target" "initrd.target" ];
+    before = [ "systemd-ask-password-console.service" "cryptsetup.target" ];
+    unitConfig.DefaultDependencies = false;
+    serviceConfig = {
+      Type = "oneshot";
+      RemainAfterExit = true;
+    };
+    script = ''
+      for _ in 1 2 3 4 5 6 7 8 9 10; do
+        for ue in /sys/class/hidraw/hidraw*/device/uevent; do
+          [ -r "$ue" ] || continue
+          if grep -qi '^HID_ID=.*:0000045E:00000CC7$' "$ue"; then
+            dev="/dev/$(basename "$(dirname "$(dirname "$ue")")")"
+            if [ -c "$dev" ]; then
+              printf '\325\003' > "$dev" || true
+              exit 0
+            fi
+          fi
+        done
+        sleep 0.5
+      done
+      exit 0
+    '';
+  };
+
   # Keep pm_debug_messages in dmesg/journalctl for s2idle wake IRQ attribution;
   # enable PCIe ASPM powersupersave (~1.1 W awake idle saving measured) and
-  # eDP Panel Replay (nvidia-open 0015; drops awake idle to 9.92 W at bri=1).
+  # eDP Panel Replay (nvidia-open 0015 v4; DPCD 0x1B0 full-panel).
   boot.kernelParams = lib.mkMerge [
     [
       "pm_debug_messages"
       "pcie_aspm.policy=powersupersave"
       "cpuidle.governor=teo"
+      # Disable built-in tpm_crb_acpi probe (-62 timeout) until TPM2 debugged.
+      "initcall_blacklist=crb_acpi_driver_init"
+      # Requires fixed 0015-edp-psr-panel-replay.patch (v4: DPCD 0x1B0
+      # full-panel only, stock EVO/VSC — zero Xid 56, zero Xid 16).
       "nvidia_modeset.enable_panel_replay=1"
     ]
     (lib.mkAfter [ "loglevel=4" ])
