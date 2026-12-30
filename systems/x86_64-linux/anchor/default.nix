@@ -44,6 +44,12 @@ with lib.${namespace};
     ];
     secrets = {
       tailscale_auth_key = { };
+      # Scoped LiteLLM virtual key (just the sk-... string) for OMP/pi
+      # hitting ai / ai-direct. Same name/mode as modules/common/encrypted.
+      litellm_virtual_key = {
+        owner = "kylepzak";
+        mode = "0400";
+      };
     };
   };
 
@@ -118,26 +124,8 @@ with lib.${namespace};
     };
   };
 
-  # ── UPS monitoring (NUT, reporting-only) ────────────────────────────────
-  # Cyber Power PR1500LCDRT2U, USB-attached (lsusb: 0764:0601) — the MDF UPS.
-  # Driver + upsd only: anchor never shuts anything down (upsmon disabled);
-  # upsc now, Grafana scrape later. Self-tests via upscmd will want a upsd
-  # user + password later — anchor's own sops file is the place for it.
-  # Verify after deploy: upsc church-ups@localhost
-  power.ups = {
-    enable = true;
-    mode = "standalone";
-    ups.church-ups = {
-      driver = "usbhid-ups";
-      port = "auto";
-      directives = [ "vendorid = 0764" ];
-    };
-    upsmon.enable = false;
-  };
-
-  environment.systemPackages = with pkgs; [
-    nut
-  ];
+  # The MDF CyberPower PR1500LCDRT2U UPS (0764:0601) moved to watchman-mdf;
+  # anchor no longer has a USB-attached UPS.
 
   # Deploy trust: paths pushed from the build hosts must be accepted by the
   # local daemon (common encryption is off here, so the usual grant from the

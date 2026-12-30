@@ -14,15 +14,8 @@
   namespace,
   ...
 }:
-let
-  armBoot =
-    if builtins.getEnv "BUILD_ARM_NATIVE" == "true" then
-      inputs.nixos-on-arm.bootModules
-    else
-      inputs.nixos-on-arm.bootModulesCross;
-in
 {
-  imports = armBoot.nanopineo3plus;
+  imports = inputs.nixos-on-arm.bootModules.nanopineo3plus;
 
   # SD-card/U-Boot image variants (option declared by the armBoot rockchip
   # module — lives here because it must not exist on hosts without armBoot).
@@ -34,11 +27,14 @@ in
 
   networking.hostName = "watchman-mdf";
 
-  ${namespace}.hosts.watchman = {
-    enable = true;
+  ${namespace} = {
+    # Pure x86_64 -> aarch64 cross-compile via .#watchman-mdf-cross.
+    kernel.crossPackages = inputs.nixos-on-arm.linuxPackagesRK3528Cross.x86_64-linux;
 
-    # The MDF UPS is USB-attached to anchor, which runs its own NUT — keep
-    # NUT off here unless a second UPS gets attached to this box.
-    nut.enable = lib.mkForce false;
+    hosts.watchman = {
+      enable = true;
+      # Inherits nut.enable = true (CyberPower PR1500LCDRT2U 0764:0601 is
+      # USB-attached to this box).
+    };
   };
 }
