@@ -56,9 +56,22 @@ with lib.${namespace};
   systemd.units."tpm2.target".enable = false;
   boot.initrd.systemd.units."tpm2.target".enable = false;
 
+  # Load USB4 / Thunderbolt host controller modules in stage 1 so a docked
+  # keyboard/mouse (e.g. ThinkPad TB4 dock USB3 tunnel) works at the LUKS
+  # prompt. xhci_hcd/xhci_plat_hcd/usbhid/hid_generic are already built-in;
+  # boltd is only needed for PCIe tunneling, not USB3.
+  boot.initrd.kernelModules = [
+    "thunderbolt"
+    "thunderbolt_platform"
+  ];
+  boot.initrd.availableKernelModules = [
+    "hid_logitech_dj"
+    "hid_logitech_hidpp"
+  ];
+
   # Light the keyboard backlight (level 3 via HID output report [0xD5, 0x03]
   # on MSHW0794 / 045E:0CC7) during stage 1 so keys are readable at the LUKS
-  # passphrase prompt. Best-effort; never blocks boot.
+  # passphrase prompt. Uses pure shell matching (no grep in minimal initrd).
   boot.initrd.systemd.services.surface-kbd-backlight-init = {
     description = "Enable keyboard backlight (level 3) for LUKS prompt";
     wantedBy = [ "cryptsetup-pre.target" "initrd.target" ];
@@ -72,13 +85,18 @@ with lib.${namespace};
       for _ in 1 2 3 4 5 6 7 8 9 10; do
         for ue in /sys/class/hidraw/hidraw*/device/uevent; do
           [ -r "$ue" ] || continue
-          if grep -qi '^HID_ID=.*:0000045E:00000CC7$' "$ue"; then
-            dev="/dev/$(basename "$(dirname "$(dirname "$ue")")")"
-            if [ -c "$dev" ]; then
-              printf '\325\003' > "$dev" || true
-              exit 0
-            fi
-          fi
+          while IFS= read -r line; do
+            case "$line" in
+              HID_ID=*:0000045E:00000CC7|HID_ID=*:0000045e:00000cc7)
+                tmp="''${ue%/device/uevent}"
+                dev="/dev/''${tmp##*/}"
+                if [ -c "$dev" ]; then
+                  printf '\325\003' > "$dev" || true
+                  exit 0
+                fi
+                ;;
+            esac
+          done < "$ue"
         done
         sleep 0.5
       done
@@ -88,7 +106,7 @@ with lib.${namespace};
 
   # Keep pm_debug_messages in dmesg/journalctl for s2idle wake IRQ attribution;
   # enable PCIe ASPM powersupersave (~1.1 W awake idle saving measured) and
-  # eDP Panel Replay (nvidia-open 0015 v4; DPCD 0x1B0 full-panel).
+  # eDP Panel Replay (nvidia-open 0015 v5; DPCD 0x1B0 full-panel post-modeset).
   boot.kernelParams = lib.mkMerge [
     [
       "pm_debug_messages"
@@ -96,8 +114,9 @@ with lib.${namespace};
       "cpuidle.governor=teo"
       # Disable built-in tpm_crb_acpi probe (-62 timeout) until TPM2 debugged.
       "initcall_blacklist=crb_acpi_driver_init"
-      # Requires fixed 0015-edp-psr-panel-replay.patch (v4: DPCD 0x1B0
-      # full-panel only, stock EVO/VSC — zero Xid 56, zero Xid 16).
+      # Requires fixed 0015-edp-psr-panel-replay.patch (v5: DPCD 0x1B0
+      # full-panel only enabled in PostSetMode, stock EVO/VSC) + 0017 (defer
+      # MST/display events off the NVKMS event thread).
       "nvidia_modeset.enable_panel_replay=1"
     ]
     (lib.mkAfter [ "loglevel=4" ])
