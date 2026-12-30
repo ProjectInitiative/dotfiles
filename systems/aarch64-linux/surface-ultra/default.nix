@@ -465,7 +465,19 @@ with lib.${namespace};
 
   # Hardware-specific PipeWire EQ / Bass Enhancer / Multiband Compressor for
   # tuning SLU's RT1320 speakers without affecting other hosts.
-  home-manager.users.kylepzak.services.easyeffects.enable = true;
+  home-manager.users.kylepzak = {
+    services.easyeffects.enable = true;
+    # Stop/start cleanly with PipeWire so surface-ultra-amp-sleep stopping
+    # PipeWire on suspend fallback doesn't trigger SIGABRT crash loops.
+    systemd.user.services.easyeffects = {
+      Unit = {
+        BindsTo = [ "pipewire.service" ];
+        PartOf = [ "pipewire.service" ];
+        After = [ "pipewire.service" ];
+      };
+      Install.WantedBy = [ "pipewire.service" ];
+    };
+  };
 
   # Clean top-level bcachefs snapshots into /snapshots/{home,void} (avoids
   # putting .bcachefs_automated_snapshots inside /home/kylepzak or /void).
