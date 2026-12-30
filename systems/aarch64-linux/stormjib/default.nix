@@ -11,17 +11,11 @@
   pkgs,
   lib,
   modulesPath,
+  namespace,
   ...
 }:
-let
-  armBoot =
-    if builtins.getEnv "BUILD_ARM_NATIVE" == "true" then
-      inputs.nixos-on-arm.bootModules
-    else
-      inputs.nixos-on-arm.bootModulesCross;
-in
 {
-  imports = armBoot.e52c;
+  imports = inputs.nixos-on-arm.bootModules.e52c;
 
   boot.supportedFilesystems.zfs = lib.mkForce false;
   hardware.deviceTree.kernelPackage = lib.mkForce config.boot.kernelPackages.kernel;
@@ -61,6 +55,8 @@ in
   };
 
   projectinitiative = {
+    # Pure x86_64 -> aarch64 cross-compile via .#stormjib-cross.
+    kernel.crossPackages = inputs.nixos-on-arm.linuxPackagesCross.x86_64-linux;
     services = {
       monitoring = {
         enable = true;

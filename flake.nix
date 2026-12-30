@@ -232,6 +232,22 @@
         path = ./.;
         name = "projectinitiative-source";
       };
+      crossHostNames = [
+        "lightship-atx"
+        "lightship-dal"
+        "lightship-dfw"
+        "wharfmaster"
+        "stormjib"
+        "topsail"
+        "dcc-ex"
+        "cutter"
+        "watchman-idf"
+        "watchman-mdf"
+        "chronometer"
+        "octant"
+        "sextant"
+        "astrolabe"
+      ];
 
       lib = inputs.snowfall-lib.mkLib {
         inherit inputs;
@@ -435,16 +451,24 @@
                       # Disable the atticd module provided by the nixpkgs input
                       disabledModules = [ "services/networking/atticd.nix" ];
 
-                      # Provide hostPkgs for modules that expect it (like nixos-on-arm)
-                      _module.args.hostPkgs = lib.mkDefault pkgs.buildPackages;
+                      options.projectinitiative.kernel.crossPackages = lib.mkOption {
+                        type = lib.types.nullOr lib.types.raw;
+                        default = null;
+                        description = "Optional x86_64->aarch64 cross-compiled linuxPackages set used to auto-generate the <host>-cross flake output.";
+                      };
 
-                      # The DGX Spark reference overlay disables the Jetson-only
-                      # cuda_compat package on aarch64-linux. Without it,
-                      # nixpkgs tries to unpack cuda_compat with src = null
-                      # while cross-building the Spark system.
-                      nixpkgs.overlays = lib.optional (
-                        config.nixpkgs.system == "aarch64-linux"
-                      ) inputs.nixos-dgx-spark.overlays.fixes;
+                      config = {
+                        # Provide hostPkgs for modules that expect it (like nixos-on-arm)
+                        _module.args.hostPkgs = lib.mkDefault pkgs.buildPackages;
+
+                        # The DGX Spark reference overlay disables the Jetson-only
+                        # cuda_compat package on aarch64-linux. Without it,
+                        # nixpkgs tries to unpack cuda_compat with src = null
+                        # while cross-building the Spark system.
+                        nixpkgs.overlays = lib.optional (
+                          config.nixpkgs.system == "aarch64-linux"
+                        ) inputs.nixos-dgx-spark.overlays.fixes;
+                      };
                     }
                   )
                   disko.nixosModules.disko
@@ -515,7 +539,7 @@
             # watchman-mdf: hardware arriving week of 2026-10-06 (Unifi alarm
             # bridge will live there) — deploy-enable when it lands.
             "watchman-mdf"
-          ];
+          ] ++ map (n: "${n}-cross") crossHostNames;
         };
 
         checks = builtins.mapAttrs (
@@ -530,6 +554,41 @@
     in
     flake
     // {
+      # Pure <host>-cross siblings for aarch64 hosts that opt into
+      # projectinitiative.kernel.crossPackages. Static key list avoids
+      # evaluating every host in the flake on unrelated builds, and
+      # extendModules preserves networking.hostName verbatim.
+      nixosConfigurations =
+        let
+          mkCrossConfig =
+            name:
+            let
+              base = flake.nixosConfigurations.${name};
+            in
+            base.extendModules {
+              modules = [
+                (
+                  { lib, ... }:
+                  {
+                    boot.kernelPackages =
+                      let
+                        crossPkgs = base.config.projectinitiative.kernel.crossPackages;
+                      in
+                      assert crossPkgs != null;
+                      lib.mkOverride 30 crossPkgs;
+                  }
+                )
+              ];
+            };
+          crossConfigs = builtins.listToAttrs (
+            map (name: {
+              name = "${name}-cross";
+              value = mkCrossConfig name;
+            }) crossHostNames
+          );
+        in
+        flake.nixosConfigurations // crossConfigs;
+
       packages = builtins.mapAttrs (
         system: pkgs:
         builtins.removeAttrs pkgs [ "homeConfigurations" ]

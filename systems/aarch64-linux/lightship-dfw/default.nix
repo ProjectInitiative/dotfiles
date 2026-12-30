@@ -9,20 +9,17 @@
 }:
 let
   nvme = "nvme-Inland_TN320_NVMe_SSD_IB23AK0512P00800-part1";
-  armBoot =
-    if builtins.getEnv "BUILD_ARM_NATIVE" == "true" then
-      inputs.nixos-on-arm.bootModules
-    else
-      inputs.nixos-on-arm.bootModulesCross;
 in
 {
-  imports = armBoot.rock5a ++ [
+  imports = inputs.nixos-on-arm.bootModules.rock5a ++ [
     # Any additional modules you want to import
   ];
 
   home-manager.backupFileExtension = "backup";
 
   ${namespace} = {
+    # Pure x86_64 -> aarch64 cross-compile via .#lightship-dfw-cross.
+    kernel.crossPackages = inputs.nixos-on-arm.linuxPackagesRK3588Cross.x86_64-linux;
 
     # services.k8s.enable = lib.mkForce false;
 

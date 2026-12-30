@@ -7,16 +7,8 @@
   lib,
   ...
 }:
-let
-  armBoot =
-    if builtins.getEnv "BUILD_ARM_NATIVE" == "true" then
-      inputs.nixos-on-arm.bootModules
-    else
-      inputs.nixos-on-arm.bootModulesCross;
-in
 {
-
-  imports = armBoot.orangepi5ultra;
+  imports = inputs.nixos-on-arm.bootModules.orangepi5ultra;
 
   # hardware.deviceTree.overlays = [
   #   {
@@ -170,6 +162,8 @@ in
   };
 
   projectinitiative = {
+    # Pure x86_64 -> aarch64 cross-compile via .#wharfmaster-cross.
+    kernel.crossPackages = inputs.nixos-on-arm.linuxPackagesRK3588Cross.x86_64-linux;
 
     networking = {
       tailscale = {

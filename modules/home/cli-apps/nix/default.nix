@@ -14,20 +14,18 @@ let
   # POSIX-compliant shell function for bash and zsh
   rebuildHostFunction = ''
     # Rebuilds a remote NixOS host, piping output to nom.
-    # Usage: rebuild-host [--target <ip>] [--arm] [--x86] <hostname> [switch|test|boot]
-    #   --arm  build ON the target host (BUILD_ARM_NATIVE=true + --impure) —
-    #             for aarch64 hosts rebuilt from an aarch64 machine (DGX Spark,
-    #             lightships) where the target builds its own closure natively.
-    #   --x86  build an x86_64 host closure on this aarch64 machine through
-    #             FEX emulation (BUILD_X86_ON_ARM=true + --impure) — for
-    #             anchor/keep-iad-* rebuilt from an ARM box. The builder runs
-    #             the x86_64 derivations via binfmt/FEX; needs the host's
-    #             `hardware.fex.enable` + `enableNixCrossBuilds`.
+    # Usage: rebuild-host [--target <ip>] [--cross] [--x86] <hostname> [switch|test|boot]
+    #   (default) builds .#<hostname> purely (native when builder arch matches,
+    #             auto-emulated via binfmt when incompatible).
+    #   --cross   deliberately build .#<hostname>-cross (pure x86_64 -> aarch64
+    #             cross-compiled kernel; no --impure needed).
+    #   --arm     deprecated no-op alias (native is now the default).
+    #   --x86     set BUILD_X86_ON_ARM=true + --impure (for FEX pyelftools WAR).
     rebuild-host() {
       local target=""
       local hostname=""
       local action="switch"
-      local arm=0
+      local cross=0
       local x86=0
 
       while [ $# -gt 0 ]; do
@@ -40,8 +38,12 @@ let
             target="$2"
             shift 2
             ;;
+          --cross)
+            cross=1
+            shift
+            ;;
           --arm)
-            arm=1
+            echo "Note: --arm is now the default (pure native build); ignoring flag." >&2
             shift
             ;;
           --x86)
@@ -50,7 +52,7 @@ let
             ;;
           -*)
             echo "Error: unknown flag $1"
-            echo "Usage: rebuild-host [--target <ip>] [--arm] [--x86] <hostname> [switch|test|boot]"
+            echo "Usage: rebuild-host [--target <ip>] [--cross] [--x86] <hostname> [switch|test|boot]"
             return 1
             ;;
           *)
@@ -66,7 +68,7 @@ let
 
       if [ -z "$hostname" ]; then
         echo "Error: Target hostname is required."
-        echo "Usage: rebuild-host [--target <ip>] [--arm] [--x86] <hostname> [switch|test|boot]"
+        echo "Usage: rebuild-host [--target <ip>] [--cross] [--x86] <hostname> [switch|test|boot]"
         return 1
       fi
 
@@ -74,19 +76,20 @@ let
         target="$hostname"
       fi
 
+      local attr="$hostname"
+      if [ "$cross" -eq 1 ]; then
+        attr="''${hostname}-cross"
+      fi
+
       local -a extra_flags=()
       local env_prefix=""
-      if [ "$arm" -eq 1 ]; then
-        env_prefix="$env_prefix BUILD_ARM_NATIVE=true"
-        extra_flags=(--impure)
-      fi
       if [ "$x86" -eq 1 ]; then
         env_prefix="$env_prefix BUILD_X86_ON_ARM=true"
         extra_flags=(--impure)
       fi
 
       env $env_prefix nixos-rebuild $extra_flags \
-        --target-host "$target" --sudo --flake ".#$hostname" "$action" \
+        --target-host "$target" --sudo --flake ".#$attr" "$action" \
         --log-format internal-json |& nom --json
     }
   '';
@@ -94,20 +97,18 @@ let
   # Fish-specific shell function
   rebuildHostFunctionFish = ''
     # Rebuilds a remote NixOS host, piping output to nom.
-    # Usage: rebuild-host [--target <ip>] [--arm] [--x86] <hostname> [switch|test|boot]
-    #   --arm  build ON the target host (BUILD_ARM_NATIVE=true + --impure) —
-    #             for aarch64 hosts rebuilt from an aarch64 machine (DGX Spark,
-    #             lightships) where the target builds its own closure natively.
-    #   --x86  build an x86_64 host closure on this aarch64 machine through
-    #             FEX emulation (BUILD_X86_ON_ARM=true + --impure) — for
-    #             anchor/keep-iad-* rebuilt from an ARM box. The builder runs
-    #             the x86_64 derivations via binfmt/FEX; needs the host's
-    #             `hardware.fex.enable` + `enableNixCrossBuilds`.
+    # Usage: rebuild-host [--target <ip>] [--cross] [--x86] <hostname> [switch|test|boot]
+    #   (default) builds .#<hostname> purely (native when builder arch matches,
+    #             auto-emulated via binfmt when incompatible).
+    #   --cross   deliberately build .#<hostname>-cross (pure x86_64 -> aarch64
+    #             cross-compiled kernel; no --impure needed).
+    #   --arm     deprecated no-op alias (native is now the default).
+    #   --x86     set BUILD_X86_ON_ARM=true + --impure (for FEX pyelftools WAR).
     function rebuild-host
       set target ""
       set hostname ""
       set action "switch"
-      set arm 0
+      set cross 0
       set x86 0
 
       set i 1
@@ -120,13 +121,15 @@ let
               return 1
             end
             set target $argv[$i]
+          case --cross
+            set cross 1
           case --arm
-            set arm 1
+            echo "Note: --arm is now the default (pure native build); ignoring flag." >&2
           case --x86
             set x86 1
           case '-*'
             echo "Error: unknown flag $argv[$i]"
-            echo "Usage: rebuild-host [--target <ip>] [--arm] [--x86] <hostname> [switch|test|boot]"
+            echo "Usage: rebuild-host [--target <ip>] [--cross] [--x86] <hostname> [switch|test|boot]"
             return 1
           case '*'
             if test -z "$hostname"
@@ -140,7 +143,7 @@ let
 
       if test -z "$hostname"
         echo "Error: Target hostname is required."
-        echo "Usage: rebuild-host [--target <ip>] [--arm] [--x86] <hostname> [switch|test|boot]"
+        echo "Usage: rebuild-host [--target <ip>] [--cross] [--x86] <hostname> [switch|test|boot]"
         return 1
       end
 
@@ -148,19 +151,20 @@ let
         set target $hostname
       end
 
+      set attr $hostname
+      if test "$cross" -eq 1
+        set attr "$hostname-cross"
+      end
+
       set extra_flags
       set env_prefix ""
-      if test "$arm" -eq 1
-        set env_prefix "$env_prefix BUILD_ARM_NATIVE=true"
-        set extra_flags --impure
-      end
       if test "$x86" -eq 1
         set env_prefix "$env_prefix BUILD_X86_ON_ARM=true"
         set extra_flags --impure
       end
 
       env $env_prefix nixos-rebuild $extra_flags \
-        --target-host "$target" --sudo --flake ".#$hostname" "$action" \
+        --target-host "$target" --sudo --flake ".#$attr" "$action" \
         --log-format internal-json |& nom --json
     end
   '';

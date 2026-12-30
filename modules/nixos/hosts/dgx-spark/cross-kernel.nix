@@ -6,9 +6,8 @@
 # aarch64 kernel runs its whole build under QEMU binfmt emulation, which is
 # far too slow for a multi-hour NVIDIA kernel + driver build.
 #
-# This is a temporary measure: once the DGX Sparks arrive and boot, build
-# with BUILD_ARM_NATIVE=true and the nixos-dgx-spark module's self-hosted
-# NVIDIA kernel is used instead (see modules/nixos/hosts/dgx-spark/default.nix).
+# Cross-compiled NVIDIA 6.17 kernel for pure <host>-cross flake outputs
+# (x86_64 -> aarch64). Default <host> builds use the self-hosted native kernel.
 #
 # NOTE: keep the kernel derivation args in sync with the upstream module —
 # the source rev/hash live in kernel-configs/nvidia-kernel-source.nix.

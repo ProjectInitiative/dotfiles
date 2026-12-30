@@ -33,11 +33,6 @@ let
     }) (builtins.filter (l2: l2.name != l1.name) cfg.rdmaLinks)
   ) cfg.rdmaLinks;
 
-  # Build natively on the Spark itself (or on ARM infra) by setting
-  # BUILD_ARM_NATIVE=true. Default: cross-compile the NVIDIA kernel on x86_64
-  # (see ./cross-kernel.nix) so the infra can pre-build before hardware arrives.
-  buildArmNative = builtins.getEnv "BUILD_ARM_NATIVE" == "true";
-
   # Reuse the exact component derivations from the vendor's NCCL dev shell.
   # This is important: that shell is built from the vendor's CUDA-fixed package
   # scope, where the invalid SBSA cuda_compat package is disabled.
@@ -194,11 +189,8 @@ in
       cppcAutonomousMode = true;
     };
 
-    # NVIDIA 6.17 kernel for GB10. Cross-compiled on x86_64 until the hardware
-    # arrives (BUILD_ARM_NATIVE unset); self-hosted once the Sparks boot.
-    boot.kernelPackages = mkIf (!buildArmNative) (
-      mkOverride 40 (import ./cross-kernel.nix { inherit inputs lib; })
-    );
+    # Native NVIDIA 6.17 kernel by default; cross-compiled via the pure
+    # <host>-cross flake output (x86_64 -> aarch64, see ./cross-kernel.nix).
 
     # nvidia-settings is an x86-oriented GTK control panel. Its 595.x build
     # hard-codes the Linux_x86_64 output directory and fails when cross-built
@@ -369,6 +361,7 @@ in
     };
 
     ${namespace} = {
+      kernel.crossPackages = import ./cross-kernel.nix { inherit inputs lib; };
 
       system = {
         console-info.ip-display = enabled;

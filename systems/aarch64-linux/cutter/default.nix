@@ -32,10 +32,9 @@ in
   # - Networking (systemd-networkd, avahi, ttyd)
   avf.defaultUser = "kylepzak";
 
-  # Cross-compile the kernel on x86_64; use AVF's native kernel on aarch64.
-  boot.kernelPackages = lib.mkOverride 40 (
-    if builtins.getEnv "BUILD_ARM_NATIVE" == "true" then pkgs.linuxPackages_6_1 else crossKernel
-  );
+  # Native kernel by default (auto-emulated on x86_64); pure x86_64 -> aarch64
+  # cross-compile via .#cutter-cross.
+  boot.kernelPackages = lib.mkOverride 40 pkgs.linuxPackages_6_1;
 
   # koiTerminal (unlike upstream GrapheneOS Terminal) only materializes the
   # "android" virtiofs share (from /storage/emulated); the "internal" share
@@ -72,6 +71,7 @@ in
   ];
 
   projectinitiative = {
+    kernel.crossPackages = crossKernel;
 
     settings = {
       stateVersion = "25.05";

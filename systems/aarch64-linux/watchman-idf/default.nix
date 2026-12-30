@@ -12,15 +12,8 @@
   namespace,
   ...
 }:
-let
-  armBoot =
-    if builtins.getEnv "BUILD_ARM_NATIVE" == "true" then
-      inputs.nixos-on-arm.bootModules
-    else
-      inputs.nixos-on-arm.bootModulesCross;
-in
 {
-  imports = armBoot.nanopineo3plus;
+  imports = inputs.nixos-on-arm.bootModules.nanopineo3plus;
 
   # SD-card/U-Boot image variants (option declared by the armBoot rockchip
   # module — lives here because it must not exist on hosts without armBoot).
@@ -32,7 +25,12 @@ in
 
   networking.hostName = "watchman-idf";
 
-  ${namespace}.hosts.watchman = {
-    enable = true;
+  ${namespace} = {
+    # Pure x86_64 -> aarch64 cross-compile via .#watchman-idf-cross.
+    kernel.crossPackages = inputs.nixos-on-arm.linuxPackagesRK3528Cross.x86_64-linux;
+
+    hosts.watchman = {
+      enable = true;
+    };
   };
 }

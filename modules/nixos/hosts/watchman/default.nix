@@ -30,12 +30,6 @@ with lib;
 with lib.${namespace};
 let
   cfg = config.${namespace}.hosts.watchman;
-
-  armBoot =
-    if builtins.getEnv "BUILD_ARM_NATIVE" == "true" then
-      inputs.nixos-on-arm.bootModules
-    else
-      inputs.nixos-on-arm.bootModulesCross;
 in
 {
   options.${namespace}.hosts.watchman = {
