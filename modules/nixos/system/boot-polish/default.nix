@@ -272,7 +272,8 @@ ${optionalString cfg.secureBoot.enable ''
       /boot/EFI/BOOT/BOOTX64.EFI \
       /boot/EFI/systemd/${systemdBootEfi} \
       /boot/EFI/known-good/kernel.efi \
-      /boot/EFI/nixos/*-Image.efi; do
+      /boot/EFI/nixos/*-Image.efi \
+      /boot/EFI/nixos/*-vmlinuz*.efi; do
       [ -f "$efi" ] || continue
       if ! ${pkgs.sbctl}/bin/sbctl verify "$efi" 2>&1 | ${pkgs.gnugrep}/bin/grep -q "is signed"; then
         if ! ${pkgs.sbctl}/bin/sbctl sign -s "$efi"; then
@@ -299,6 +300,83 @@ ${optionalString cfg.secureBoot.enable ''
     fi
   ''}
 ''}
+  '';
+
+  pinKnownGood = pkgs.writeShellScriptBin "pin-known-good" ''
+    set -euo pipefail
+    export PATH="${lib.makeBinPath [ pkgs.coreutils pkgs.gnugrep pkgs.gnused pkgs.util-linux ]}:$PATH"
+
+    if [ "$(id -u)" -ne 0 ]; then
+      echo "ERROR: run as root (sudo pin-known-good [gen|system-path])" >&2
+      exit 1
+    fi
+
+    if ! mountpoint -q /boot; then
+      echo "ERROR: /boot is not mounted" >&2
+      exit 1
+    fi
+
+    TARGET="''${1:-/run/booted-system}"
+    if [[ "$TARGET" =~ ^[0-9]+$ ]]; then
+      TARGET="/nix/var/nix/profiles/system-''${TARGET}-link"
+    fi
+    SYS="$(readlink -f "$TARGET")"
+    if [ ! -x "$SYS/init" ] || [ ! -r "$SYS/kernel" ] || [ ! -r "$SYS/initrd" ]; then
+      echo "ERROR: $SYS does not look like a NixOS system closure" >&2
+      exit 1
+    fi
+
+    KERNEL="$(readlink -f "$SYS/kernel")"
+    INITRD="$(readlink -f "$SYS/initrd")"
+    PARAMS="$(tr '\n' ' ' < "$SYS/kernel-params" | sed 's/[[:space:]]\+/ /g; s/ $//')"
+    NIXOS_VER="$(cat "$SYS/nixos-version" 2>/dev/null || echo unknown)"
+    KVER="$(basename "$(dirname "$KERNEL")" | sed -n 's/^[0-9a-z]*-linux-//p')"
+    MACHINE_ID="$(cat /etc/machine-id 2>/dev/null || true)"
+
+    GEN=""
+    for link in /nix/var/nix/profiles/system-*-link; do
+      [ -L "$link" ] || continue
+      if [ "$(readlink -f "$link")" = "$SYS" ]; then
+        n="$(basename "$link" | sed -n 's/^system-\([0-9]\+\)-link$/\1/p')"
+        if [ -n "$n" ] && { [ -z "$GEN" ] || [ "$n" -gt "$GEN" ]; }; then
+          GEN="$n"
+        fi
+      fi
+    done
+
+    # Pin GC root so nix-collect-garbage never deletes this system closure.
+    ln -sfn "$SYS" /nix/var/nix/gcroots/known-good
+    rm -f /nix/var/nix/gcroots/slu-known-good
+
+    # Copy kernel + initrd out of /EFI/nixos so systemd-boot never prunes them.
+    mkdir -p /boot/EFI/known-good /boot/loader/entries
+    rm -f /boot/EFI/known-good/kernel.efi.tmp /boot/EFI/known-good/initrd.efi.tmp
+    cp -f "$KERNEL" /boot/EFI/known-good/kernel.efi.tmp
+    cp -f "$INITRD" /boot/EFI/known-good/initrd.efi.tmp
+    mv -f /boot/EFI/known-good/kernel.efi.tmp /boot/EFI/known-good/kernel.efi
+    mv -f /boot/EFI/known-good/initrd.efi.tmp /boot/EFI/known-good/initrd.efi
+
+    VER_LINE="''${GEN:+Generation $GEN }NixOS $NIXOS_VER''${KVER:+ (Linux $KVER)}, pinned $(date +%Y-%m-%d)"
+    {
+      echo "title NixOS Known Good"
+      echo "sort-key 00-known-good"
+      echo "version $VER_LINE"
+      echo "linux /EFI/known-good/kernel.efi"
+      echo "initrd /EFI/known-good/initrd.efi"
+      echo "options init=$SYS/init $PARAMS"
+      if [ -n "$MACHINE_ID" ]; then
+        echo "machine-id $MACHINE_ID"
+      fi
+    } > /boot/loader/entries/00-known-good.conf.tmp
+    mv -f /boot/loader/entries/00-known-good.conf.tmp /boot/loader/entries/00-known-good.conf
+
+    # Sign kernel.efi with sbctl and refresh rEFInd menuentries.
+    ${syncRefindConf}
+
+    echo "Pinned known-good: $VER_LINE"
+    echo "  closure : $SYS"
+    echo "  gcroot  : /nix/var/nix/gcroots/known-good"
+    echo "  entry   : /boot/loader/entries/00-known-good.conf"
   '';
 in
 {
@@ -350,6 +428,8 @@ in
         wantedBy = [ "multi-user.target" ];
         pathConfig.PathChanged = "/boot/loader/entries";
       };
+
+      environment.systemPackages = [ pinKnownGood ];
 
       systemd.services.sync-refind = {
         description = "Sync rEFInd menuentries from systemd-boot entries";

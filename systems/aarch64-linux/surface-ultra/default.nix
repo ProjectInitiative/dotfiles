@@ -40,7 +40,9 @@ with lib.${namespace};
   # use the firmware boot menu (Volume Down) for Windows.
   boot.loader.systemd-boot = {
     enable = true;
-    configurationLimit = 10;
+    # Arm64 uncompressed Image (63M) + dual initrds (base + passphrase = 76M)
+    # = up to 139M/gen on a 1 GiB ESP; 5 gens + 100M known-good leaves headroom.
+    configurationLimit = 5;
     consoleMode = "auto";
   };
   boot.loader.grub.enable = false;
