@@ -290,6 +290,13 @@ with lib.${namespace};
   home-manager = {
     backupFileExtension = "backup";
     users.kylepzak.${namespace} = {
+      # On-demand local Hyperflare endpoint (~/local-llm). Keyless localhost only.
+      cli-apps.omp.models.providers.local-flare = {
+        baseUrl = "http://127.0.0.1:8000/v1";
+        api = "openai-completions";
+        auth = "none";
+        discovery.type = "openai-models-list";
+      };
       suites = {
         development.enable = true;
         "3d-printing" = {
@@ -315,6 +322,9 @@ with lib.${namespace};
     docker.enable = true;
     spiceUSBRedirection.enable = true;
   };
+  # Expose the N1X Blackwell GPU to Docker & Podman via CDI (/var/run/cdi)
+  # for local inference (Hyperflare / TensorFold / vLLM).
+  hardware.nvidia-container-toolkit.enable = true;
 
   environment.systemPackages = with pkgs; [
     # Bcachefs administration, project-quota management, and chattr/lsattr.
@@ -328,6 +338,7 @@ with lib.${namespace};
     vlc
     wireshark
     networkmanagerapplet
+    pkgs.${namespace}.hyperflare
     minicom
     usbutils
     android-tools
