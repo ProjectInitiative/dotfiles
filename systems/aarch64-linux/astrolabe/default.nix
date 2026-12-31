@@ -39,7 +39,7 @@ in
       "172.16.1.55" # Chronometer
       "172.16.1.57" # Octant
     ];
-    rdmaPeerControlIps = [ ];
+    rdmaPeerControlIps = rdmaTopology.peerControlAddressesFor config.networking.hostName;
     k8sServerAddr = "https://172.16.1.50:6443";
     k8sNodeIp = "172.16.4.54";
     k8sNodeIface = "mgmnt.10";

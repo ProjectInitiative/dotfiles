@@ -229,8 +229,11 @@ let
     else
       throw "node ${nodeName} is not in the DGX Spark ring order";
 
+  # All other Spark control-plane peers (not just ring-adjacent neighbors),
+  # because 4-node gcache rings and TP4 collectives connect diagonally too.
   peerControlAddressesFor =
-    nodeName: lib.unique (builtins.map (link: link.peerControlAddress) (linksFor nodeName));
+    nodeName:
+    builtins.attrValues (lib.removeAttrs controlAddresses [ nodeName ]);
 in
 assert lib.assertMsg (
   builtins.length (lib.unique (builtins.map (link: link.id) links)) == builtins.length links
