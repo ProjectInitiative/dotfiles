@@ -58,8 +58,8 @@ with lib.${namespace};
 
   # Load USB4 / Thunderbolt host controller modules in stage 1 so a docked
   # keyboard/mouse (e.g. ThinkPad TB4 dock USB3 tunnel) works at the LUKS
-  # prompt. xhci_hcd/xhci_plat_hcd/usbhid/hid_generic are already built-in;
-  # boltd is only needed for PCIe tunneling, not USB3.
+  # prompt. Requires nixos-on-arm 0057 (omarchy 1082: retry N1x host DP IN
+  # adapters after stage-1 DPRX teardown) + 0058 (omarchy 1086).
   boot.initrd.kernelModules = [
     "thunderbolt"
     "thunderbolt_platform"
@@ -114,9 +114,10 @@ with lib.${namespace};
       "cpuidle.governor=teo"
       # Disable built-in tpm_crb_acpi probe (-62 timeout) until TPM2 debugged.
       "initcall_blacklist=crb_acpi_driver_init"
-      # Requires fixed 0015-edp-psr-panel-replay.patch (v5: DPCD 0x1B0
-      # full-panel only enabled in PostSetMode, stock EVO/VSC) + 0017 (defer
-      # MST/display events off the NVKMS event thread).
+      # Requires 0015-edp-psr-panel-replay.patch (v7: dynamic debounced 2s
+      # post-modeset Panel Replay on internal eDP gated off while external
+      # displays are active, EVO-synced exit with DPCD 0x2022 wait) + 0017
+      # (defer MST/display events off NVKMS thread).
       "nvidia_modeset.enable_panel_replay=1"
     ]
     (lib.mkAfter [ "loglevel=4" ])
