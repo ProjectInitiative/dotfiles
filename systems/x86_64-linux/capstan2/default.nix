@@ -193,28 +193,40 @@ lib.recursiveUpdate commonSystemConfig {
     options = [ "nofail" "noatime" ];
   };
 
-  ${namespace}.hosts.capstan = {
-    enable = true;
-    # This new flag will control which features are enabled inside the module.
-    # You will eventually define this as a proper option in the module itself.
-    allFeatures = true;
-
-    # The full configuration is defined once.
-    ipAddress = "${config.sensitiveNotSecret.default_subnet}52/24";
-    interfaceMac = "24:4b:fe:e0:6a:69";
-    bonding = {
-      mode = "standard";
-      members = [
-        "9c:dc:71:79:96:78"
-        "9c:dc:71:79:96:7c"
-      ];
-      ipAddress = "172.16.4.52";
+  ${namespace} = {
+    services.bcachefsFileOptions.jobs.garage-data = {
+      path = "/mnt/pool/k8s/pvc-ad181afc-85f6-489d-a43f-1efc764c87fd_garage_data-garage-2";
+      onCalendar = "daily";
+      fileOptions = {
+        foreground_target = "hdd";
+        background_target = "hdd";
+        background_compression = "none";
+      };
     };
-    bcachefsInitDevice = "/dev/disk/by-id/nvme-TEAM_TM8FPD002T_TPBF2310170080202273";
-    mountpoint = bcachefsMountpoint;
-    k8sServerAddr = "https://172.16.1.50:6443";
-    k8sNodeIp = "172.16.4.52";
-    k8sNodeIface = "bond0";
+
+    hosts.capstan = {
+      enable = true;
+      # This new flag will control which features are enabled inside the module.
+      # You will eventually define this as a proper option in the module itself.
+      allFeatures = true;
+
+      # The full configuration is defined once.
+      ipAddress = "${config.sensitiveNotSecret.default_subnet}52/24";
+      interfaceMac = "24:4b:fe:e0:6a:69";
+      bonding = {
+        mode = "standard";
+        members = [
+          "9c:dc:71:79:96:78"
+          "9c:dc:71:79:96:7c"
+        ];
+        ipAddress = "172.16.4.52";
+      };
+      bcachefsInitDevice = "/dev/disk/by-id/nvme-TEAM_TM8FPD002T_TPBF2310170080202273";
+      mountpoint = bcachefsMountpoint;
+      k8sServerAddr = "https://172.16.1.50:6443";
+      k8sNodeIp = "172.16.4.52";
+      k8sNodeIface = "bond0";
+    };
   };
 
   # --- Specializations ---

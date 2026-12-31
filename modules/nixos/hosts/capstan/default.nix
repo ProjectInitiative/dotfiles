@@ -480,12 +480,15 @@ in
         # 2026-10-23: cache.nvme1 was 90%+ full with ~400-900GB/node of
         # pending compression+rebalance (RISK-0031). Changes:
         # - promote_target -> cache.ssd1: read promotion lands on the SATA
-        #   SSD (its intended role) instead of filling the NVMe.
+        #   SSD (its intended role) instead of filling/wearing the NVMe.
         # - metadata_target -> cache.nvme1: metadata writes on NVMe
         #   (matches capstan3's existing live value).
-        # NOTE: do NOT change background_compression here — any level
-        # change re-queues the ENTIRE pool for recompression at the new
-        # level. Leave zstd:15 and let the existing reconcile drain.
+        # 2026-12-31: background_compression -> none. 97.3% of the pool
+        # (54.5T / 56.0T) is incompressible (aes256gcm-rsa) and zstd:15 only
+        # saves ~1.2% (~672G logical), while encoded_extent_max=64.0k splits
+        # new writes into ~58k extents (hitting the Toshiba MG08ACA16TE 64K
+        # O_DIRECT cliff at 61.6 MB/s). Watch `bcachefs reconcile status`
+        # after applying on capstan1 first in case a reconcile scan queues.
         bcachefs-fs-options = mkIf cfg.allFeatures {
           settings = {
             "27cac550-3836-765c-d107-51d27ab4a6e1" = {
@@ -493,6 +496,7 @@ in
               background_target = "hdd";
               promote_target = "cache.ssd1";
               metadata_target = "cache.nvme1";
+              background_compression = "none";
             };
           };
         };
