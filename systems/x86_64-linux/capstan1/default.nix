@@ -201,9 +201,9 @@ lib.recursiveUpdate commonSystemConfig {
 
     services.bcachefsFileOptions.jobs.garage-data = {
       path = "/mnt/pool/k8s/pvc-eeab726d-f561-43ed-a22a-8dca4b8091d4_garage_data-garage-0";
-      onCalendar = "daily";
+      onCalendar = "monthly";
       fileOptions = {
-        foreground_target = "hdd";
+        foreground_target = "cache.nvme1";
         background_target = "hdd";
         background_compression = "none";
       };
