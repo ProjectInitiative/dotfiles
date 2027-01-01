@@ -476,6 +476,16 @@ in
 
         tpm = mkIf cfg.allFeatures enabled;
 
+        # Keep all spinning HDDs in sync (wcache off / write through, APM off).
+        # Fixes 2026-12-31 Toshiba MG08ACA16TE (0102) SYNCHRONIZE CACHE flush
+        # storms (~2.4-2.6M flushes / 2.7-3.6h stall per drive in 3.5d) where
+        # Seagate ST16000NM005G drives already shipped with wcache disabled.
+        hdd-tuning = mkIf cfg.allFeatures {
+          enable = true;
+          writeCache = "off";
+          apm = "off";
+        };
+
         # filesystem level options
         # 2026-10-23: cache.nvme1 was 90%+ full with ~400-900GB/node of
         # pending compression+rebalance (RISK-0031). Changes:
