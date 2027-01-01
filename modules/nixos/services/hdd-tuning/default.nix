@@ -56,23 +56,26 @@ let
         fi
 
         # APM (skip drives that report Unavailable/Unsupported, e.g. Seagate Exos)
-        if echo "$info" | grep -qE "APM feature is:[[:space:]]*(Unavailable|Disabled)"; then
-          if [[ "${apmArg}" == "off" ]]; then
-            echo "$dev_path: APM unavailable or already disabled"
-            return 0
-          fi
-        fi
-        if [[ "${apmArg}" == "off" ]]; then
-          if echo "$info" | grep -qE "APM level is:"; then
-            echo "$dev_path: disabling APM"
-            smartctl -s apm,off "$dev_path"
-          fi
-        else
-          if ! echo "$info" | grep -qE "APM level is:[[:space:]]*${apmArg}( |$)"; then
-            echo "$dev_path: setting APM -> ${apmArg}"
-            smartctl -s "apm,${apmArg}" "$dev_path"
-          fi
-        fi
+        ${
+          if apmArg == "off" then
+            ''
+              if echo "$info" | grep -qE "APM feature is:[[:space:]]*(Unavailable|Disabled)"; then
+                echo "$dev_path: APM unavailable or already disabled"
+              elif echo "$info" | grep -qE "APM level is:"; then
+                echo "$dev_path: disabling APM"
+                smartctl -s apm,off "$dev_path"
+              fi
+            ''
+          else
+            ''
+              if echo "$info" | grep -qE "APM feature is:[[:space:]]*Unavailable"; then
+                echo "$dev_path: APM unavailable, skipping"
+              elif ! echo "$info" | grep -qE "APM level is:[[:space:]]*${apmArg}( |$)"; then
+                echo "$dev_path: setting APM -> ${apmArg}"
+                smartctl -s "apm,${apmArg}" "$dev_path"
+              fi
+            ''
+        }
       }
 
       if [[ "$#" -gt 0 ]]; then
